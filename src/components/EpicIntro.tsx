@@ -30,6 +30,8 @@ const LOADING_QUIPS = [
   "Deurdranger op hek nr. 1 'snel oppakken' (status: vastgelegd sinds 2025)...",
   'Bladzijde 4 van de notulen extra grondig blanco laten...',
   'Alvast excuses van de heer Justen van Leeuwen klaarzetten...',
+  'De rode leasebak van de penningmeester stationair laten ronken op de stoep...',
+  'Filmkorrel, lenses flare en een dramatische regisseursblik over de ALV strooien...',
 ];
 
 const LOADING_PHOTOS = [
@@ -140,6 +142,9 @@ const MARQUEE_QUOTES = [
   'Deurdranger hek nr. 1: al sinds 2025 “in behandeling”',
   'Meeuwen voeren met slachtafval? Officiële ALV-rel 2022',
   '€ 4.906,36 schadevergoeding: binnen 2 jaar of jammer dan',
+  'De rode leasebak staat op de stoep — en hij kijkt terug',
+  'Auto-Cinema: E om in te stappen, F om te toeteren',
+  'Nieuwe filmmuziek: Leasebak (128 BPM pure frustratie)',
 ];
 
 export const EpicIntro: React.FC<EpicIntroProps> = ({
@@ -329,7 +334,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             {/* Top label */}
             <div className="flex w-full max-w-5xl items-center justify-between gap-3">
               <div className="inline-flex items-center gap-2 rounded-md border-2 border-amber-400 bg-amber-400/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-amber-300">
-                <span>VvE LUCELLESTRAAT 1–35 · LADEN</span>
+                <span>VvE LUCELLESTRAAT 1–35 · FILM LADEN</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -370,7 +375,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 className="text-center"
               >
                 <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-red-400">
-                  ★ EEN WAARGEBEURD AMSTERDAMS MEESTERWERK ★
+                  ★ EEN WAARGEBEURD AMSTERDAMS MEESTERWERK · DIRECTORS CUT ★
                 </p>
                 <h1 className="mt-1 font-[var(--font-display)] text-4xl font-black uppercase tracking-tight text-amber-300 drop-shadow-[4px_4px_0px_#b91c1c] sm:text-6xl">
                   DE VvE-KLUCHT: 23-1
@@ -628,6 +633,10 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                     <strong className="text-emerald-300">bewijsstukken, foto&rsquo;s en notulen</strong>{' '}
                     naar het ALV-podium!
                   </p>
+                  <p className="mt-2 text-xs leading-relaxed text-amber-100/90">
+                    Bonus: de rode leasebak op de stoep heeft gevoelens en nodigt je uit voor een
+                    auto-cinematische joyride. Stap in met E, toeter met F.
+                  </p>
                 </div>
 
                 {/* Interactive Wacky Soundboard */}
@@ -641,7 +650,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                     </span>
                   </div>
 
-                  <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+                  <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                     {[
                       {
                         label: 'Boing!',
@@ -674,6 +683,11 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                         color: 'bg-emerald-400 text-stone-950 hover:bg-emerald-300',
                         onClick: () => unlockAndPlay('TA-DAAA!', () => gameAudio.playFanfare()),
                       },
+                      {
+                        label: 'Toeter!',
+                        color: 'bg-orange-400 text-stone-950 hover:bg-orange-300',
+                        onClick: () => unlockAndPlay('TOET TOET!', () => gameAudio.playCarHorn()),
+                      },
                     ].map((btn) => (
                       <motion.button
                         key={btn.label}
@@ -697,7 +711,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   className="flex w-full items-center justify-center gap-2.5 rounded-xl border-4 border-stone-950 bg-amber-400 px-6 py-4 font-[var(--font-display)] text-lg font-black uppercase tracking-wide text-stone-950 shadow-[6px_6px_0px_#b91c1c] hover:bg-amber-300 sm:text-xl"
                 >
                   <Play className="h-5 w-5 fill-stone-950" aria-hidden="true" />
-                  <span>Start de chaos (+ deuntje)</span>
+                  <span>Start de filmische chaos (+ deuntje)</span>
                 </motion.button>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">

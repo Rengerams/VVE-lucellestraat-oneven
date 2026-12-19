@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Camera,
+  CarFront,
   ChevronDown,
   ChevronUp,
   Compass,
   Disc3,
   FileText,
+  Film,
   Megaphone,
   Music,
   RotateCcw,
@@ -17,9 +19,10 @@ import {
   X,
 } from 'lucide-react';
 import { JVB_BINGO_TILES, JVB_EXCUSE_GENERATOR } from '../data/bingoData';
+import { getCampaignProgress } from '../game/campaign';
 import { MUSIC_TRACK_LABELS, MusicTrackId } from '../game/audio';
 import { CameraPreset, GameHudSnapshot, VirtualInputState } from '../game/GameCanvas';
-import { WORLD_ITEMS, WorldItemPhoto } from '../game/gameData';
+import { WorldItemPhoto } from '../game/gameData';
 
 interface GameHudProps {
   snapshot: GameHudSnapshot;
@@ -27,6 +30,8 @@ interface GameHudProps {
   muted: boolean;
   musicOn: boolean;
   musicTrack: MusicTrackId;
+  cinematicMode: boolean;
+  onToggleCinematic: () => void;
   onStartGame: () => void;
   onRestart: () => void;
   onChangeCamera: (preset: CameraPreset) => void;
@@ -47,6 +52,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   muted,
   musicOn,
   musicTrack,
+  cinematicMode,
+  onToggleCinematic,
   onStartGame,
   onRestart,
   onChangeCamera,
@@ -100,24 +107,16 @@ export const GameHud: React.FC<GameHudProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [snapshot.phase, snapshot.latestCollected, enlargedPhoto, bingoOpen]);
 
-  const roofTotal = WORLD_ITEMS.filter((item) => item.category === 'dakinspectie').length;
-  const roofCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'dakinspectie' && snapshot.collectedIds.includes(item.id)
-  ).length;
-  const proofTotal = WORLD_ITEMS.filter((item) => item.category === 'bewijs').length;
-  const proofCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'bewijs' && snapshot.collectedIds.includes(item.id)
-  ).length;
-  const actionTotal = WORLD_ITEMS.filter((item) => item.category === 'actiepunt').length;
-  const actionCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'actiepunt' && snapshot.collectedIds.includes(item.id)
-  ).length;
-  const storyTotal = WORLD_ITEMS.filter((item) => item.category === 'verhaal').length;
-  const storyCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'verhaal' && snapshot.collectedIds.includes(item.id)
-  ).length;
-
-  const readyForAlv = roofCollected >= roofTotal && proofCollected >= proofTotal;
+  const progress = getCampaignProgress(snapshot.collectedIds);
+  const roofTotal = progress.roof.total;
+  const roofCollected = progress.roof.collected;
+  const proofTotal = progress.proof.total;
+  const proofCollected = progress.proof.collected;
+  const actionTotal = progress.action.total;
+  const actionCollected = progress.action.collected;
+  const storyTotal = progress.story.total;
+  const storyCollected = progress.story.collected;
+  const readyForAlv = progress.readyForAlv;
 
   const activeCard =
     snapshot.phase === 'playing' &&
@@ -367,7 +366,8 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <span className="text-xs text-slate-300">
-              WASD / Pijltjes · Spatie: Spring · E / Klik: Inspecteer · Sleep: Camera
+              WASD / Pijltjes · Spatie: Spring · E / Klik: Inspecteer · Sleep: Camera ·
+              Auto: E in/uit, F claxon
             </span>
             <button
               type="button"
@@ -469,7 +469,11 @@ export const GameHud: React.FC<GameHudProps> = ({
       {/* Bottom Area: Proximity Prompt + Mobile Pad + Collapsible Bottom Dock */}
       <div className="flex flex-col items-center gap-3">
         {/* Proximity Action Callout */}
-        {snapshot.phase === 'playing' && (snapshot.nearbyItem || snapshot.nearAlvPodium) && (
+        {snapshot.phase === 'playing' &&
+          (snapshot.drivingCar ||
+            snapshot.nearCar ||
+            snapshot.nearbyItem ||
+            snapshot.nearAlvPodium) && (
           <button
             type="button"
             onClick={() => {
@@ -477,7 +481,23 @@ export const GameHud: React.FC<GameHudProps> = ({
             }}
             className="pointer-events-auto rounded-lg border border-sky-400/40 bg-[#12161e]/95 px-4 py-2 text-xs font-medium text-white hover:bg-[#1b2435]"
           >
-            {snapshot.nearbyItem ? (
+            {snapshot.drivingCar ? (
+              <span className="inline-flex items-center gap-2">
+                <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>
+                  [E] Uitstappen — <span className="text-amber-300">{snapshot.drivingCar.name}</span>{' '}
+                  · {snapshot.drivingCar.speedKph} km/u
+                </span>
+              </span>
+            ) : snapshot.nearCar ? (
+              <span className="inline-flex items-center gap-2">
+                <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>
+                  [E] {snapshot.nearCar.actionLabel} —{' '}
+                  <span className="text-amber-300">{snapshot.nearCar.name}</span>
+                </span>
+              </span>
+            ) : snapshot.nearbyItem ? (
               <span>
                 [E] {snapshot.nearbyItem.actionLabel} —{' '}
                 <span className="text-sky-300">{snapshot.nearbyItem.title}</span>
@@ -633,7 +653,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               </div>
 
               <span className="hidden lg:inline text-[11px] text-slate-300 whitespace-nowrap">
-                WASD / Pijltjes · Shift: Sprint · Spatie: Spring · E: Inspecteer · Sleep: Draai
+                WASD · Shift sprint · Spatie spring · E actie/auto · F claxon in auto
               </span>
 
               <div className="flex flex-wrap items-center gap-1.5">
@@ -663,9 +683,24 @@ export const GameHud: React.FC<GameHudProps> = ({
 
                 <button
                   type="button"
+                  onClick={onToggleCinematic}
+                  aria-pressed={cinematicMode}
+                  title="Filmische balken, korrel en regie-titels aan of uit"
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
+                    cinematicMode
+                      ? 'border-amber-400/45 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
+                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <Film className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  <span>{cinematicMode ? 'Regisseur aan' : 'Regisseur uit'}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={onCycleTrack}
                   aria-label="Wissel muziekstijl"
-                  title="Wissel tussen Bossa, Sloopjazz en Circus"
+                  title="Wissel tussen Bossa, Sloopjazz, Circus en Leasebak"
                   className="inline-flex items-center gap-1.5 rounded-md border border-purple-400/40 bg-purple-500/15 px-2.5 py-1 text-xs font-medium text-purple-100 whitespace-nowrap transition-colors hover:bg-purple-500/25"
                 >
                   <Disc3 className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />

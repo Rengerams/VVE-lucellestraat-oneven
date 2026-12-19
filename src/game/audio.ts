@@ -3,12 +3,13 @@ import { QuestCategory } from './gameData';
 // Procedural Web Audio API sound effects + 3 switchable music tracks
 // (zero external MP3/WAV files)
 
-export type MusicTrackId = 'bossa' | 'circus' | 'sloopjazz';
+export type MusicTrackId = 'bossa' | 'circus' | 'sloopjazz' | 'leasebak';
 
 export const MUSIC_TRACK_LABELS: Record<MusicTrackId, string> = {
   bossa: 'Bossa',
   circus: 'Circus',
   sloopjazz: 'Sloopjazz',
+  leasebak: 'Leasebak',
 };
 
 interface NoteStep {
@@ -95,16 +96,40 @@ const SLOOPJAZZ_PATTERN: NoteStep[] = [
   { melody: null, bass: 123.47, hat: false },
 ];
 
+// Track 4: Ridiculous V8-leasebak synth-rock for cinematic joyrides.
+const LEASEBAK_PATTERN: NoteStep[] = [
+  { melody: 164.81, bass: 82.41, hat: true, chord: 329.63 },
+  { melody: null, bass: null, hat: true },
+  { melody: 196.0, bass: 98.0, hat: false },
+  { melody: 164.81, bass: null, hat: true },
+  { melody: 220.0, bass: 110.0, hat: true, chord: 440.0 },
+  { melody: null, bass: 82.41, hat: false },
+  { melody: 196.0, bass: 98.0, hat: true },
+  { melody: 146.83, bass: 73.42, hat: true, chord: 293.66 },
+  { melody: 164.81, bass: 82.41, hat: true },
+  { melody: 246.94, bass: 123.47, hat: false },
+  { melody: 220.0, bass: 110.0, hat: true },
+  { melody: null, bass: null, hat: true },
+  { melody: 196.0, bass: 98.0, hat: true, chord: 392.0 },
+  { melody: 164.81, bass: 82.41, hat: false },
+  { melody: 146.83, bass: 73.42, hat: true },
+  { melody: null, bass: null, hat: true },
+];
+
 const TRACK_CONFIG: Record<MusicTrackId, { pattern: NoteStep[]; stepMs: number }> = {
   bossa: { pattern: BOSSA_PATTERN, stepMs: 240 },
   circus: { pattern: CIRCUS_PATTERN, stepMs: 178 },
   sloopjazz: { pattern: SLOOPJAZZ_PATTERN, stepMs: 210 },
+  leasebak: { pattern: LEASEBAK_PATTERN, stepMs: 145 },
 };
 
 class GameAudioEngine {
   private ctx: AudioContext | null = null;
   private musicTimer: number | null = null;
   private stepIndex = 0;
+  private engineOscs: OscillatorNode[] = [];
+  private engineGain: GainNode | null = null;
+  private engineFilter: BiquadFilterNode | null = null;
   public currentTrack: MusicTrackId = 'bossa';
   public muted = false;
   public musicPlaying = false;
@@ -143,14 +168,29 @@ class GameAudioEngine {
     if (step.melody) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = this.currentTrack === 'circus' ? 'square' : this.currentTrack === 'sloopjazz' ? 'sawtooth' : 'triangle';
+      osc.type =
+        this.currentTrack === 'circus'
+          ? 'square'
+          : this.currentTrack === 'sloopjazz' || this.currentTrack === 'leasebak'
+          ? 'sawtooth'
+          : 'triangle';
       osc.frequency.setValueAtTime(step.melody, now);
-      if (this.currentTrack === 'circus' || this.currentTrack === 'sloopjazz') {
+      if (
+        this.currentTrack === 'circus' ||
+        this.currentTrack === 'sloopjazz' ||
+        this.currentTrack === 'leasebak'
+      ) {
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(this.currentTrack === 'sloopjazz' ? 1200 : 1850, now);
+        filter.frequency.setValueAtTime(
+          this.currentTrack === 'sloopjazz' ? 1200 : this.currentTrack === 'leasebak' ? 950 : 1850,
+          now
+        );
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(this.currentTrack === 'sloopjazz' ? 0.032 : 0.034, now + 0.012);
+        gain.gain.linearRampToValueAtTime(
+          this.currentTrack === 'sloopjazz' ? 0.032 : this.currentTrack === 'leasebak' ? 0.04 : 0.034,
+          now + 0.012
+        );
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.connect(filter);
         filter.connect(gain);
@@ -168,10 +208,13 @@ class GameAudioEngine {
     if (step.bass) {
       const bassOsc = ctx.createOscillator();
       const bassGain = ctx.createGain();
-      bassOsc.type = this.currentTrack === 'sloopjazz' ? 'triangle' : 'sine';
+      bassOsc.type = this.currentTrack === 'sloopjazz' || this.currentTrack === 'leasebak' ? 'triangle' : 'sine';
       bassOsc.frequency.setValueAtTime(step.bass, now);
       bassGain.gain.setValueAtTime(0.001, now);
-      bassGain.gain.linearRampToValueAtTime(this.currentTrack === 'sloopjazz' ? 0.068 : 0.048, now + 0.012);
+      bassGain.gain.linearRampToValueAtTime(
+        this.currentTrack === 'sloopjazz' ? 0.068 : this.currentTrack === 'leasebak' ? 0.075 : 0.048,
+        now + 0.012
+      );
       bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
       bassOsc.connect(bassGain);
       bassGain.connect(ctx.destination);
@@ -233,7 +276,7 @@ class GameAudioEngine {
   }
 
   public cycleTrack(): MusicTrackId {
-    const order: MusicTrackId[] = ['bossa', 'sloopjazz', 'circus'];
+    const order: MusicTrackId[] = ['bossa', 'sloopjazz', 'circus', 'leasebak'];
     const next = order[(order.indexOf(this.currentTrack) + 1) % order.length];
     this.startTrack(next);
     return next;
@@ -254,6 +297,107 @@ class GameAudioEngine {
       this.startTrack(this.currentTrack);
     }
     return this.musicPlaying;
+  }
+
+  /** Starts a continuous, speed-reactive engine hum for the drivable lease car. */
+  public startEngine() {
+    if (typeof window === 'undefined' || this.engineOscs.length > 0) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const rumble = ctx.createOscillator();
+    rumble.type = 'sawtooth';
+    rumble.frequency.setValueAtTime(52, now);
+    const sub = ctx.createOscillator();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(26, now);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(360, now);
+    filter.Q.setValueAtTime(3.2, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.setTargetAtTime(0.025, now, 0.08);
+    rumble.connect(filter);
+    sub.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    rumble.start(now);
+    sub.start(now);
+    this.engineOscs = [rumble, sub];
+    this.engineGain = gain;
+    this.engineFilter = filter;
+  }
+
+  /** Maps 0..1 speed and -1..1 throttle onto a comically over-serious engine note. */
+  public updateEngine(speed01: number, throttle: number) {
+    if (!this.engineGain || this.engineOscs.length < 2 || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (this.muted) {
+      this.engineGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      return;
+    }
+    const clampedSpeed = Math.max(0, Math.min(1, speed01));
+    const throttlePush = Math.max(0, Math.min(1, throttle));
+    const frequency = 46 + clampedSpeed * 118 + throttlePush * 17;
+    this.engineOscs[0].frequency.setTargetAtTime(frequency, now, 0.055);
+    this.engineOscs[1].frequency.setTargetAtTime(frequency * 0.5, now, 0.07);
+    this.engineFilter?.frequency.setTargetAtTime(
+      280 + clampedSpeed * 1300 + throttlePush * 180,
+      now,
+      0.09
+    );
+    this.engineGain.gain.setTargetAtTime(
+      0.022 + clampedSpeed * 0.05 + throttlePush * 0.012,
+      now,
+      0.07
+    );
+  }
+
+  /** Stops the engine hum and releases its oscillators. */
+  public stopEngine() {
+    if (this.engineGain && this.ctx) {
+      this.engineGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+    }
+    if (this.ctx) {
+      const now = this.ctx.currentTime;
+      this.engineOscs.forEach((osc) => {
+        try {
+          osc.stop(now + 0.32);
+        } catch {
+          // The oscillator was already stopped by an earlier cleanup.
+        }
+      });
+    }
+    this.engineOscs = [];
+    this.engineGain = null;
+    this.engineFilter = null;
+  }
+
+  /** Two-note horn of a lease car that has never once used its indicator. */
+  public playCarHorn() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [
+      [0, 0.14],
+      [0.21, 0.24],
+    ].forEach(([offset, duration]) => {
+      [392, 494].forEach((frequency) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(frequency, now + offset);
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.055, now + offset + 0.012);
+        gain.gain.setValueAtTime(0.055, now + offset + duration - 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + duration + 0.02);
+      });
+    });
   }
 
   public playWackyPop(high = false) {

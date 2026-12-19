@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, X } from 'lucide-react';
 import { AlvBossFight } from './components/AlvBossFight';
 import { BuurtStuntModal } from './components/BuurtStuntModal';
+import { CinematicOverlay } from './components/CinematicOverlay';
 import { DocumentsTracker } from './components/DocumentsTracker';
 import { EpicIntro } from './components/EpicIntro';
 import { GameHud } from './components/GameHud';
@@ -207,6 +208,13 @@ export default function App() {
   const [musicTrack, setMusicTrack] = useState<MusicTrackId>('bossa');
   const [dossierOpen, setDossierOpen] = useState(false);
   const [showEpicIntro, setShowEpicIntro] = useState(true);
+  const [cinematicMode, setCinematicMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('vve-cinematic-mode') !== 'off';
+    } catch {
+      return true;
+    }
+  });
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
   const [completeStuntItem, setCompleteStuntItem] = useState<CompleteStuntPayload | null>(null);
   const [bossState, setBossState] = useState<{ open: boolean; practice: boolean }>({
@@ -229,6 +237,8 @@ export default function App() {
     phase: 'intro',
     elapsedSeconds: 0,
     contextLost: false,
+    nearCar: null,
+    drivingCar: null,
   });
 
   const virtualInputRef = useRef<VirtualInputState>({ moveX: 0, moveY: 0, sprint: false });
@@ -243,6 +253,14 @@ export default function App() {
       setPhase(next.phase);
     }
   }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('vve-cinematic-mode', cinematicMode ? 'on' : 'off');
+    } catch {
+      // Storage can be unavailable in private browsing; the in-memory toggle still works.
+    }
+  }, [cinematicMode]);
 
   useEffect(() => {
     return () => {
@@ -476,6 +494,7 @@ export default function App() {
       <GameCanvas
         phase={phase}
         cameraPreset={cameraPreset}
+        cinematicMode={cinematicMode}
         resetToken={resetToken}
         summonNpcToken={summonNpcToken}
         overlayActive={!!activeStuntId || bossState.open || dossierOpen || showEpicIntro}
@@ -486,6 +505,11 @@ export default function App() {
         virtualInputRef={virtualInputRef}
         actionQueueRef={actionQueueRef}
         onSnapshot={handleSnapshot}
+      />
+
+      <CinematicOverlay
+        enabled={cinematicMode && !showEpicIntro && !dossierOpen}
+        snapshot={snapshot}
       />
 
       {/* Ultimate Pre-Game Loading Screen & Wacky Intro Montage */}
@@ -527,6 +551,8 @@ export default function App() {
           muted={muted}
           musicOn={musicOn}
           musicTrack={musicTrack}
+          cinematicMode={cinematicMode}
+          onToggleCinematic={() => setCinematicMode((value) => !value)}
           onStartGame={handleStartGame}
           onRestart={handleRestart}
           onChangeCamera={setCameraPreset}
