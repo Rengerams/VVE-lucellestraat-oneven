@@ -1,0 +1,833 @@
+import React, { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  Camera,
+  ChevronDown,
+  ChevronUp,
+  Compass,
+  Disc3,
+  FileText,
+  Megaphone,
+  Music,
+  RotateCcw,
+  Smile,
+  Swords,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { JVB_BINGO_TILES, JVB_EXCUSE_GENERATOR } from '../data/bingoData';
+import { MUSIC_TRACK_LABELS, MusicTrackId } from '../game/audio';
+import { CameraPreset, GameHudSnapshot, VirtualInputState } from '../game/GameCanvas';
+import { WORLD_ITEMS, WorldItemPhoto } from '../game/gameData';
+
+interface GameHudProps {
+  snapshot: GameHudSnapshot;
+  cameraPreset: CameraPreset;
+  muted: boolean;
+  musicOn: boolean;
+  musicTrack: MusicTrackId;
+  onStartGame: () => void;
+  onRestart: () => void;
+  onChangeCamera: (preset: CameraPreset) => void;
+  onToggleMute: () => void;
+  onToggleMusic: () => void;
+  onCycleTrack: () => void;
+  onOpenDossier: () => void;
+  onOpenKroniek: () => void;
+  onSummonManager: () => void;
+  onStartBossPractice: () => void;
+  virtualInputRef: React.MutableRefObject<VirtualInputState>;
+  actionQueueRef: React.MutableRefObject<{ jump: boolean; interact: boolean }>;
+}
+
+export const GameHud: React.FC<GameHudProps> = ({
+  snapshot,
+  cameraPreset,
+  muted,
+  musicOn,
+  musicTrack,
+  onStartGame,
+  onRestart,
+  onChangeCamera,
+  onToggleMute,
+  onToggleMusic,
+  onCycleTrack,
+  onOpenDossier,
+  onOpenKroniek,
+  onSummonManager,
+  onStartBossPractice,
+  virtualInputRef,
+  actionQueueRef,
+}) => {
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [dismissedItemId, setDismissedItemId] = useState<string | null>(null);
+  const [detailExpanded, setDetailExpanded] = useState(false);
+  const [enlargedPhoto, setEnlargedPhoto] = useState<WorldItemPhoto | null>(null);
+  const [bingoOpen, setBingoOpen] = useState(false);
+  const [excuseIdx, setExcuseIdx] = useState(0);
+
+  const bingoCheckedCount = JVB_BINGO_TILES.filter((tile) =>
+    tile.unlockedBy.some((id) => snapshot.collectedIds.includes(id))
+  ).length;
+
+  useEffect(() => {
+    setDetailExpanded(false);
+    if (!snapshot.latestCollected) {
+      setDismissedItemId(null);
+    }
+  }, [snapshot.latestCollected?.id]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape' && enlargedPhoto) {
+        setEnlargedPhoto(null);
+        return;
+      }
+      if (e.code === 'Escape' && bingoOpen) {
+        setBingoOpen(false);
+        return;
+      }
+      if (snapshot.phase !== 'playing') return;
+      if (e.code === 'KeyH') {
+        setDockCollapsed((prev) => !prev);
+      }
+      if ((e.code === 'KeyQ' || e.code === 'Escape') && snapshot.latestCollected) {
+        setDismissedItemId(snapshot.latestCollected.id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [snapshot.phase, snapshot.latestCollected, enlargedPhoto, bingoOpen]);
+
+  const roofTotal = WORLD_ITEMS.filter((item) => item.category === 'dakinspectie').length;
+  const roofCollected = WORLD_ITEMS.filter(
+    (item) => item.category === 'dakinspectie' && snapshot.collectedIds.includes(item.id)
+  ).length;
+  const proofTotal = WORLD_ITEMS.filter((item) => item.category === 'bewijs').length;
+  const proofCollected = WORLD_ITEMS.filter(
+    (item) => item.category === 'bewijs' && snapshot.collectedIds.includes(item.id)
+  ).length;
+  const actionTotal = WORLD_ITEMS.filter((item) => item.category === 'actiepunt').length;
+  const actionCollected = WORLD_ITEMS.filter(
+    (item) => item.category === 'actiepunt' && snapshot.collectedIds.includes(item.id)
+  ).length;
+  const storyTotal = WORLD_ITEMS.filter((item) => item.category === 'verhaal').length;
+  const storyCollected = WORLD_ITEMS.filter(
+    (item) => item.category === 'verhaal' && snapshot.collectedIds.includes(item.id)
+  ).length;
+
+  const readyForAlv = roofCollected >= roofTotal && proofCollected >= proofTotal;
+
+  const activeCard =
+    snapshot.phase === 'playing' &&
+    snapshot.latestCollected &&
+    snapshot.latestCollected.id !== dismissedItemId
+      ? snapshot.latestCollected
+      : null;
+
+  const cardAccent =
+    activeCard?.category === 'verhaal'
+      ? { border: 'border-purple-400/45', label: 'text-purple-300', tag: 'KRONIEK 2016–2026' }
+      : activeCard?.category === 'dakinspectie'
+      ? { border: 'border-amber-400/45', label: 'text-amber-300', tag: 'DAKINSPECTIE' }
+      : activeCard?.category === 'bewijs'
+      ? { border: 'border-sky-400/45', label: 'text-sky-300', tag: 'ART. 5:126 BW' }
+      : { border: 'border-emerald-400/45', label: 'text-emerald-300', tag: 'ACTIEPUNT' };
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-5">
+      {/* Top Bar: Minimal Title + Unboxed Telemetry Left, Kroniek & Dossier CTAs Right */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="pointer-events-auto rounded-lg border border-white/12 bg-[#12161e]/92 px-4 py-2.5 text-white">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-[var(--font-display)] text-base font-semibold tracking-tight whitespace-nowrap">
+                Lucellestraat 1–35 · Jouw woning 23-1
+              </span>
+              <span aria-hidden="true" className="text-white/30">
+                |
+              </span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs tabular-nums text-slate-200">
+                <span>
+                  Dak {roofCollected}/{roofTotal}
+                </span>
+                <span aria-hidden="true" className="text-white/30">
+                  ·
+                </span>
+                <span>
+                  5:126 BW {proofCollected}/{proofTotal}
+                </span>
+                <span aria-hidden="true" className="text-white/30">
+                  ·
+                </span>
+                <span className="text-purple-300">
+                  Kroniek {storyCollected}/{storyTotal}
+                </span>
+                <span aria-hidden="true" className="text-white/30">
+                  ·
+                </span>
+                <span>
+                  Acties {actionCollected}/{actionTotal}
+                </span>
+                <span aria-hidden="true" className="text-white/30">
+                  ·
+                </span>
+                <span className={snapshot.health > 40 ? 'text-emerald-400' : 'text-amber-400'}>
+                  Geduld {snapshot.health}%
+                </span>
+                <span aria-hidden="true" className="text-white/30">
+                  ·
+                </span>
+                <span>{snapshot.score} ptn</span>
+                <span aria-hidden="true" className="text-white/30">
+                  ·
+                </span>
+                <span>{formatTimer(snapshot.elapsedSeconds)}</span>
+              </div>
+            </div>
+
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              {snapshot.phase === 'playing' && snapshot.nextGoalLabel && (
+                <span className="inline-flex items-center gap-1 rounded border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-200">
+                  <Compass className="h-3 w-3 text-amber-300" aria-hidden="true" />
+                  <span>
+                    {snapshot.nextGoalLabel} ({snapshot.nextGoalDist}m)
+                  </span>
+                </span>
+              )}
+              <p className="text-slate-300">
+                {readyForAlv
+                  ? 'Alle kernstukken op zak! Daal af via de oosttrap en versla Geert Bolsenbroek!'
+                  : snapshot.lastEvent}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBingoOpen(true)}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-[#12161e]/92 px-3.5 py-2.5 text-xs font-medium text-amber-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#232018]"
+            >
+              <Smile className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              <span>
+                JVB-Bingo ({bingoCheckedCount}/{JVB_BINGO_TILES.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenKroniek}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-purple-400/35 bg-[#12161e]/92 px-3.5 py-2.5 text-xs font-medium text-purple-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#1e2236]"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />
+              <span>
+                Kroniek 2016–2026 ({storyCollected}/{storyTotal})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenDossier}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#12161e]/92 px-4 py-2.5 text-xs font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#1e2636]"
+            >
+              <FileText className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+              <span>Juridisch Dossier &amp; Notulen</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Non-occluding Story / Finding Chronicle Card when an item is inspected */}
+        {activeCard && (
+          <div
+            className={`pointer-events-auto w-full max-w-md rounded-lg border ${cardAccent.border} bg-[#12161e]/94 p-4 text-white`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className={`font-mono text-[11px] ${cardAccent.label}`}>
+                {cardAccent.tag} · {activeCard.code}
+                {activeCard.year ? ` · ${activeCard.year}` : ''} · +{activeCard.points} ptn
+              </p>
+              <button
+                type="button"
+                onClick={() => setDismissedItemId(activeCard.id)}
+                className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                <span>Sluit (Q)</span>
+              </button>
+            </div>
+            <h3 className="mt-1 font-[var(--font-display)] text-base font-medium text-white">
+              {activeCard.title}
+            </h3>
+            <p className="mt-0.5 text-xs font-medium text-slate-200">{activeCard.subtitle}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setDetailExpanded((v) => !v)}
+                className="text-[11px] font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200"
+              >
+                {detailExpanded ? 'Minder tekst ▲' : 'Lees meer ▼'}
+              </button>
+              {activeCard.category === 'verhaal' && (
+                <button
+                  type="button"
+                  onClick={onOpenKroniek}
+                  className="text-[11px] font-medium text-purple-300 underline underline-offset-2 hover:text-purple-200"
+                >
+                  Open Kroniek →
+                </button>
+              )}
+            </div>
+            {detailExpanded && (
+              <p className="mt-2 border-t border-white/10 pt-2 text-xs leading-relaxed text-slate-200">
+                {activeCard.detail}
+              </p>
+            )}
+            {activeCard.photos && activeCard.photos.length > 0 && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {activeCard.photos.map((photo) => (
+                  <button
+                    key={photo.src}
+                    type="button"
+                    onClick={() => setEnlargedPhoto(photo)}
+                    className="group overflow-hidden rounded border border-white/15 bg-black/40 text-left transition-colors hover:border-amber-400/70"
+                  >
+                    <img
+                      src={photo.src}
+                      alt={photo.caption}
+                      className="h-20 w-full object-cover transition-transform group-hover:scale-105"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Center Overlays for Intro, Victory, Defeat, or Context Lost */}
+      {snapshot.contextLost && (
+        <div className="pointer-events-auto mx-auto max-w-md rounded-lg border border-red-400/30 bg-[#12161e]/95 p-6 text-center text-white">
+          <h2 className="text-lg font-semibold">WebGL-context tijdelijk onderbroken</h2>
+          <p className="mt-2 text-xs text-slate-300">
+            De grafische context wordt hersteld of u kunt het Juridisch Dossier openen.
+          </p>
+        </div>
+      )}
+
+      {snapshot.phase === 'intro' && (
+        <div className="pointer-events-auto mx-auto w-full max-w-2xl rounded-lg border border-white/15 bg-[#12161e]/94 p-7 text-white">
+          <p className="font-mono text-xs text-sky-300">
+            VvE Lucellestraat 1–35 · Archief 2016–2026 · "Alles onder controle"
+          </p>
+          <h1 className="mt-2 font-[var(--font-display)] text-2xl sm:text-3xl font-medium tracking-tight text-balance">
+            Operatie Quorum, Dakinspectie &amp; VvE-Kroniek
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-slate-200">
+            Welkom bij VvE Lucellestraat 1–35, waar daken in 2024 nog &ldquo;in goede staat&rdquo;
+            zijn en in 2026 plots € 75.000 kosten. Stap in de veiligheidsschoenen van Renger Vegting
+            (23-1), leg de dakgebreken vast, vorder de spoorloze 5:126 BW-stukken en geniet van
+            10 jaar aan onbetaalbare VvE-notulen — van 125 gestolen VanMoofs tot meeuwen op
+            slachtafval en spookvolmachten.
+          </p>
+
+          <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-b border-white/10 py-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="font-medium text-amber-300">1. Dakinspectie (5)</dt>
+              <dd className="mt-0.5 text-slate-300">
+                Plooivorming, daktrim &ldquo;Niet Oke&rdquo;, lekke schoorstenen &amp; € 4.906,36.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-sky-300">2. Bewijs 5:126 BW (4)</dt>
+              <dd className="mt-0.5 text-slate-300">
+                Presentielijst, spookvolmacht grooteigenaar, stemtelling &amp; KvK.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-purple-300">3. Kroniek 2016–26 ({storyTotal})</dt>
+              <dd className="mt-0.5 text-slate-300">
+                VanMoofs, Van Leeuwen, meeuwen, wespennest, ceder &amp; schadefoto&rsquo;s 23-1.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-emerald-300">4. ALV-Confrontatie</dt>
+              <dd className="mt-0.5 text-slate-300">
+                Ontwijk loze beloftes, schroef deurdranger Nr. 1 vast &amp; eis Tweede ALV!
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+            <span className="text-xs text-slate-300">
+              WASD / Pijltjes · Spatie: Spring · E / Klik: Inspecteer · Sleep: Camera
+            </span>
+            <button
+              type="button"
+              onClick={onStartGame}
+              className="rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#2549a8]"
+            >
+              Start inspectie (+ deuntje)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {snapshot.phase === 'victory' && (
+        <div className="pointer-events-auto mx-auto w-full max-w-lg rounded-lg border border-emerald-400/35 bg-[#12161e]/95 p-7 text-white">
+          <p className="font-mono text-xs text-emerald-300">
+            QUORUM ONTMASKERD · TOT ZIENS OP DE TWEEDE ALV
+          </p>
+          <h2 className="mt-2 font-[var(--font-display)] text-2xl font-medium">
+            Geen Spookvolmacht Meer te Verstoppen!
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-200">
+            Met alle {roofTotal} dakgebreken en alle {proofTotal} stukken ex artikel 5:126 BW (plus{' '}
+            {storyCollected}/{storyTotal} notulen-pareltjes uit 2016–2026) valt het kaartenhuis om:
+            zonder tijdige volmacht van de grooteigenaar geen rechtsgeldig quorum. Bolsenbroek &amp;
+            Soomers mogen net als in 2019 braaf een Tweede ALV uitschrijven.
+          </p>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-b border-white/10 py-4 font-mono text-xs tabular-nums sm:grid-cols-4">
+            <div>
+              <p className="text-slate-400">Eindscore</p>
+              <p className="mt-0.5 text-lg font-medium text-white">{snapshot.score}</p>
+            </div>
+            <div>
+              <p className="text-slate-400">Tijd</p>
+              <p className="mt-0.5 text-lg font-medium text-white">
+                {formatTimer(snapshot.elapsedSeconds)}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-400">Kroniek</p>
+              <p className="mt-0.5 text-lg font-medium text-purple-300">
+                {storyCollected}/{storyTotal}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-400">Actiepunten</p>
+              <p className="mt-0.5 text-lg font-medium text-emerald-300">
+                {actionCollected}/{actionTotal}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onOpenKroniek}
+              className="rounded-lg border border-purple-400/35 bg-purple-500/10 px-4 py-2 text-xs font-medium text-purple-200 hover:bg-purple-500/20"
+            >
+              Bekijk Kroniek 2016–2026
+            </button>
+            <button
+              type="button"
+              onClick={onOpenDossier}
+              className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium text-white hover:bg-white/10"
+            >
+              Open ingebrekestelling
+            </button>
+            <button
+              type="button"
+              onClick={onRestart}
+              className="rounded-lg bg-[#1E3A8A] px-5 py-2 text-xs font-medium text-white hover:bg-[#2549a8]"
+            >
+              Speel opnieuw
+            </button>
+          </div>
+        </div>
+      )}
+
+      {snapshot.phase === 'defeat' && (
+        <div className="pointer-events-auto mx-auto w-full max-w-md rounded-lg border border-red-400/35 bg-[#12161e]/95 p-7 text-center text-white">
+          <p className="font-mono text-xs text-red-300">GEDULD OFFICIEEL OP · VERGADERMOEHEID</p>
+          <h2 className="mt-2 font-[var(--font-display)] text-2xl font-medium">
+            Bezweken onder &ldquo;We pakken het op&rdquo;
+          </h2>
+          <p className="mt-2 text-sm text-slate-200">
+            Spring met Spatie over de vijfjaarlijkse schoorsteenlekkages en ontwijk de loze beloftes
+            van Van Leeuwen voordat u vrijwillig in de duurzaamheidscommissie belandt.
+          </p>
+          <button
+            type="button"
+            onClick={onRestart}
+            className="mt-5 rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#2549a8]"
+          >
+            Opnieuw proberen
+          </button>
+        </div>
+      )}
+
+      {/* Bottom Area: Proximity Prompt + Mobile Pad + Collapsible Bottom Dock */}
+      <div className="flex flex-col items-center gap-3">
+        {/* Proximity Action Callout */}
+        {snapshot.phase === 'playing' && (snapshot.nearbyItem || snapshot.nearAlvPodium) && (
+          <button
+            type="button"
+            onClick={() => {
+              actionQueueRef.current.interact = true;
+            }}
+            className="pointer-events-auto rounded-lg border border-sky-400/40 bg-[#12161e]/95 px-4 py-2 text-xs font-medium text-white hover:bg-[#1b2435]"
+          >
+            {snapshot.nearbyItem ? (
+              <span>
+                [E] {snapshot.nearbyItem.actionLabel} —{' '}
+                <span className="text-sky-300">{snapshot.nearbyItem.title}</span>
+              </span>
+            ) : (
+              <span>
+                [E]{' '}
+                {readyForAlv
+                  ? 'Overhandig 5:126 BW-dossier aan Bolsenbroek & Soomers!'
+                  : `ALV-Tafel (${roofCollected}/5 dak · ${proofCollected}/4 bewijs verzameld)`}
+              </span>
+            )}
+          </button>
+        )}
+
+        {/* Mobile Touch Controls */}
+        {snapshot.phase === 'playing' && (
+          <div className="pointer-events-auto flex w-full items-end justify-between md:hidden">
+            <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-white/12 bg-[#12161e]/90 p-2">
+              <div />
+              <button
+                type="button"
+                onPointerDown={() => {
+                  virtualInputRef.current.moveY = 1;
+                }}
+                onPointerUp={() => {
+                  virtualInputRef.current.moveY = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualInputRef.current.moveY = 0;
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded bg-white/10 text-xs font-bold text-white"
+              >
+                ▲
+              </button>
+              <div />
+              <button
+                type="button"
+                onPointerDown={() => {
+                  virtualInputRef.current.moveX = -1;
+                }}
+                onPointerUp={() => {
+                  virtualInputRef.current.moveX = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualInputRef.current.moveX = 0;
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded bg-white/10 text-xs font-bold text-white"
+              >
+                ◀
+              </button>
+              <button
+                type="button"
+                onPointerDown={() => {
+                  virtualInputRef.current.moveY = -1;
+                }}
+                onPointerUp={() => {
+                  virtualInputRef.current.moveY = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualInputRef.current.moveY = 0;
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded bg-white/10 text-xs font-bold text-white"
+              >
+                ▼
+              </button>
+              <button
+                type="button"
+                onPointerDown={() => {
+                  virtualInputRef.current.moveX = 1;
+                }}
+                onPointerUp={() => {
+                  virtualInputRef.current.moveX = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualInputRef.current.moveX = 0;
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded bg-white/10 text-xs font-bold text-white"
+              >
+                ▶
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  actionQueueRef.current.jump = true;
+                }}
+                className="h-12 rounded-lg border border-white/15 bg-[#12161e]/92 px-4 text-xs font-semibold text-white"
+              >
+                Spring
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  actionQueueRef.current.interact = true;
+                }}
+                className="h-12 rounded-lg bg-[#1E3A8A] px-4 text-xs font-semibold text-white"
+              >
+                Actie [E]
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Collapsible Bottom Control Dock (Zero Viewport Occlusion) */}
+        <div className="pointer-events-auto flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setDockCollapsed((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-t-md border border-b-0 border-white/15 bg-[#12161e]/92 px-3 py-1 text-[11px] font-medium text-slate-300 hover:text-white"
+          >
+            {dockCollapsed ? (
+              <>
+                <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                <span>Toon bediening (H)</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                <span>Verberg bediening (H)</span>
+              </>
+            )}
+          </button>
+
+          {!dockCollapsed && (
+            <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg border border-white/15 bg-[#12161e]/92 px-4 py-2 text-xs text-white">
+              {/* Camera Preset Switcher */}
+              <div className="flex items-center gap-1 rounded-md bg-white/8 p-0.5">
+                <Camera className="mx-1.5 h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+                {(
+                  [
+                    ['chase', 'Volgcamera'],
+                    ['roof', 'Dakoverzicht'],
+                    ['home', 'Mijn 23-1'],
+                    ['alv', 'ALV-Tafel'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onChangeCamera(id)}
+                    className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      cameraPreset === id
+                        ? 'bg-[#1E3A8A] text-white'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <span className="hidden lg:inline text-[11px] text-slate-300 whitespace-nowrap">
+                WASD / Pijltjes · Shift: Sprint · Spatie: Spring · E: Inspecteer · Sleep: Draai
+              </span>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {snapshot.phase === 'playing' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onStartBossPractice}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/55 bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-100 whitespace-nowrap transition-colors hover:bg-amber-500/30"
+                      title="Daag Bolsenbroek & Soomers uit voor het ALV-eindbaasgevecht!"
+                    >
+                      <Swords className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                      <span>{readyForAlv ? 'Start ALV-Baas!' : 'Oefen ALV-Baas'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onSummonManager}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-red-400/45 bg-red-500/15 px-2.5 py-1 text-xs font-medium text-red-100 whitespace-nowrap transition-colors hover:bg-red-500/25"
+                      title="Laat Geert Bolsenbroek of Justen van Leeuwen opeens opduiken!"
+                    >
+                      <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Roep beheerder!</span>
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onCycleTrack}
+                  aria-label="Wissel muziekstijl"
+                  title="Wissel tussen Bossa, Sloopjazz en Circus"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-purple-400/40 bg-purple-500/15 px-2.5 py-1 text-xs font-medium text-purple-100 whitespace-nowrap transition-colors hover:bg-purple-500/25"
+                >
+                  <Disc3 className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />
+                  <span>{MUSIC_TRACK_LABELS[musicTrack]}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleMusic}
+                  aria-label={musicOn ? 'Deuntje pauzeren' : 'Deuntje starten'}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
+                    musicOn && !muted
+                      ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{musicOn ? 'Deuntje' : 'Muziek uit'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  aria-label={muted ? 'Geluid aanzetten' : 'Geluid dempen'}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-xs text-slate-200 whitespace-nowrap hover:bg-white/10"
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{muted ? 'Gedempt' : 'Geluid'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onRestart}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-xs text-slate-200 whitespace-nowrap hover:bg-white/10"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Herstart</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      {/* JVB Beheerder-Bingo & Excuses-Generator Modal */}
+      {bingoOpen && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setBingoOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-6 text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+              <div>
+                <p className="font-mono text-xs text-amber-300">
+                  JANSEN VvE BEHEER · WAARHEIDSBINGO ({bingoCheckedCount}/{JVB_BINGO_TILES.length})
+                </p>
+                <h2 className="mt-1 font-[var(--font-display)] text-xl font-medium">
+                  De Grote Beheerder-Bingo (100% Waargebeurd)
+                </h2>
+                <p className="mt-1 text-xs text-slate-300">
+                  Verzamel de stukken en verhalen in het 3D-spel om alle échte uitspraken uit de
+                  notulen en mails af te vinken.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBingoOpen(false)}
+                className="inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sluiten</span>
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {JVB_BINGO_TILES.map((tile) => {
+                const checked = tile.unlockedBy.some((id) => snapshot.collectedIds.includes(id));
+                return (
+                  <div
+                    key={tile.id}
+                    className={`rounded-lg border p-3.5 ${
+                      checked
+                        ? 'border-emerald-400/45 bg-emerald-500/10'
+                        : 'border-white/12 bg-white/5'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-slate-400">{tile.source}</span>
+                      <span
+                        className={`font-mono text-[11px] font-semibold ${
+                          checked ? 'text-emerald-300' : 'text-slate-500'
+                        }`}
+                      >
+                        {checked ? 'AFGEVINKT ✓' : 'NOG ZOEKEN'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-medium text-white">{tile.quote}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-300">{tile.reality}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 rounded-lg border border-amber-400/25 bg-amber-500/10 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-amber-300">
+                  AUTOMATISCHE JVB-ANTWOORDMACHINE
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExcuseIdx((i) => (i + 1) % JVB_EXCUSE_GENERATOR.length)}
+                  className="rounded border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-100 hover:bg-amber-500/30"
+                >
+                  Volgend smoesje →
+                </button>
+              </div>
+              <p className="mt-2 text-sm italic text-amber-50">
+                {JVB_EXCUSE_GENERATOR[excuseIdx]}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal for Enlarged Damage Photos */}
+      {enlargedPhoto && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setEnlargedPhoto(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-lg border border-white/20 bg-[#12161e] text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+              <span className="font-mono text-xs text-amber-300">
+                Schadebewijs Lucellestraat 23-1
+              </span>
+              <button
+                type="button"
+                onClick={() => setEnlargedPhoto(null)}
+                className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-xs text-slate-200 hover:bg-white/10"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sluiten</span>
+              </button>
+            </div>
+            <img
+              src={enlargedPhoto.src}
+              alt={enlargedPhoto.caption}
+              className="max-h-[70vh] w-full object-contain bg-black"
+            />
+            <p className="px-4 py-3 text-sm text-slate-200">{enlargedPhoto.caption}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

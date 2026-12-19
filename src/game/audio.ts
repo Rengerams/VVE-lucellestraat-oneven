@@ -1,0 +1,575 @@
+import { QuestCategory } from './gameData';
+
+// Procedural Web Audio API sound effects + 3 switchable music tracks
+// (zero external MP3/WAV files)
+
+export type MusicTrackId = 'bossa' | 'circus' | 'sloopjazz';
+
+export const MUSIC_TRACK_LABELS: Record<MusicTrackId, string> = {
+  bossa: 'Bossa',
+  circus: 'Circus',
+  sloopjazz: 'Sloopjazz',
+};
+
+interface NoteStep {
+  melody: number | null;
+  bass: number | null;
+  hat?: boolean;
+  chord?: number;
+}
+
+// Track 1: Relaxed, longer 32-step Amsterdam waiting-room bossa (less fatiguing!)
+const BOSSA_PATTERN: NoteStep[] = [
+  { melody: 523.25, bass: 130.81, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 659.25, bass: 196.0, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 783.99, bass: 146.83, hat: true },
+  { melody: 659.25, bass: null, hat: false },
+  { melody: null, bass: 196.0, hat: true },
+  { melody: 587.33, bass: null, hat: false },
+  { melody: 698.46, bass: 174.61, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 659.25, bass: 130.81, hat: true },
+  { melody: 523.25, bass: null, hat: false },
+  { melody: 587.33, bass: 196.0, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 493.88, bass: 146.83, hat: true },
+  { melody: null, bass: null, hat: false },
+  // Bar 2 gentle resolution
+  { melody: 523.25, bass: 130.81, hat: true },
+  { melody: 587.33, bass: null, hat: false },
+  { melody: 659.25, bass: 196.0, hat: true },
+  { melody: 783.99, bass: null, hat: false },
+  { melody: 880.0, bass: 220.0, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 783.99, bass: 164.81, hat: true },
+  { melody: 659.25, bass: null, hat: false },
+  { melody: 587.33, bass: 174.61, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 523.25, bass: 196.0, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 493.88, bass: 196.0, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 523.25, bass: 130.81, hat: true },
+  { melody: null, bass: null, hat: false },
+];
+
+// Track 2: Goofy upbeat circus/arcade trailer theme
+const CIRCUS_PATTERN: NoteStep[] = [
+  { melody: 523.25, bass: 130.81, hat: true },
+  { melody: 587.33, bass: null, hat: true },
+  { melody: 659.25, bass: 196.0, hat: true },
+  { melody: 783.99, bass: null, hat: true },
+  { melody: 880.0, bass: 174.61, hat: true },
+  { melody: 783.99, bass: null, hat: false },
+  { melody: 659.25, bass: 130.81, hat: true },
+  { melody: 523.25, bass: 196.0, hat: true },
+  { melody: 587.33, bass: 146.83, hat: true },
+  { melody: 740.0, bass: null, hat: true },
+  { melody: 880.0, bass: 196.0, hat: true },
+  { melody: 987.77, bass: null, hat: true },
+  { melody: 1046.5, bass: 130.81, hat: true },
+  { melody: 783.99, bass: null, hat: false },
+  { melody: 659.25, bass: 196.0, hat: true },
+  { melody: 587.33, bass: 196.0, hat: true },
+];
+
+// Track 3: Sneaky funky Dutch "Sloopjazz" bass-groove (for storming the ALV!)
+const SLOOPJAZZ_PATTERN: NoteStep[] = [
+  { melody: 293.66, bass: 110.0, hat: true, chord: 220.0 },
+  { melody: null, bass: null, hat: true },
+  { melody: 349.23, bass: 130.81, hat: false },
+  { melody: 329.63, bass: null, hat: true },
+  { melody: null, bass: 146.83, hat: true, chord: 261.63 },
+  { melody: 392.0, bass: null, hat: false },
+  { melody: 349.23, bass: 130.81, hat: true },
+  { melody: null, bass: null, hat: false },
+  { melody: 440.0, bass: 110.0, hat: true, chord: 246.94 },
+  { melody: null, bass: 123.47, hat: true },
+  { melody: 392.0, bass: 130.81, hat: false },
+  { melody: 349.23, bass: null, hat: true },
+  { melody: 329.63, bass: 98.0, hat: true, chord: 220.0 },
+  { melody: null, bass: null, hat: false },
+  { melody: 261.63, bass: 110.0, hat: true },
+  { melody: null, bass: 123.47, hat: false },
+];
+
+const TRACK_CONFIG: Record<MusicTrackId, { pattern: NoteStep[]; stepMs: number }> = {
+  bossa: { pattern: BOSSA_PATTERN, stepMs: 240 },
+  circus: { pattern: CIRCUS_PATTERN, stepMs: 178 },
+  sloopjazz: { pattern: SLOOPJAZZ_PATTERN, stepMs: 210 },
+};
+
+class GameAudioEngine {
+  private ctx: AudioContext | null = null;
+  private musicTimer: number | null = null;
+  private stepIndex = 0;
+  public currentTrack: MusicTrackId = 'bossa';
+  public muted = false;
+  public musicPlaying = false;
+
+  private ensureContext(): AudioContext | null {
+    if (this.muted) return null;
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    return this.ctx;
+  }
+
+  public isAudioUnlocked(): boolean {
+    return !!this.ctx && this.ctx.state === 'running';
+  }
+
+  private playMusicStep() {
+    if (this.muted || !this.musicPlaying) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const { pattern } = TRACK_CONFIG[this.currentTrack];
+    const step = pattern[this.stepIndex % pattern.length];
+    this.stepIndex = (this.stepIndex + 1) % pattern.length;
+    const now = ctx.currentTime;
+
+    if (step.melody) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = this.currentTrack === 'circus' ? 'square' : this.currentTrack === 'sloopjazz' ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(step.melody, now);
+      if (this.currentTrack === 'circus' || this.currentTrack === 'sloopjazz') {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(this.currentTrack === 'sloopjazz' ? 1200 : 1850, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(this.currentTrack === 'sloopjazz' ? 0.032 : 0.034, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(filter);
+        filter.connect(gain);
+      } else {
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.032, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+      }
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+
+    if (step.bass) {
+      const bassOsc = ctx.createOscillator();
+      const bassGain = ctx.createGain();
+      bassOsc.type = this.currentTrack === 'sloopjazz' ? 'triangle' : 'sine';
+      bassOsc.frequency.setValueAtTime(step.bass, now);
+      bassGain.gain.setValueAtTime(0.001, now);
+      bassGain.gain.linearRampToValueAtTime(this.currentTrack === 'sloopjazz' ? 0.068 : 0.048, now + 0.012);
+      bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      bassOsc.connect(bassGain);
+      bassGain.connect(ctx.destination);
+      bassOsc.start(now);
+      bassOsc.stop(now + 0.26);
+    }
+
+    if (step.chord) {
+      const chordOsc = ctx.createOscillator();
+      const chordGain = ctx.createGain();
+      chordOsc.type = 'triangle';
+      chordOsc.frequency.setValueAtTime(step.chord, now);
+      chordGain.gain.setValueAtTime(0.02, now);
+      chordGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      chordOsc.connect(chordGain);
+      chordGain.connect(ctx.destination);
+      chordOsc.start(now);
+      chordOsc.stop(now + 0.13);
+    }
+
+    if (step.hat) {
+      const hatOsc = ctx.createOscillator();
+      const hatGain = ctx.createGain();
+      hatOsc.type = 'square';
+      hatOsc.frequency.setValueAtTime(this.currentTrack === 'circus' ? 3600 : 4400, now);
+      hatOsc.frequency.exponentialRampToValueAtTime(1900, now + 0.025);
+      hatGain.gain.setValueAtTime(0.007, now);
+      hatGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.028);
+      hatOsc.connect(hatGain);
+      hatGain.connect(ctx.destination);
+      hatOsc.start(now);
+      hatOsc.stop(now + 0.032);
+    }
+  }
+
+  public startTrack(track: MusicTrackId) {
+    if (typeof window === 'undefined') return;
+    if (this.currentTrack === track && this.musicPlaying && this.musicTimer !== null) {
+      this.ensureContext();
+      return;
+    }
+    this.stopMusic();
+    this.currentTrack = track;
+    this.stepIndex = 0;
+    this.musicPlaying = true;
+    this.ensureContext();
+    this.playMusicStep();
+    this.musicTimer = window.setInterval(() => {
+      this.playMusicStep();
+    }, TRACK_CONFIG[track].stepMs);
+  }
+
+  public startIntroMusic() {
+    this.startTrack('circus');
+  }
+
+  public startMusic() {
+    this.startTrack(this.currentTrack === 'circus' ? 'bossa' : this.currentTrack);
+  }
+
+  public cycleTrack(): MusicTrackId {
+    const order: MusicTrackId[] = ['bossa', 'sloopjazz', 'circus'];
+    const next = order[(order.indexOf(this.currentTrack) + 1) % order.length];
+    this.startTrack(next);
+    return next;
+  }
+
+  public stopMusic() {
+    this.musicPlaying = false;
+    if (this.musicTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  public toggleMusic(): boolean {
+    if (this.musicPlaying) {
+      this.stopMusic();
+    } else {
+      this.startTrack(this.currentTrack);
+    }
+    return this.musicPlaying;
+  }
+
+  public playWackyPop(high = false) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    const base = high ? 520 : 340;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 2.1, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.45, now + 0.14);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  public playSeagullSquawk() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(980, now);
+    osc.frequency.exponentialRampToValueAtTime(1650, now + 0.07);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.24);
+    gain.gain.setValueAtTime(0.085, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  public playDrill() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.linearRampToValueAtTime(290, now + 0.1);
+    osc.frequency.linearRampToValueAtTime(170, now + 0.16);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  public playBossHit() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [440, 660, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.035;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.11, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.15);
+    });
+  }
+
+  public playJump() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  public playCollect(category: QuestCategory) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (category === 'dakinspectie') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.06);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } else if (category === 'verhaal') {
+      [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const t = now + idx * 0.05;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      });
+    } else {
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + idx * 0.055;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.24);
+      });
+    }
+  }
+
+  public playHit() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(72, now + 0.24);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  public playVictory() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.46);
+    });
+  }
+
+  public playTick(pitch = 620) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, now + 0.04);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  public playBoing() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.45);
+    lfo.frequency.setValueAtTime(24, now);
+    lfoGain.gain.setValueAtTime(48, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    lfo.start(now);
+    osc.start(now);
+    lfo.stop(now + 0.5);
+    osc.stop(now + 0.5);
+  }
+
+  public playRecordScratch() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(120, now + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.17);
+    osc.frequency.exponentialRampToValueAtTime(65, now + 0.34);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.38);
+  }
+
+  public playSlideWhistle(up = true) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(up ? 320 : 1480, now);
+    osc.frequency.exponentialRampToValueAtTime(up ? 1560 : 290, now + 0.38);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.42);
+  }
+
+  public playRubberStamp() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+
+    const clack = ctx.createOscillator();
+    const clackGain = ctx.createGain();
+    clack.type = 'triangle';
+    clack.frequency.setValueAtTime(980, now);
+    clack.frequency.exponentialRampToValueAtTime(220, now + 0.08);
+    clackGain.gain.setValueAtTime(0.12, now);
+    clackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    clack.connect(clackGain);
+    clackGain.connect(ctx.destination);
+    clack.start(now);
+    clack.stop(now + 0.1);
+  }
+
+  public playFanfare() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const seq: [number, number, number][] = [
+      [392.0, 0, 0.1],
+      [523.25, 0.1, 0.1],
+      [659.25, 0.2, 0.1],
+      [783.99, 0.3, 0.22],
+      [659.25, 0.54, 0.1],
+      [1046.5, 0.64, 0.42],
+    ];
+    seq.forEach(([freq, offset, dur]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1600, now + offset);
+      osc.frequency.setValueAtTime(freq, now + offset);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.085, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.02);
+    });
+  }
+}
+
+export const gameAudio = new GameAudioEngine();

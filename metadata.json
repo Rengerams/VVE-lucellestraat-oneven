@@ -1,0 +1,6 @@
+{
+  "name": "VvE Dossier — Lucellestraat 23-1",
+  "description": "Dossier, ingebrekestelling ex art. 5:126 BW, termijnbewaking en quorumcontrole voor de ALV van 9 december 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

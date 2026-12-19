@@ -1,0 +1,1070 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { AlvBossFight } from './components/AlvBossFight';
+import { BuurtStuntModal } from './components/BuurtStuntModal';
+import { DocumentsTracker } from './components/DocumentsTracker';
+import { EpicIntro } from './components/EpicIntro';
+import { GameHud } from './components/GameHud';
+import { NoticeWorkspace } from './components/NoticeWorkspace';
+import { QuorumCalculator } from './components/QuorumCalculator';
+import { TimelineCalendar } from './components/TimelineCalendar';
+import { VVE_ARCHIVE_TIMELINE } from './data/archiveStories';
+import {
+  INITIAL_CORRESPONDENCE_LOG,
+  INITIAL_DOCUMENTS,
+  INITIAL_QUORUM_CALC,
+  ORIGINAL_NOTICE_FIELDS,
+  TEXT_IMPROVEMENTS,
+} from './data/dossierData';
+import { gameAudio, MusicTrackId } from './game/audio';
+import {
+  BossResultPayload,
+  CameraPreset,
+  CompleteStuntPayload,
+  GameCanvas,
+  GameHudSnapshot,
+  VirtualInputState,
+} from './game/GameCanvas';
+import { WORLD_ITEMS } from './game/gameData';
+import {
+  CorrespondenceLogEntry,
+  NoticeFields,
+  QuorumCalculation,
+  RequestedDocument,
+  ViewTab,
+} from './types/dossier';
+
+const STORAGE_KEY = 'vve-dossier-lucellestraat-23-1-v1';
+
+interface PersistedState {
+  fields: NoticeFields;
+  appliedFixIds: string[];
+  documents: RequestedDocument[];
+  logs: CorrespondenceLogEntry[];
+  quorumCalc: QuorumCalculation;
+}
+
+function loadInitialState(): PersistedState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      return {
+        fields: { ...ORIGINAL_NOTICE_FIELDS, ...(parsed.fields || {}) },
+        appliedFixIds: Array.isArray(parsed.appliedFixIds)
+          ? parsed.appliedFixIds
+          : TEXT_IMPROVEMENTS.map((t) => t.id),
+        documents: Array.isArray(parsed.documents) ? parsed.documents : INITIAL_DOCUMENTS,
+        logs: Array.isArray(parsed.logs) ? parsed.logs : INITIAL_CORRESPONDENCE_LOG,
+        quorumCalc: { ...INITIAL_QUORUM_CALC, ...(parsed.quorumCalc || {}) },
+      };
+    }
+  } catch {
+    // Fallback
+  }
+
+  return {
+    fields: ORIGINAL_NOTICE_FIELDS,
+    appliedFixIds: TEXT_IMPROVEMENTS.map((t) => t.id),
+    documents: INITIAL_DOCUMENTS,
+    logs: INITIAL_CORRESPONDENCE_LOG,
+    quorumCalc: INITIAL_QUORUM_CALC,
+  };
+}
+
+const ATTACHED_PDFS = [
+  {
+    title: 'Ingekomen Agenderingsverzoek 23-1 (16 nov 2026)',
+    docNr: 'R.A. Vegting · € 4.906,36, bouwkundig onderzoek & standleidingen',
+    path: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
+    summary:
+      'Formeel verzoek tot drie afzonderlijke besluitpunten voor de ALV van 9 december 2026.',
+  },
+  {
+    title: 'Notulen & Besluitenlijst ALV (9 dec 2026)',
+    docNr: 'VvE Lucellestraat 1 t/m 35 · Jansen VvE Beheer',
+    path: '/assets/aistudio/Notulen_Algemene_ledenvergadering_09-12-2026_aeea9b5d.pdf',
+    summary:
+      '391 van 721 stemmen (54,23%). Voorzitter G. Bolsenbroek, notulist T. Soomers. € 75.000 dakmandaat en schoorsteenonderhoud aangenomen; 23-1 verzoeken verworpen.',
+  },
+  {
+    title: 'Agenda ALV (9 dec 2026)',
+    docNr: 'Clubhuis Blauw Wit · 19:30 uur',
+    path: '/assets/aistudio/Agenda_09_12_2026_d4e0951a.pdf',
+    summary:
+      'Oorspronkelijke agenda met ingekomen stukken 3H, 23-1, 13-1 en voorstel € 75.000 dakafwerking.',
+  },
+  {
+    title: 'Dakinspectie VvE Lucellestraat (25 nov 2026)',
+    docNr: 'TTC 20000132 · R. Lucas',
+    path: '/assets/aistudio/Dak_Inspectie_VvE_Lucellestraat_8de1c1a9.pdf',
+    summary:
+      'Doorgeschroefd kaal bitumen en schoorstenen "Verouderd / plooivorming / Niet Oke". Advies: dakbedekking, isolatie en daktrim binnen 1 jaar vervangen.',
+  },
+  {
+    title: 'Dakinspectie Total Top Care (19 dec 2022)',
+    docNr: 'TTC 20000038 · Krzysztof Tomkowski',
+    path: '/assets/aistudio/Dakinspectie__2__ee66f922.pdf',
+    summary:
+      'Lucellestraat 1–35, niet gemineraliseerd bitumen zonder grind. Alle onderdelen in 2022 beoordeeld als "Oke".',
+  },
+  {
+    title: 'Notulen & Agenda ALV 2025 (26 nov 2025)',
+    docNr: '381 / 721 stemmen (52,84%) · 125 gestolen VanMoofs',
+    path: '/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf',
+    summary:
+      'Politie voert tweemaal gestolen VanMoof-fietsen uit souterrain af (85 + 40); unaniem besluit voor deurdranger hek nr. 1.',
+  },
+  {
+    title: 'Notulen & Agenda ALV 2024 (3 dec 2024)',
+    docNr: '472 / 721 stemmen (65,46%) · Dak "in goede staat"',
+    path: '/assets/aistudio/Notulen_03_12_2024_86772e08.pdf',
+    summary:
+      'Justen van Leeuwen verklaart het dak nog in goede staat en schuift dakonderhoud door; mandaat standleidingen 29/31 en 33/35.',
+  },
+  {
+    title: 'Notulen & Agenda ALV 2023 (29 nov 2023)',
+    docNr: '402 / 721 stemmen (55,76%) · Intercom & LED',
+    path: '/assets/aistudio/Notulen_29_11_2023_129ea8d6.pdf',
+    summary:
+      'Aftreden dhr. Vegting uit Technische Commissie; € 50.000 nieuw intercomsysteem en € 12.000 LED-verlichting.',
+  },
+  {
+    title: 'Notulen & Agenda ALV 2022 (23 nov 2022)',
+    docNr: '450 / 721 stemmen (62,41%) · Meeuwen, schotels & glasvezel',
+    path: '/assets/aistudio/notulen_23_11_2022_5c1cea2a.pdf',
+    summary:
+      'Verbod op meeuwen voeren met slachtafval en tv-schotels aan de voorgevel; goedkeuring glasvezel dhr. Vegting; € 67.056 schilderwerk.',
+  },
+  {
+    title: 'Notulen & Agenda ALV 2021 (2 nov 2021)',
+    docNr: '450 / 721 stemmen (62,41%) · Portiek 5/7 & dakterras',
+    path: '/assets/aistudio/notulen_02_11_2021_60cf9f96.pdf',
+    summary:
+      'Aanstelling G. Bolsenbroek als accountmanager; "vuil-water-gevecht" portiek 5/7; afwijzing dakterras LU 35-3 i.v.m. zonnepanelen.',
+  },
+  {
+    title: 'Notulen & Agenda Corona-ALV (21 mei 2021)',
+    docNr: '461 / 721 stemmen (63,94%) · Benoeming Vegting in TC',
+    path: '/assets/aistudio/Notulen_21_05_2021_d922fc8d.pdf',
+    summary:
+      'Schriftelijke digitale ALV via Twinq; benoeming R.A. Vegting als technisch commissielid.',
+  },
+  {
+    title: 'Notulen Tweede ALV (25 nov 2019)',
+    docNr: '391 / 721 stemmen (54,23%) · Portiek 13/15 om 11:00 uur',
+    path: '/assets/aistudio/Notulen_25_11_2019_b03550dc.pdf',
+    summary:
+      'Statutair precedent: Tweede ALV na onvoldoende quorum op 14 okt 2019 ter bekrachtiging van jaarrekening, MJOP en standleidingen.',
+  },
+  {
+    title: 'Notulen Eerste ALV (14 okt 2019)',
+    docNr: '171 / 721 stemmen (23,72%) · Géén quorum',
+    path: '/assets/aistudio/Notulen_14_10_2019_3b5ee5bf.pdf',
+    summary:
+      'Ongeldig quorum (23,72%); Hageman-rapport binnenmuurtjes; standleidingen "grijs gebied".',
+  },
+  {
+    title: 'Hageman-rapport Scheurvorming (25 jan 2019)',
+    docNr: 'Dossier 10079 · Adviesbureau ir. J.G. Hageman B.V. (13 blz.)',
+    path: '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf',
+    summary:
+      'Inspectie 3-II, 7-III, 23-I en 31-hs (okt 2018). Constatering corrosie stalen liggers in gevels/balkons (o.a. foto 8 bij 23-I en foto 10 lasreparatie) en advies tot hydrofoberen of passieve kathodische bescherming (zinkblokjes).',
+  },
+  {
+    title: 'Notulen ALV 2018 (17 okt 2018)',
+    docNr: '481 / 721 stemmen (66,71%) · Woonfonds-volmacht & wespennest',
+    path: '/assets/aistudio/Notulen_17_10_2018_cbbd1ed2.pdf',
+    summary:
+      'Klein Tuente noteert dat Woonfonds-volmacht bij vergadering ontbrak; wespennest tussen 15 en 17; scheurenonderzoek.',
+  },
+  {
+    title: 'Notulen ALV 2017 (9 okt 2017)',
+    docNr: '471 / 721 stemmen (65,33%) · Ceder, Piggelmee & Liander',
+    path: '/assets/aistudio/Notulen_09_10_2017_7740cc1c.pdf',
+    summary:
+      'Ceder Granidastraat € 1.288,65 gedeeld; recht van overpad Piggelmee; Liander-claim struiken afgewezen.',
+  },
+  {
+    title: 'Agenda ALV 2016 (10 okt 2016)',
+    docNr: 'Oudste stuk in dossier · Waternet & boekjaar',
+    path: '/assets/aistudio/Agenda_10_10_2016_6e763fa2.pdf',
+    summary:
+      'Overstap naar rechtstreekse Waternet-incasso en toetsing boekjaar vs. art. 45.3 Akte van Splitsing.',
+  },
+];
+
+export default function App() {
+  const initial = useMemo(() => loadInitialState(), []);
+
+  // 3D Game State
+  const [phase, setPhase] = useState<'intro' | 'playing' | 'victory' | 'defeat'>('intro');
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('chase');
+  const [resetToken, setResetToken] = useState(0);
+  const [summonNpcToken, setSummonNpcToken] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [musicOn, setMusicOn] = useState(true);
+  const [musicTrack, setMusicTrack] = useState<MusicTrackId>('bossa');
+  const [dossierOpen, setDossierOpen] = useState(false);
+  const [showEpicIntro, setShowEpicIntro] = useState(true);
+  const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
+  const [completeStuntItem, setCompleteStuntItem] = useState<CompleteStuntPayload | null>(null);
+  const [bossState, setBossState] = useState<{ open: boolean; practice: boolean }>({
+    open: false,
+    practice: false,
+  });
+  const [bossResult, setBossResult] = useState<BossResultPayload | null>(null);
+  const prevTrackBeforeBossRef = useRef<MusicTrackId>('bossa');
+
+  const [snapshot, setSnapshot] = useState<GameHudSnapshot>({
+    health: 100,
+    score: 0,
+    collectedIds: [],
+    nearbyItem: null,
+    latestCollected: null,
+    nearAlvPodium: false,
+    nextGoalLabel: 'Dakinspectie starten',
+    nextGoalDist: 0,
+    lastEvent: 'Inspecteer het dak van Lucellestraat 1–35.',
+    phase: 'intro',
+    elapsedSeconds: 0,
+    contextLost: false,
+  });
+
+  const virtualInputRef = useRef<VirtualInputState>({ moveX: 0, moveY: 0, sprint: false });
+  const actionQueueRef = useRef<{ jump: boolean; interact: boolean }>({
+    jump: false,
+    interact: false,
+  });
+
+  const handleSnapshot = useCallback((next: GameHudSnapshot) => {
+    setSnapshot(next);
+    if (next.phase === 'victory' || next.phase === 'defeat') {
+      setPhase(next.phase);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      gameAudio.stopMusic();
+    };
+  }, []);
+
+  const handleStartGame = () => {
+    if (musicOn && !muted) {
+      gameAudio.startTrack(musicTrack);
+    }
+    setPhase('playing');
+  };
+
+  const handleRestart = () => {
+    if (musicOn && !muted) {
+      gameAudio.startTrack(musicTrack);
+    }
+    setActiveStuntId(null);
+    setBossState({ open: false, practice: false });
+    setResetToken((t) => t + 1);
+    setPhase('playing');
+  };
+
+  const handleToggleMute = () => {
+    const next = !muted;
+    gameAudio.muted = next;
+    setMuted(next);
+  };
+
+  const handleToggleMusic = () => {
+    const next = gameAudio.toggleMusic();
+    setMusicOn(next);
+    setMusicTrack(gameAudio.currentTrack);
+  };
+
+  const handleCycleTrack = () => {
+    const next = gameAudio.cycleTrack();
+    setMusicTrack(next);
+    setMusicOn(true);
+  };
+
+  const handleTriggerStunt = useCallback((itemId: string) => {
+    setActiveStuntId(itemId);
+  }, []);
+
+  const handleStuntComplete = useCallback((stuntId: string, bonusPoints: number) => {
+    setActiveStuntId(null);
+    setCompleteStuntItem((prev) => ({
+      id: stuntId,
+      bonusPoints,
+      token: (prev?.token ?? 0) + 1,
+    }));
+  }, []);
+
+  const handleTriggerBoss = useCallback(
+    (practice: boolean) => {
+      prevTrackBeforeBossRef.current = gameAudio.currentTrack;
+      if (musicOn && !muted) {
+        gameAudio.startTrack('sloopjazz');
+        setMusicTrack('sloopjazz');
+      }
+      setBossState({ open: true, practice });
+    },
+    [musicOn, muted]
+  );
+
+  const restoreTrackAfterBoss = useCallback(() => {
+    if (musicOn && !muted) {
+      gameAudio.startTrack(prevTrackBeforeBossRef.current);
+      setMusicTrack(prevTrackBeforeBossRef.current);
+    }
+  }, [musicOn, muted]);
+
+  const handleBossVictory = useCallback(
+    (bonusPoints: number) => {
+      const practice = bossState.practice;
+      setBossState({ open: false, practice: false });
+      restoreTrackAfterBoss();
+      setBossResult((prev) => ({
+        outcome: 'victory',
+        bonusPoints,
+        practice,
+        token: (prev?.token ?? 0) + 1,
+      }));
+    },
+    [bossState.practice, restoreTrackAfterBoss]
+  );
+
+  const handleBossDefeat = useCallback(() => {
+    const practice = bossState.practice;
+    setBossState({ open: false, practice: false });
+    restoreTrackAfterBoss();
+    setBossResult((prev) => ({
+      outcome: 'defeat',
+      bonusPoints: 0,
+      practice,
+      token: (prev?.token ?? 0) + 1,
+    }));
+  }, [bossState.practice, restoreTrackAfterBoss]);
+
+  // Legal Dossier State (persisted in localStorage)
+  const [activeTab, setActiveTab] = useState<ViewTab | 'kroniek' | 'bronnen'>('brief');
+  const [fields, setFields] = useState<NoticeFields>(initial.fields);
+  const [appliedFixIds, setAppliedFixIds] = useState<string[]>(initial.appliedFixIds);
+  const [documents, setDocuments] = useState<RequestedDocument[]>(initial.documents);
+  const [logs, setLogs] = useState<CorrespondenceLogEntry[]>(initial.logs);
+  const [quorumCalc, setQuorumCalc] = useState<QuorumCalculation>(initial.quorumCalc);
+  const [headerCopied, setHeaderCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      const payload: PersistedState = {
+        fields,
+        appliedFixIds,
+        documents,
+        logs,
+        quorumCalc,
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [fields, appliedFixIds, documents, logs, quorumCalc]);
+
+  const effectiveFields = useMemo<NoticeFields>(() => {
+    const next = { ...fields };
+    for (const fix of TEXT_IMPROVEMENTS) {
+      if (appliedFixIds.includes(fix.id)) {
+        const currentVal = next[fix.field];
+        if (typeof currentVal === 'string') {
+          next[fix.field] = currentVal.replace(fix.originalSnippet, fix.improvedSnippet) as never;
+        }
+      }
+    }
+    return next;
+  }, [fields, appliedFixIds]);
+
+  const composedText = useMemo(() => {
+    const f = effectiveFields;
+    return [
+      `Onderwerp: ${f.subject}`,
+      '',
+      f.salutation,
+      '',
+      f.introParagraph,
+      '',
+      f.legalBasisParagraph,
+      '',
+      'Formeel verzoek ex artikel 5:126 BW',
+      'Op grond van artikel 5:126 BW (inzagerecht van appartementseigenaren in de boeken en bescheiden van de VvE) sommeer ik u beiden mij binnen 5 werkdagen na heden de volgende bescheiden digitaal per e-mail te verstrekken:',
+      '',
+      `1. ${f.item1Title}: ${f.item1Body}`,
+      `2. ${f.item2Title}: ${f.item2Body}`,
+      `3. ${f.item3Title}: ${f.item3Body}`,
+      `4. ${f.item4Title}: ${f.item4Body}`,
+      '',
+      'Aanzegging en vervolgstappen',
+      f.escalationPara1,
+      '',
+      f.escalationPara2,
+      '',
+      'Met vriendelijke groet,',
+      f.senderName,
+      f.senderUnit,
+    ].join('\n');
+  }, [effectiveFields]);
+
+  const handleCopyFromHeader = async () => {
+    try {
+      await navigator.clipboard.writeText(composedText);
+      setHeaderCopied(true);
+      window.setTimeout(() => setHeaderCopied(false), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const handleToggleFix = (fixId: string) => {
+    setAppliedFixIds((prev) =>
+      prev.includes(fixId) ? prev.filter((id) => id !== fixId) : [...prev, fixId]
+    );
+  };
+
+  const handleApplyAllFixes = () => {
+    setAppliedFixIds(TEXT_IMPROVEMENTS.map((t) => t.id));
+  };
+
+  const handleUpdateField = <K extends keyof NoticeFields>(key: K, value: NoticeFields[K]) => {
+    setFields((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleResetDefaults = () => {
+    setFields(ORIGINAL_NOTICE_FIELDS);
+    setAppliedFixIds(TEXT_IMPROVEMENTS.map((t) => t.id));
+  };
+
+  const handleUpdateDocument = (id: string, patch: Partial<RequestedDocument>) => {
+    setDocuments((prev) => prev.map((doc) => (doc.id === id ? { ...doc, ...patch } : doc)));
+  };
+
+  const handleAddLog = (entry: Omit<CorrespondenceLogEntry, 'id'>) => {
+    const newItem: CorrespondenceLogEntry = {
+      ...entry,
+      id: `log-${Date.now()}`,
+    };
+    setLogs((prev) => [...prev, newItem].sort((a, b) => a.date.localeCompare(b.date)));
+  };
+
+  const handleDeleteLog = (id: string) => {
+    setLogs((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const navItems: { id: ViewTab | 'kroniek' | 'bronnen'; label: string }[] = [
+    { id: 'brief', label: 'Brief & Tekst' },
+    { id: 'stukken', label: 'Stukken (5:126 BW)' },
+    { id: 'termijnen', label: 'Termijnen' },
+    { id: 'quorum', label: 'Stemtelling & Quorum' },
+    { id: 'kroniek', label: 'Kroniek (2016–2026)' },
+    { id: 'bronnen', label: "Bronstukken (PDF's)" },
+  ];
+
+  const storyItems = useMemo(
+    () => WORLD_ITEMS.filter((item) => item.category === 'verhaal'),
+    []
+  );
+
+  return (
+    <div className="relative h-screen w-screen overflow-hidden bg-[#7bb2e8]">
+      {/* Isolated Full-Viewport 3D WebGL Canvas */}
+      <GameCanvas
+        phase={phase}
+        cameraPreset={cameraPreset}
+        resetToken={resetToken}
+        summonNpcToken={summonNpcToken}
+        overlayActive={!!activeStuntId || bossState.open || dossierOpen || showEpicIntro}
+        completeStuntItem={completeStuntItem}
+        bossResult={bossResult}
+        onTriggerStunt={handleTriggerStunt}
+        onTriggerBoss={handleTriggerBoss}
+        virtualInputRef={virtualInputRef}
+        actionQueueRef={actionQueueRef}
+        onSnapshot={handleSnapshot}
+      />
+
+      {/* Ultimate Pre-Game Loading Screen & Wacky Intro Montage */}
+      {showEpicIntro && !dossierOpen && (
+        <EpicIntro
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onStart={() => {
+            gameAudio.playFanfare();
+            if (musicOn && !muted) {
+              gameAudio.startTrack(musicTrack);
+            } else {
+              gameAudio.stopMusic();
+            }
+            setShowEpicIntro(false);
+            setPhase('playing');
+          }}
+          onSkip={() => {
+            if (musicOn && !muted) {
+              gameAudio.startTrack(musicTrack);
+            } else {
+              gameAudio.stopMusic();
+            }
+            setShowEpicIntro(false);
+          }}
+          onOpenDossier={() => {
+            gameAudio.stopMusic();
+            setShowEpicIntro(false);
+            setDossierOpen(true);
+          }}
+        />
+      )}
+
+      {/* Non-occluding Game HUD */}
+      {!dossierOpen && !showEpicIntro && (
+        <GameHud
+          snapshot={snapshot}
+          cameraPreset={cameraPreset}
+          muted={muted}
+          musicOn={musicOn}
+          musicTrack={musicTrack}
+          onStartGame={handleStartGame}
+          onRestart={handleRestart}
+          onChangeCamera={setCameraPreset}
+          onToggleMute={handleToggleMute}
+          onToggleMusic={handleToggleMusic}
+          onCycleTrack={handleCycleTrack}
+          onOpenDossier={() => setDossierOpen(true)}
+          onOpenKroniek={() => {
+            setActiveTab('kroniek');
+            setDossierOpen(true);
+          }}
+          onSummonManager={() => setSummonNpcToken((t) => t + 1)}
+          onStartBossPractice={() => {
+            const roofDone =
+              WORLD_ITEMS.filter(
+                (i) => i.category === 'dakinspectie' && snapshot.collectedIds.includes(i.id)
+              ).length >= 5;
+            const proofDone =
+              WORLD_ITEMS.filter(
+                (i) => i.category === 'bewijs' && snapshot.collectedIds.includes(i.id)
+              ).length >= 4;
+            handleTriggerBoss(!(roofDone && proofDone));
+          }}
+          virtualInputRef={virtualInputRef}
+          actionQueueRef={actionQueueRef}
+        />
+      )}
+
+      {/* Interactive Buurt-Stunt Minigame Modal */}
+      {activeStuntId && !dossierOpen && (
+        <BuurtStuntModal
+          stuntId={activeStuntId}
+          onComplete={handleStuntComplete}
+          onCancel={() => setActiveStuntId(null)}
+        />
+      )}
+
+      {/* ALV Eindbaasgevecht Modal */}
+      {bossState.open && !dossierOpen && (
+        <AlvBossFight
+          practice={bossState.practice}
+          onVictory={handleBossVictory}
+          onDefeat={handleBossDefeat}
+          onClose={() => {
+            setBossState({ open: false, practice: false });
+            restoreTrackAfterBoss();
+          }}
+        />
+      )}
+
+      {/* Slide-Over Legal Dossier & Source PDFs Drawer */}
+      {dossierOpen && (
+        <div className="fixed inset-0 z-30 overflow-y-auto bg-[#F8F7F4] text-[#1C1917]">
+          <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white">
+            <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-6 py-4">
+              <span className="font-[var(--font-display)] text-lg font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0">
+                VvE Dossier
+              </span>
+
+              <nav aria-label="Dossieronderdelen" className="hidden lg:flex items-center gap-6">
+                {navItems.map((item) => {
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`border-b-2 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+                        isActive
+                          ? 'border-[#1E3A8A] text-stone-900'
+                          : 'border-transparent text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopyFromHeader}
+                  className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 whitespace-nowrap hover:bg-stone-50"
+                >
+                  {headerCopied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{headerCopied ? 'Gekopieerd' : 'Kopieer e-mail'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDossierOpen(false)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white whitespace-nowrap hover:bg-[#172D6E]"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Terug naar 3D-spel</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex lg:hidden overflow-x-auto border-t border-stone-200 px-6 gap-5">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`border-b-2 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? 'border-[#1E3A8A] text-stone-900'
+                        : 'border-transparent text-stone-600'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </header>
+
+          <main className="mx-auto max-w-[1200px] px-6 py-8">
+            {activeTab === 'brief' && (
+              <NoticeWorkspace
+                fields={effectiveFields}
+                appliedFixIds={appliedFixIds}
+                onToggleFix={handleToggleFix}
+                onApplyAllFixes={handleApplyAllFixes}
+                onUpdateField={handleUpdateField}
+                onResetDefaults={handleResetDefaults}
+                composedText={composedText}
+              />
+            )}
+
+            {activeTab === 'stukken' && (
+              <DocumentsTracker
+                documents={documents}
+                onUpdateDocument={handleUpdateDocument}
+                logs={logs}
+                onAddLog={handleAddLog}
+                onDeleteLog={handleDeleteLog}
+              />
+            )}
+
+            {activeTab === 'termijnen' && (
+              <TimelineCalendar fields={effectiveFields} onUpdateField={handleUpdateField} />
+            )}
+
+            {activeTab === 'quorum' && (
+              <QuorumCalculator calc={quorumCalc} onChange={setQuorumCalc} />
+            )}
+
+            {activeTab === 'kroniek' && (
+              <div className="space-y-8">
+                <div>
+                  <h2 className="font-[var(--font-display)] text-2xl font-medium text-stone-900">
+                    VvE-Kroniek Lucellestraat 1–35 (2016–2026)
+                  </h2>
+                  <p className="mt-1 text-sm text-stone-600">
+                    Alle {storyItems.length} historische verhalen uit het 3D-spel, de schadefoto&rsquo;s
+                    van 23-1 en de volledige tijdlijn van 10 jaar ALV-notulen (721 stemmen totaal).
+                  </p>
+                </div>
+
+                {/* Archival Facade Photo Reference */}
+                <figure className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+                  <div className="grid grid-cols-1 md:grid-cols-12">
+                    <div className="md:col-span-7 bg-stone-100">
+                      <img
+                        src="/assets/aistudio/image_29e23d0b.png"
+                        alt="Straataanzicht VvE Lucellestraat 1 t/m 35 te Amsterdam"
+                        className="h-64 w-full object-cover md:h-72"
+                      />
+                    </div>
+                    <figcaption className="flex flex-col justify-center space-y-2 p-6 md:col-span-5">
+                      <p className="font-mono text-xs uppercase tracking-wider text-stone-500">
+                        Straatbeeld &amp; Gevelreferentie
+                      </p>
+                      <h3 className="text-lg font-semibold text-stone-900">
+                        VvE Lucellestraat 1 t/m 35 (Amsterdam)
+                      </h3>
+                      <p className="text-sm leading-relaxed text-stone-600">
+                        De 3D-wereld is gemodelleerd naar het werkelijke portiekcomplex: zandgele
+                        baksteen, witte kunststof kozijnen, souterrain-pijlers, verticale
+                        trappenhuisramen met gebogen portiekluifels, crèmekleurig dakoverstek,
+                        gevelgroen en de klinkerstraat met drempelmarkering.
+                      </p>
+                    </figcaption>
+                  </div>
+                </figure>
+
+                {/* Ownership, Governance & Financial Focus Infographic */}
+                <section className="space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-semibold uppercase tracking-wider text-[#1E3A8A]">
+                      Eigendomsstructuur, bestuur &amp; financiële aandachtspunten
+                    </h3>
+                    <span className="font-mono text-xs text-stone-500">
+                      JVB KvK 85147850 · Cavides Holding KvK 64648656
+                    </span>
+                  </div>
+                  <figure className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+                    <a
+                      href="/assets/aistudio/Eigendom_en_bestuur_VvE_Lucellestraat_a867add6.png"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block bg-stone-50"
+                    >
+                      <img
+                        src="/assets/aistudio/Eigendom_en_bestuur_VvE_Lucellestraat_a867add6.png"
+                        alt="Schema eigendomsstructuur, bestuur en financiële aandachtspunten VvE Lucellestraat"
+                        className="w-full object-contain"
+                      />
+                    </a>
+                    <figcaption className="space-y-2 border-t border-stone-200 p-5 text-xs leading-relaxed text-stone-700">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div className="rounded border border-stone-200 bg-stone-50 p-3">
+                          <p className="font-mono text-[11px] font-semibold uppercase text-stone-500">
+                            Financiële positie JVB (2024)
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-stone-900">
+                            Eigen vermogen: –€ 21.906
+                          </p>
+                          <p className="text-stone-600">Liquide middelen (31-12-2024): € 380</p>
+                        </div>
+                        <div className="rounded border border-stone-200 bg-stone-50 p-3">
+                          <p className="font-mono text-[11px] font-semibold uppercase text-stone-500">
+                            Schadedossier 2026
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-stone-900">
+                            Taxatie: € 4.906,36
+                          </p>
+                          <p className="text-stone-600">
+                            Keukenafwerking € 4.513,88 · Beredding € 392,48
+                          </p>
+                        </div>
+                        <div className="rounded border border-stone-200 bg-stone-50 p-3">
+                          <p className="font-mono text-[11px] font-semibold uppercase text-stone-500">
+                            Onderzoeksvragen
+                          </p>
+                          <p className="mt-1 text-stone-700">
+                            Transparantie opdrachtverlening, marktconformiteit offertes, onafhankelijk
+                            toezicht, bestemming uitkering &amp; mogelijke belangenverstrengeling.
+                          </p>
+                        </div>
+                      </div>
+                      <p className="italic text-stone-500">
+                        Bronvermelding &amp; voorbehoud: op basis van aangeleverde tekstsamenvatting;
+                        onderliggende KvK-stukken, jaarrekening en taxatie zijn nog niet onafhankelijk
+                        gecontroleerd. Verwevenheid en financiële cijfers bewijzen op zichzelf geen
+                        fraude of onrechtmatige geldstromen.
+                      </p>
+                    </figcaption>
+                  </figure>
+                </section>
+
+                {/* Real Damage Photos Gallery for 23-1 */}
+                <section className="space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-semibold uppercase tracking-wider text-red-800">
+                      Schadefoto&rsquo;s 23-1 vs. Notulen &ldquo;op dit moment geen gebreken&rdquo;
+                    </h3>
+                    <span className="font-mono text-xs text-stone-500">
+                      ALV 9 dec 2026 · € 4.906,36 dossier
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    {[
+                      {
+                        src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+                        title: 'Gapend gat in rietplafond',
+                        caption:
+                          'Opengebroken rietplafond en zichtbare balklaag direct boven de CV-ketel — tijdelijk "gerepareerd" met een losse plank en tape.',
+                      },
+                      {
+                        src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
+                        title: 'Muurscheur langs kozijn',
+                        caption:
+                          'Diepe verticale scheur en afbladderend stucwerk naast het witte kozijn bij Lucellestraat 23-1.',
+                      },
+                      {
+                        src: '/assets/aistudio/IMG_0280_6e55636d.JPG',
+                        title: 'Losgekomen pleisterlaag',
+                        caption:
+                          'Close-up van de opengebarsten wandlaag — kennelijk wat de notulen bedoelden met "welke er op dit moment niet zijn".',
+                      },
+                    ].map((photo) => (
+                      <figure
+                        key={photo.src}
+                        className="overflow-hidden rounded-lg border border-stone-200 bg-white"
+                      >
+                        <img
+                          src={photo.src}
+                          alt={photo.title}
+                          className="h-56 w-full object-cover bg-stone-900"
+                        />
+                        <figcaption className="space-y-1 p-4">
+                          <h4 className="text-sm font-semibold text-stone-900">{photo.title}</h4>
+                          <p className="text-xs leading-relaxed text-stone-600">{photo.caption}</p>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </section>
+
+                {/* In-Game 3D Chronicle Stories */}
+                <section className="space-y-3">
+                  <div className="flex items-baseline justify-between">
+                    <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-700">
+                      {storyItems.length} Archiefverhalen in de 3D-wereld
+                    </h3>
+                    <span className="font-mono text-xs text-stone-500">
+                      {storyItems.filter((s) => snapshot.collectedIds.includes(s.id)).length} /{' '}
+                      {storyItems.length} gevonden in 3D
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {storyItems.map((story) => {
+                      const found = snapshot.collectedIds.includes(story.id);
+                      return (
+                        <div
+                          key={story.id}
+                          className={`rounded-lg border p-5 ${
+                            found
+                              ? 'border-purple-300 bg-purple-50/40'
+                              : 'border-stone-200 bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs text-purple-800">
+                              {story.code} · {story.year}
+                            </span>
+                            <span
+                              className={`font-mono text-xs font-medium ${
+                                found ? 'text-emerald-700' : 'text-stone-400'
+                              }`}
+                            >
+                              {found ? 'Ontdekt in 3D' : 'Nog op de kaart'}
+                            </span>
+                          </div>
+                          <h4 className="mt-1.5 text-base font-semibold text-stone-900">
+                            {story.title}
+                          </h4>
+                          <p className="text-xs font-medium text-stone-600">{story.subtitle}</p>
+                          <p className="mt-2 text-sm leading-relaxed text-stone-700">
+                            {story.detail}
+                          </p>
+                          {story.photos && story.photos.length > 0 && (
+                            <div className="mt-3 grid grid-cols-3 gap-2">
+                              {story.photos.map((photo) => (
+                                <img
+                                  key={photo.src}
+                                  src={photo.src}
+                                  alt={photo.caption}
+                                  className="h-20 w-full rounded border border-stone-200 object-cover"
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Complete 2016-2026 Chronological ALV Archive */}
+                <section className="space-y-3">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-700">
+                    Volledige Notulen- &amp; Quorumtijdlijn (2016–2026)
+                  </h3>
+                  <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+                    {VVE_ARCHIVE_TIMELINE.map((entry) => (
+                      <div key={entry.id} className="p-6">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-stone-500">
+                              <span className="font-semibold text-stone-800">{entry.date}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>
+                                Quorum: {entry.quorumVotes} ({entry.quorumPercent})
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{entry.chairAndScribe}</span>
+                            </div>
+                            <h4 className="mt-1 text-base font-semibold text-stone-900">
+                              {entry.title}
+                            </h4>
+                          </div>
+
+                          {entry.pdfPath && (
+                            <a
+                              href={entry.pdfPath}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Open PDF</span>
+                            </a>
+                          )}
+                        </div>
+
+                        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-stone-700">
+                          {entry.highlights.map((h, i) => (
+                            <li key={i}>{h}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'bronnen' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="font-[var(--font-display)] text-2xl font-medium text-stone-900">
+                    Bijgevoegde VvE-bronstukken (2016–2026)
+                  </h2>
+                  <p className="mt-1 text-sm text-stone-600">
+                    Alle verhalen, dakinspectie-defecten en notulenfeiten in het 3D-spel zijn
+                    afkomstig uit deze VvE-documenten en het bijgevoegde straatbeeld.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
+                  <img
+                    src="/assets/aistudio/image_29e23d0b.png"
+                    alt="Lucellestraat 1 t/m 35 gevelreferentie"
+                    className="h-32 w-full rounded border border-stone-200 object-cover sm:w-52 shrink-0"
+                  />
+                  <div className="space-y-1">
+                    <p className="font-mono text-xs text-stone-500">
+                      Foto · Lucellestraat 1 t/m 35, 1055 HV Amsterdam
+                    </p>
+                    <h3 className="text-base font-semibold text-stone-900">
+                      Gevel- &amp; Straatbeeld VvE Lucellestraat
+                    </h3>
+                    <p className="text-sm leading-relaxed text-stone-600">
+                      Referentiefoto gebruikt voor de 3D-modellering van het complex, het
+                      souterrain, de vier portieken en de klinkerweg.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
+                  <img
+                    src="/assets/aistudio/Eigendom_en_bestuur_VvE_Lucellestraat_a867add6.png"
+                    alt="Eigendomsstructuur, bestuur en financiële aandachtspunten VvE Lucellestraat"
+                    className="h-32 w-full rounded border border-stone-200 object-contain bg-stone-50 sm:w-52 shrink-0"
+                  />
+                  <div className="space-y-1.5 flex-1">
+                    <p className="font-mono text-xs text-stone-500">
+                      Overzicht · Eigendomsstructuur, bestuur &amp; aandachtspunten (te verifiëren)
+                    </p>
+                    <h3 className="text-base font-semibold text-stone-900">
+                      Structuurschema Cavides Holding, JVB &amp; Consilium Total Care
+                    </h3>
+                    <p className="text-xs leading-relaxed text-stone-600">
+                      Gebaseerd op aangeleverde tekstsamenvatting; onderliggende KvK-stukken,
+                      jaarrekening en taxatie niet onafhankelijk gecontroleerd. Verwevenheid en
+                      cijfers bewijzen op zichzelf geen fraude of geldstromen.
+                    </p>
+                  </div>
+                  <a
+                    href="/assets/aistudio/Eigendom_en_bestuur_VvE_Lucellestraat_a867add6.png"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open schema</span>
+                  </a>
+                </div>
+
+                <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
+                  <div className="space-y-1">
+                    <p className="font-mono text-xs text-stone-500">
+                      Foto’s (3) · Lucellestraat 23-1 · Schadebewijs ex ALV 9 dec 2026
+                    </p>
+                    <h3 className="text-base font-semibold text-stone-900">
+                      Binnenschade: open rietplafond boven CV-ketel &amp; diepe muurscheuren
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {[
+                      { src: '/assets/aistudio/IMG_0271_3ad549ca.JPG', label: 'IMG_0271 · Plafondgat & CV-ketel' },
+                      { src: '/assets/aistudio/IMG_0281_12e81c02.JPG', label: 'IMG_0281 · Scheur naast kozijn' },
+                      { src: '/assets/aistudio/IMG_0280_6e55636d.JPG', label: 'IMG_0280 · Close-up pleisterlaag' },
+                    ].map((img) => (
+                      <figure key={img.src} className="overflow-hidden rounded border border-stone-200">
+                        <img
+                          src={img.src}
+                          alt={img.label}
+                          className="h-44 w-full object-cover bg-stone-900"
+                        />
+                        <figcaption className="bg-stone-50 px-3 py-1.5 font-mono text-[11px] text-stone-600">
+                          {img.label}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+                  {ATTACHED_PDFS.map((pdf) => (
+                    <div
+                      key={pdf.path}
+                      className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="space-y-1 max-w-2xl">
+                        <p className="font-mono text-xs text-stone-500">{pdf.docNr}</p>
+                        <h3 className="text-base font-semibold text-stone-900">{pdf.title}</h3>
+                        <p className="text-sm leading-relaxed text-stone-600">{pdf.summary}</p>
+                      </div>
+                      <a
+                        href={pdf.path}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Open PDF</span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      )}
+    </div>
+  );
+}

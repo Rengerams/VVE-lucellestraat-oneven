@@ -1,0 +1,222 @@
+import * as THREE from 'three';
+
+function createCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  return [canvas, ctx];
+}
+
+/**
+ * Kaal doorgeschroefd bitumen with light December frost patches (matching TTC 2022 & 2026 PDF photos)
+ */
+export function createBitumenRoofTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 512);
+
+  // Dark weathered bitumen base
+  ctx.fillStyle = '#252930';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle asphalt grain
+  for (let i = 0; i < 6500; i++) {
+    const x = (i * 73) % 512;
+    const y = ((i * 197) % 512);
+    const v = 30 + ((i * 31) % 24);
+    ctx.fillStyle = `rgb(${v}, ${v + 3}, ${v + 8})`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  // Horizontal bitumen roll seams ("doorgeschroefd")
+  for (let y = 0; y < 512; y += 64) {
+    ctx.fillStyle = '#1b1e24';
+    ctx.fillRect(0, y, 512, 4);
+    ctx.fillStyle = '#333942';
+    ctx.fillRect(0, y + 4, 512, 2);
+
+    // Mechanical screw fastener dots along seams
+    for (let x = 16; x < 512; x += 32) {
+      ctx.fillStyle = '#525b68';
+      ctx.beginPath();
+      ctx.arc(x, y + 8, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Light frost patches (december morning rime like PDF photos)
+  for (let i = 0; i < 28; i++) {
+    const fx = ((i * 137) % 440) + 36;
+    const fy = ((i * 223) % 440) + 36;
+    const rad = 18 + ((i * 19) % 34);
+    const grad = ctx.createRadialGradient(fx, fy, 2, fx, fy, rad);
+    grad.addColorStop(0, 'rgba(220, 232, 245, 0.28)');
+    grad.addColorStop(1, 'rgba(220, 232, 245, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(fx, fy, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(5, 2.5);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Lucellestraat warm sandy-ochre brick facade texture with mortar courses (matches photo)
+ */
+export function createAmsterdamBrickTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 512);
+  ctx.fillStyle = '#d4cab5'; // light beige-grey mortar
+  ctx.fillRect(0, 0, 512, 512);
+
+  const brickW = 64;
+  const brickH = 22;
+  const gap = 3;
+  const palette = ['#c3a678', '#b7996b', '#cbb082', '#ae9063', '#bfa173'];
+
+  for (let row = 0; row < 512 / brickH; row++) {
+    const offset = row % 2 === 0 ? 0 : brickW / 2;
+    for (let col = -1; col < 512 / brickW + 1; col++) {
+      const idx = Math.abs((row * 7 + col * 13) % palette.length);
+      ctx.fillStyle = palette[idx];
+      ctx.fillRect(
+        col * brickW + offset + gap * 0.5,
+        row * brickH + gap * 0.5,
+        brickW - gap,
+        brickH - gap
+      );
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(7, 2.5);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Dark charcoal-brown souterrain pier brick texture (ground level base strip)
+ */
+export function createSouterrainBrickTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 256);
+  ctx.fillStyle = '#524943';
+  ctx.fillRect(0, 0, 256, 256);
+  const palette = ['#38302b', '#413731', '#2f2824', '#493e37'];
+  for (let row = 0; row < 16; row++) {
+    const offset = row % 2 === 0 ? 0 : 16;
+    for (let col = -1; col < 9; col++) {
+      ctx.fillStyle = palette[Math.abs((row * 5 + col * 9) % palette.length)];
+      ctx.fillRect(col * 32 + offset + 1, row * 16 + 1, 30, 14);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 1);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Grey concrete 30x30 sidewalk paving slabs (stoeptegels)
+ */
+export function createPavingTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 512);
+  ctx.fillStyle = '#8b8f94';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const tile = 64;
+  for (let row = 0; row < 512 / tile; row++) {
+    for (let col = 0; col < 512 / tile; col++) {
+      const shade = 152 + ((row * 11 + col * 17) % 16);
+      ctx.fillStyle = `rgb(${shade}, ${shade - 1}, ${shade - 3})`;
+      ctx.fillRect(col * tile + 2, row * tile + 2, tile - 4, tile - 4);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(22, 22);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Red-brown Amsterdam klinker roadway texture with subtle stone variation
+ */
+export function createRoadKlinkerTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 512);
+  ctx.fillStyle = '#473632';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const w = 32;
+  const h = 16;
+  const palette = ['#6e463e', '#633e37', '#784c44', '#5b3932', '#6a433b'];
+  for (let row = 0; row < 512 / h; row++) {
+    const offset = row % 2 === 0 ? 0 : w / 2;
+    for (let col = -1; col < 512 / w + 1; col++) {
+      ctx.fillStyle = palette[Math.abs((row * 13 + col * 7) % palette.length)];
+      ctx.fillRect(col * w + offset + 1, row * h + 1, w - 2, h - 2);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 4);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Soft radial contact shadow decal texture
+ */
+export function createContactShadowTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(128, 128);
+  const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  grad.addColorStop(0, 'rgba(8, 10, 15, 0.55)');
+  grad.addColorStop(0.55, 'rgba(8, 10, 15, 0.22)');
+  grad.addColorStop(1, 'rgba(8, 10, 15, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Crisp sign texture for the Lucellestraat 1-35 facade & ALV table banner
+ */
+export function createSignTexture(title: string, subtitle: string, bg = '#1e3a8a'): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 192);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 492, 172);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 86);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '22px monospace';
+  ctx.fillText(subtitle, 256, 134);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
