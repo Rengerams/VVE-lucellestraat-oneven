@@ -1,9 +1,12 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Upload, X } from 'lucide-react';
 import { CinematicOverlay } from './components/CinematicOverlay';
+import { DossierGallery } from './components/DossierGallery';
 import { EpicIntro } from './components/EpicIntro';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHud } from './components/GameHud';
+import { MiniGamePickerModal } from './components/MiniGamePickerModal';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { VVE_ARCHIVE_TIMELINE } from './data/archiveStories';
 import {
   INITIAL_CORRESPONDENCE_LOG,
@@ -57,6 +60,7 @@ import {
 } from './types/dossier';
 
 const STORAGE_KEY = 'vve-dossier-lucellestraat-23-1-v1';
+const MODE_PREF_KEY = 'vve-preferred-mode-v1';
 
 interface PersistedState {
   fields: NoticeFields;
@@ -242,8 +246,20 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [musicOn, setMusicOn] = useState(true);
   const [musicTrack, setMusicTrack] = useState<MusicTrackId>('bossa');
-  const [dossierOpen, setDossierOpen] = useState(false);
-  const [showEpicIntro, setShowEpicIntro] = useState(true);
+  const [dossierOpen, setDossierOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(MODE_PREF_KEY) === 'dossier';
+    } catch {
+      return false;
+    }
+  });
+  const [showEpicIntro, setShowEpicIntro] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(MODE_PREF_KEY) !== 'dossier';
+    } catch {
+      return true;
+    }
+  });
   const [cinematicMode, setCinematicMode] = useState(() => {
     try {
       return window.localStorage.getItem('vve-cinematic-mode') !== 'off';
@@ -251,6 +267,7 @@ export default function App() {
       return true;
     }
   });
+  const [miniGamePickerOpen, setMiniGamePickerOpen] = useState(false);
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
   const [completeStuntItem, setCompleteStuntItem] = useState<CompleteStuntPayload | null>(null);
   const [bossState, setBossState] = useState<{ open: boolean; practice: boolean }>({
@@ -258,7 +275,23 @@ export default function App() {
     practice: false,
   });
   const [bossResult, setBossResult] = useState<BossResultPayload | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<{
+    src: string;
+    title: string;
+    caption?: string;
+  } | null>(null);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const prevTrackBeforeBossRef = useRef<MusicTrackId>('bossa');
+
+  useEffect(() => {
+    if (!lightboxPhoto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') setLightboxPhoto(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxPhoto]);
 
   const [snapshot, setSnapshot] = useState<GameHudSnapshot>({
     health: 100,
@@ -426,6 +459,59 @@ export default function App() {
   const [logs, setLogs] = useState<CorrespondenceLogEntry[]>(initial.logs);
   const [quorumCalc, setQuorumCalc] = useState<QuorumCalculation>(initial.quorumCalc);
   const [headerCopied, setHeaderCopied] = useState(false);
+
+  const handleSetPreferredMode = useCallback((mode: 'dossier' | 'game') => {
+    try {
+      window.localStorage.setItem(MODE_PREF_KEY, mode);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
+
+  const handleExportBackup = useCallback(() => {
+    const payload: PersistedState = {
+      fields,
+      appliedFixIds,
+      documents,
+      logs,
+      quorumCalc,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vve-dossier-23-1-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupNotice('Back-up gedownload als JSON.');
+    window.setTimeout(() => setBackupNotice(null), 3000);
+  }, [fields, appliedFixIds, documents, logs, quorumCalc]);
+
+  const handleImportBackup = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as Partial<PersistedState>;
+        if (!parsed.fields || !Array.isArray(parsed.documents)) {
+          setBackupNotice('Ongeldig back-upbestand.');
+          return;
+        }
+        setFields(parsed.fields);
+        if (Array.isArray(parsed.appliedFixIds)) setAppliedFixIds(parsed.appliedFixIds);
+        setDocuments(parsed.documents);
+        if (Array.isArray(parsed.logs)) setLogs(parsed.logs);
+        if (parsed.quorumCalc) setQuorumCalc(parsed.quorumCalc);
+        setBackupNotice('Dossier succesvol hersteld vanuit JSON.');
+      } catch {
+        setBackupNotice('Kon JSON-bestand niet lezen.');
+      }
+      window.setTimeout(() => setBackupNotice(null), 3500);
+    };
+    reader.readAsText(file);
+  }, []);
 
   useEffect(() => {
     try {
@@ -629,10 +715,12 @@ export default function App() {
             } else {
               gameAudio.stopMusic();
             }
+            handleSetPreferredMode('game');
             setShowEpicIntro(false);
           }}
           onOpenDossier={() => {
             gameAudio.stopMusic();
+            handleSetPreferredMode('dossier');
             setShowEpicIntro(false);
             setDossierOpen(true);
           }}
@@ -666,6 +754,7 @@ export default function App() {
             setActiveTab('kaart');
             setDossierOpen(true);
           }}
+          onOpenMiniGamePicker={() => setMiniGamePickerOpen(true)}
           onSummonManager={() => setSummonNpcToken((t) => t + 1)}
           onStartBossPractice={() => {
             const roofDone =
@@ -680,6 +769,18 @@ export default function App() {
           }}
           virtualInputRef={virtualInputRef}
           actionQueueRef={actionQueueRef}
+        />
+      )}
+
+      {/* Quick Mini-game Replay Picker Modal */}
+      {miniGamePickerOpen && !dossierOpen && !activeStuntId && !bossState.open && (
+        <MiniGamePickerModal
+          collectedIds={snapshot.collectedIds}
+          onSelect={(stuntId) => {
+            setMiniGamePickerOpen(false);
+            setActiveStuntId(stuntId);
+          }}
+          onClose={() => setMiniGamePickerOpen(false)}
         />
       )}
 
@@ -755,7 +856,36 @@ export default function App() {
                 })}
               </nav>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                <PWAInstallButton />
+
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap hover:bg-stone-50"
+                  title="Exporteer dossierstatus als JSON-back-up"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Exporteer</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => importInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap hover:bg-stone-50"
+                  title="Importeer JSON-back-up"
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Importeer</span>
+                </button>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleImportBackup}
+                  className="hidden"
+                />
+
                 <button
                   type="button"
                   onClick={handleCopyFromHeader}
@@ -771,7 +901,11 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => setDossierOpen(false)}
+                  onClick={() => {
+                    handleSetPreferredMode('game');
+                    setShowEpicIntro(false);
+                    setDossierOpen(false);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white whitespace-nowrap hover:bg-[#172D6E]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -779,6 +913,11 @@ export default function App() {
                 </button>
               </div>
             </div>
+            {backupNotice && (
+              <div className="border-t border-emerald-200 bg-emerald-50 px-6 py-1.5 text-center text-xs font-medium text-emerald-900">
+                {backupNotice}
+              </div>
+            )}
 
             <div className="flex lg:hidden overflow-x-auto border-t border-stone-200 px-6 gap-5">
               {navItems.map((item) => {
@@ -959,73 +1098,7 @@ export default function App() {
                       ALV 9 dec 2026 · Foto’s 18 dec 2026 · € 4.906,36 dossier
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {[
-                      {
-                        src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
-                        title: 'Gapend gat in rietplafond',
-                        caption:
-                          'Opengebroken rietplafond en zichtbare balklaag direct boven de CV-ketel — tijdelijk "gerepareerd" met een losse plank en tape.',
-                      },
-                      {
-                        src: '/assets/aistudio/IMG_0274_991e35ab.JPG',
-                        title: 'Overzicht CV-ruimte & plafondgat',
-                        caption:
-                          'Totaalbeeld van de CV-kast bij 23-1: opengebroken houten plafond, afgeplakte ketel, losse plank, expansievat en verwijderde aftimmering.',
-                      },
-                      {
-                        src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
-                        title: 'Muurscheur langs kozijn',
-                        caption:
-                          'Diepe verticale scheur en afbladderend stucwerk naast het witte kozijn bij Lucellestraat 23-1.',
-                      },
-                      {
-                        src: '/assets/aistudio/IMG_0280_6e55636d.JPG',
-                        title: 'Losgekomen pleisterlaag',
-                        caption:
-                          'Close-up van de opengebarsten wandlaag — kennelijk wat de notulen bedoelden met "welke er op dit moment niet zijn".',
-                      },
-                      {
-                        src: '/assets/aistudio/IMG_0284_2938464f.JPG',
-                        title: 'Gescheurde dagkant & blote mortel',
-                        caption:
-                          'Volledige lengte langs het kunststof kozijn: afgebroken stucrand, zichtbaar metselwerk/mortel en loslatende verf op de aangrenzende wand.',
-                      },
-                      {
-                        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
-                        title: 'Open standleiding-schacht & rode baksteen',
-                        caption:
-                          'Oude gietijzeren standleiding, groene schuimflarden, oranje vochtplekken bij het plafond en één losse rode baksteen als “herstelwerk”.',
-                      },
-                      {
-                        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
-                        title: 'Kaal beton & oranje strip boven kozijn',
-                        caption:
-                          'Gestripte betonstrook met houten klosjes, zichtbare oranje latei en de zwarte gordijnroede boven het kunststof kozijn bij 23-1.',
-                      },
-                      {
-                        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
-                        title: 'Vochtsporen & scheur in raamhoek',
-                        caption:
-                          'Verkleuring, afgebladderde verf en gescheurd houtwerk in de hoek bij de gordijnrail.',
-                      },
-                    ].map((photo) => (
-                      <figure
-                        key={photo.src}
-                        className="overflow-hidden rounded-lg border border-stone-200 bg-white"
-                      >
-                        <img
-                          src={photo.src}
-                          alt={photo.title}
-                          className="h-56 w-full object-cover bg-stone-900"
-                        />
-                        <figcaption className="space-y-1 p-4">
-                          <h4 className="text-sm font-semibold text-stone-900">{photo.title}</h4>
-                          <p className="text-xs leading-relaxed text-stone-600">{photo.caption}</p>
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
+                  <DossierGallery variant="detailed" onSelectPhoto={setLightboxPhoto} />
                 </section>
 
                 {/* In-Game 3D Chronicle Stories */}
@@ -1256,29 +1329,7 @@ export default function App() {
                       Binnenschade: rietplafond, muurscheuren, standleiding-schacht &amp; kozijnen
                     </h3>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {[
-                      { src: '/assets/aistudio/IMG_0271_3ad549ca.JPG', label: 'IMG_0271 · Plafondgat & CV-ketel' },
-                      { src: '/assets/aistudio/IMG_0274_991e35ab.JPG', label: 'IMG_0274 · Overzicht CV-ruimte' },
-                      { src: '/assets/aistudio/IMG_0281_12e81c02.JPG', label: 'IMG_0281 · Scheur naast kozijn' },
-                      { src: '/assets/aistudio/IMG_0280_6e55636d.JPG', label: 'IMG_0280 · Close-up pleisterlaag' },
-                      { src: '/assets/aistudio/IMG_0284_2938464f.JPG', label: 'IMG_0284 · Dagkant & blote mortel' },
-                      { src: '/assets/aistudio/IMG_6829_296e93d1.JPG', label: 'IMG_6829 · Schacht & rode baksteen' },
-                      { src: '/assets/aistudio/IMG_6834_4deccd60.JPG', label: 'IMG_6834 · Beton & gordijnroede' },
-                      { src: '/assets/aistudio/IMG_6831_cc59f23c.JPG', label: 'IMG_6831 · Vocht in raamhoek' },
-                    ].map((img) => (
-                      <figure key={img.src} className="overflow-hidden rounded border border-stone-200">
-                        <img
-                          src={img.src}
-                          alt={img.label}
-                          className="h-48 w-full object-cover bg-stone-900"
-                        />
-                        <figcaption className="bg-stone-50 px-3 py-1.5 font-mono text-[11px] text-stone-600">
-                          {img.label}
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
+                  <DossierGallery variant="compact" onSelectPhoto={setLightboxPhoto} />
                 </div>
 
                 <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
@@ -1306,7 +1357,53 @@ export default function App() {
                 </div>
               </div>
             )}
+            <footer className="mt-12 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500">
+              <strong>Privacy / AVG:</strong> Dossierstatus wordt lokaal op dit apparaat opgeslagen
+              (exporteer een JSON-back-up om over te zetten). Deel archief-PDF&rsquo;s met namen of
+              handtekeningen niet zonder toestemming in openbare repositories.
+            </footer>
           </main>
+        </div>
+      )}
+
+      <OfflineIndicator />
+
+      {lightboxPhoto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxPhoto.title}
+          onClick={() => setLightboxPhoto(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-lg border border-white/20 bg-stone-950 text-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-semibold">{lightboxPhoto.title}</h3>
+                {lightboxPhoto.caption && (
+                  <p className="text-xs text-stone-300">{lightboxPhoto.caption}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxPhoto(null)}
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sluit (Esc)</span>
+              </button>
+            </div>
+            <div className="flex items-center justify-center bg-black p-2">
+              <img
+                src={lightboxPhoto.src}
+                alt={lightboxPhoto.title}
+                className="max-h-[76vh] w-auto object-contain"
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>
