@@ -395,7 +395,7 @@ export default function App() {
 
   const handleRestart = () => {
     if (savedGame && !window.confirm('Weet je zeker dat je de opgeslagen voortgang wilt wissen en een nieuwe ronde wilt starten?')) {
-      return;
+      return false;
     }
     clearSavedGame();
     if (musicOn && !muted) {
@@ -406,6 +406,15 @@ export default function App() {
     setSavedGame(null);
     setResetToken((t) => t + 1);
     setPhase('playing');
+    return true;
+  };
+
+  const handleStartNew = () => {
+    const success = handleRestart();
+    if (success) {
+      gameAudio.playFanfare();
+      setShowEpicIntro(false);
+    }
   };
 
   const handleToggleMute = () => {
@@ -815,11 +824,7 @@ export default function App() {
             setShowEpicIntro(false);
             setPhase('playing');
           }}
-          onStartNew={() => {
-            gameAudio.playFanfare();
-            setShowEpicIntro(false);
-            handleRestart();
-          }}
+          onStartNew={handleStartNew}
           onSkip={() => {
             if (musicOn && !muted) {
               gameAudio.startTrack(musicTrack);
