@@ -141,6 +141,7 @@ export function createParticleSystem(scene: THREE.Scene, maxParticles = 160): Pa
 
 export interface RainSystem {
   setVisible: (visible: boolean) => void;
+  setDensityRatio: (ratio: number) => void;
   update: (delta: number, centerX: number, centerZ: number) => void;
   dispose: () => void;
 }
@@ -168,6 +169,8 @@ export function createRainSystem(scene: THREE.Scene, dropCount = 380): RainSyste
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  let activeDrops = dropCount;
+  geo.setDrawRange(0, activeDrops * 2);
   const mat = new THREE.LineBasicMaterial({
     color: 0xdbeafe,
     transparent: true,
@@ -183,11 +186,17 @@ export function createRainSystem(scene: THREE.Scene, dropCount = 380): RainSyste
     lines.visible = visible;
   };
 
+  const setDensityRatio = (ratio: number) => {
+    const clamped = Math.max(0.2, Math.min(1, ratio));
+    activeDrops = Math.max(24, Math.round(dropCount * clamped));
+    geo.setDrawRange(0, activeDrops * 2);
+  };
+
   const update = (delta: number, centerX: number, centerZ: number) => {
     if (!lines.visible) return;
     lines.position.set(centerX * 0.35, 0, centerZ * 0.35);
     const arr = geo.attributes.position.array as Float32Array;
-    for (let i = 0; i < dropCount; i += 1) {
+    for (let i = 0; i < activeDrops; i += 1) {
       const idx = i * 6;
       const dy = speeds[i] * delta;
       arr[idx + 1] -= dy;
@@ -207,7 +216,7 @@ export function createRainSystem(scene: THREE.Scene, dropCount = 380): RainSyste
     mat.dispose();
   };
 
-  return { setVisible, update, dispose };
+  return { setVisible, setDensityRatio, update, dispose };
 }
 
 interface FloatingTextSlot {

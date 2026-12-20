@@ -36,7 +36,7 @@ Waarom wachten tot een mysterieuze *“pet” op 1 januari 2027*, een spoorloos 
 
 Verken het dak en de binnentuin van **Lucellestraat 1–35** in **Zon**, **Schemer** of **Regen** (ontwijk *Loze Beloftes*, *Spookvolmachten* en *Vijfjaarlijkse Schoorsteenlekkages*):
 
-- **Volle Amsterdamse Straat & Bewoners**: Tegenoverliggende panden, geparkeerde fietsen, afvalcontainers, bankjes, klassieke straatverlichting die oplicht bij schemer en regen, bouwsteigers die tijdens het spel verschijnen, echte daklekkages tijdens regen en **5 aanklikbare buurtbewoners** die uit het raam hangen en commentaar leveren.
+- **Volle Amsterdamse Straat, Willekeurige Events & Bewoners**: Tegenoverliggende panden, geparkeerde fietsen, afvalcontainers, bankjes, klassieke straatverlichting die oplicht bij schemer en regen, bouwsteigers die tijdens het spel verschijnen, echte daklekkages tijdens regen, **5 aanklikbare buurtbewoners** in de kozijnen, de **Noodreparatie-Veer** naar het dak, respawnde **Bakkies Troost** én **willekeurige straatevents** (*losse pagina 4 op straat*, *VanMoof-ophaalactie*, *meeuwen-slachtafval alarm* en de *espresso-bakfiets*).
 - **7 Speelbare Buurt-Stunts & Mini-Games**:
   1. **Schroef de Deurdranger Vast!** — Unaniem besloten in nov 2025, nog altijd los in dec 2026.
   2. **Laad Je Eigen AA-Batterijlamp Op!** — Zwengel voor 0,00 Watt VvE-stroomverbruik.
@@ -45,7 +45,7 @@ Verken het dak en de binnentuin van **Lucellestraat 1–35** in **Zon**, **Schem
   5. **De Enkele Baksteen & Standleiding-Check** — Met échte schachtfoto (`IMG_6829`).
   6. **Gordijnrail-Balans boven het Kozijn** — Met échte foto (`IMG_6834`).
   7. **JVB Antwoord-Bingo** — Geshuffelde bingovragen met klassiekers als *“Staat op de website”* en *“Blz. 4 is leeg!”*, plus een overzichtsbord met **Bingo!**- en **Volle Kaart!**-detectie.
-- **Inclusief**: **Koffie-Dash (`F`)**, combo-multiplier (`x1–x5`), dak-eerst routepijl, mobiele touch-besturing in zowel staande als liggende weergave en lokale highscores (`localStorage`).
+- **Slimme Navigatie, Miniradar & Savegames**: **Koffie-Dash (`F`)**, combo-multiplier (`x1–x5`), oosttrap-routepijl met hysterese (geen verspringen rond randen), een **laag-bewuste miniradar** (onderscheid tussen dak- en straatniveau), **automatische savegames** en **adaptieve prestatiemodus** (*Auto / Hoog / Bespaar*) voor minder krachtige laptops.
 
 ### Auto-Cinema & Operatie Spookvolmacht (`M`)
 
@@ -53,9 +53,9 @@ Op de stoep staat **De Rode Leasebak** met verende chassis-fysica, rem- en kopla
 - Stap in met `E`, verdien éénmalig **+250 rijpunten** na 60 meter en start met `M` (of de knop op scherm) **Operatie Spookvolmacht**: verzamel binnen **90 seconden** 3 ontbrekende volmachten terwijl bakfietsen, meeuwen en verkeerd geparkeerde auto's de straat blokkeren.
 - Gebruik je **claxon (`F`)** om meeuwen en bakfietsen voor **+25 bonuspunten** weg te jagen en buurtbewoners in hun kozijnen te laten reageren.
 
-### De ALV-Eindbaas: 5 Voordelen & 4 Uitkomsten
+### De ALV-Eindbaas: 5 Voordelen, Bewijs Inzetten (`B`) & 4 Uitkomsten
 
-Bereid de confrontatie met voorzitter **Geert Bolsenbroek** en notulist **T. Soomers** voor door opdrachten in de stad te voltooien (of warm op via de **Oefen ALV-Eindbaas** in het menu):
+Bereid de confrontatie met voorzitter **Geert Bolsenbroek** en notulist **T. Soomers** voor door opdrachten en bewijsstukken in de stad te verzamelen (of warm op via de **Oefen ALV-Eindbaas** in het menu). Tijdens het gevecht versterken je verzamelde dossierstukken de bijbehorende reacties `[1–5]` én kun je met **`B` (Bewijs op tafel)** tot **3×** een concreet dossierstuk inzetten voor directe blufschade en geduldherstel:
 
 | Voltooide opdracht | Voordeel tijdens de ALV |
 | :--- | :--- |
@@ -96,6 +96,7 @@ Afhankelijk van je dossier en prestaties ontgrendel je één van de **4 eindes**
 | Operatie Spookvolmacht starten in de leasebak | `M` |
 | Rijden en sturen | `WASD`, pijltjestoetsen of de touch-knoppen |
 | ALV-confrontatie reacties | `1` t/m `5` of tikken op de actieknoppen |
+| Verzameld bewijsstuk op tafel leggen | `B` (tijdens ALV-eindbaas) |
 | Camera draaien of zoomen | Slepen of scrollen |
 | Bedieningspaneel tonen of verbergen | `H` |
 | Kaartje sluiten | `Q` |

@@ -13,6 +13,7 @@ import {
   Film,
   Flame,
   Gamepad2,
+  Gauge,
   MapPin,
   Megaphone,
   Menu,
@@ -35,6 +36,8 @@ import {
   EndingId,
   getCampaignProgress,
   getEndingDetails,
+  type QualityMode,
+  type SavedGameState,
 } from '../game/campaign';
 import { MUSIC_TRACK_LABELS, MusicTrackId } from '../game/audio';
 import type {
@@ -56,6 +59,8 @@ interface GameHudProps {
   snapshot: GameHudSnapshot;
   cameraPreset: CameraPreset;
   mood: GameMood;
+  qualityMode: QualityMode;
+  savedGame?: SavedGameState | null;
   muted: boolean;
   musicOn: boolean;
   musicTrack: MusicTrackId;
@@ -65,6 +70,7 @@ interface GameHudProps {
   onRestart: () => void;
   onChangeCamera: (preset: CameraPreset) => void;
   onCycleMood: () => void;
+  onCycleQuality: () => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
   onCycleTrack: () => void;
@@ -91,6 +97,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   snapshot,
   cameraPreset,
   mood,
+  qualityMode,
+  savedGame,
   muted,
   musicOn,
   musicTrack,
@@ -100,6 +108,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onRestart,
   onChangeCamera,
   onCycleMood,
+  onCycleQuality,
   onToggleMute,
   onToggleMusic,
   onCycleTrack,
@@ -336,6 +345,11 @@ export const GameHud: React.FC<GameHudProps> = ({
                   </span>
                 </span>
               )}
+              {snapshot.phase === 'playing' && snapshot.activeStreetEvent && (
+                <span className="font-mono text-[11px] font-semibold text-amber-300">
+                  Event: {snapshot.activeStreetEvent.headline} ({snapshot.activeStreetEvent.timeLeft}s)
+                </span>
+              )}
               {!isShortViewport && (
                 <p className="text-slate-300">
                   {readyForAlv && !driving
@@ -487,6 +501,20 @@ export const GameHud: React.FC<GameHudProps> = ({
 
                 <button
                   type="button"
+                  onClick={onCycleQuality}
+                  className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left hover:bg-white/10"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Gauge className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                    <span>Grafische stand</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-sky-300">
+                    {snapshot.qualityLabel || qualityMode}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     onRestart();
@@ -506,8 +534,8 @@ export const GameHud: React.FC<GameHudProps> = ({
                 aria-label="Minikaart Lucellestraat"
                 className="pointer-events-none absolute right-0 top-full mt-2 hidden rounded-lg border border-white/15 bg-[#12161e]/88 p-1.5 text-white shadow-lg sm:block"
               >
-                <div className="mb-1 flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-slate-400">
-                  <span>Radar 1–35</span>
+                <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-wider text-slate-400">
+                  <span>Radar · {snapshot.playerPos.onRoof ? 'Dak' : 'Straat'}</span>
                   <span className="text-amber-300">
                     {WORLD_ITEMS.length - snapshot.collectedIds.length} over
                   </span>
@@ -532,21 +560,23 @@ export const GameHud: React.FC<GameHudProps> = ({
                     const padY = toY(8.4);
                     const px = toX(snapshot.playerPos.x);
                     const py = toY(snapshot.playerPos.z);
+                    const playerOnRoof = snapshot.playerPos.onRoof;
+                    const needStairs = snapshot.nextGoalLabel.toLowerCase().includes('oosttrap');
 
                     return (
                       <>
                         {/* Road strip */}
                         <rect x={0} y={toY(11.8)} width={120} height={10} fill="rgba(148,163,184,0.16)" />
-                        {/* Lucellestraat Roof */}
+                        {/* Lucellestraat Building / Roof Footprint */}
                         <rect
                           x={bx}
                           y={by}
                           width={bw}
                           height={bh}
                           rx={2}
-                          fill="rgba(51,65,85,0.65)"
-                          stroke="rgba(255,255,255,0.2)"
-                          strokeWidth={0.8}
+                          fill={playerOnRoof ? 'rgba(71,85,105,0.8)' : 'rgba(30,41,59,0.85)'}
+                          stroke={playerOnRoof ? 'rgba(255,255,255,0.45)' : 'rgba(248,113,113,0.45)'}
+                          strokeWidth={playerOnRoof ? 0.9 : 1.0}
                         />
                         {/* East Stair Ramp */}
                         <rect
@@ -554,10 +584,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                           y={toY(-1.5)}
                           width={toX(17.6) - toX(14.2)}
                           height={toY(11.5) - toY(-1.5)}
-                          fill="rgba(245,158,11,0.28)"
+                          fill={needStairs ? 'rgba(251,191,36,0.65)' : 'rgba(245,158,11,0.28)'}
+                          stroke={needStairs ? '#fde047' : 'none'}
+                          strokeWidth={0.7}
                         />
                         {/* Courtyard Bounce Pad */}
-                        <circle cx={padX} cy={padY} r={2.2} fill="#f59e0b" opacity={0.85} />
+                        <circle
+                          cx={padX}
+                          cy={padY}
+                          r={playerOnRoof ? 1.8 : 2.3}
+                          fill="#f59e0b"
+                          opacity={playerOnRoof ? 0.5 : 0.9}
+                        />
                         {/* ALV Table */}
                         <rect
                           x={alvX - 2.4}
@@ -569,7 +607,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                           stroke="#ffffff"
                           strokeWidth={0.6}
                         />
-                        {/* Remaining Collectibles */}
+                        {/* Remaining Collectibles (solid = same layer, hollow ring = other layer) */}
                         {WORLD_ITEMS.map((item) => {
                           if (snapshot.collectedIds.includes(item.id)) return null;
                           const color =
@@ -580,16 +618,40 @@ export const GameHud: React.FC<GameHudProps> = ({
                               : item.category === 'actiepunt'
                               ? '#34d399'
                               : '#c084fc';
-                          return (
+                          const itemOnRoof = item.position[1] >= BUILDING_BOUNDS.roofY - 1.2;
+                          const sameLayer = itemOnRoof === playerOnRoof;
+                          return sameLayer ? (
                             <circle
                               key={item.id}
                               cx={toX(item.position[0])}
                               cy={toY(item.position[2])}
-                              r={1.75}
+                              r={2.1}
                               fill={color}
+                            />
+                          ) : (
+                            <circle
+                              key={item.id}
+                              cx={toX(item.position[0])}
+                              cy={toY(item.position[2])}
+                              r={1.95}
+                              fill="none"
+                              stroke={color}
+                              strokeWidth={1.05}
+                              opacity={0.78}
                             />
                           );
                         })}
+                        {/* Active Random Street Event Token */}
+                        {snapshot.activeStreetEvent?.tokenActive && (
+                          <circle
+                            cx={toX(snapshot.activeStreetEvent.tokenX)}
+                            cy={toY(snapshot.activeStreetEvent.tokenZ)}
+                            r={2.8}
+                            fill="#fde047"
+                            stroke="#0f172a"
+                            strokeWidth={0.7}
+                          />
+                        )}
                         {/* Active Car Mission Target */}
                         {snapshot.carMission?.active && (
                           <circle
@@ -614,6 +676,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                     );
                   })()}
                 </svg>
+                <p className="mt-0.5 text-center font-mono text-[8px] text-slate-400">
+                  ● zelfde laag · ○ dak/straat
+                </p>
               </div>
             )}
           </div>
@@ -766,13 +831,34 @@ export const GameHud: React.FC<GameHudProps> = ({
               WASD / pijltjes · Spatie springen · E inspecteren of in- en uitstappen ·
               F Koffie-Dash of claxon · Sleep om de camera te draaien
             </span>
-            <button
-              type="button"
-              onClick={onStartGame}
-              className="rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#2549a8]"
-            >
-              Start inspectie (+ deuntje)
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0) ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onStartGame}
+                    className="rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#2549a8]"
+                  >
+                    Hervat spel ({savedGame.collectedIds.length}/{WORLD_ITEMS.length} · {savedGame.score} ptn)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onRestart}
+                    className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-white/20"
+                  >
+                    Nieuwe ronde
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onStartGame}
+                  className="rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#2549a8]"
+                >
+                  Start inspectie (+ deuntje)
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1274,6 +1360,16 @@ export const GameHud: React.FC<GameHudProps> = ({
                     <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   <span>{muted ? 'Gedempt' : 'Geluid'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onCycleQuality}
+                  title="Grafische kwaliteit (Auto past automatisch aan bij lagere FPS op laptops)"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 text-xs text-sky-100 whitespace-nowrap hover:bg-sky-500/20"
+                >
+                  <Gauge className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                  <span>{snapshot.qualityLabel || qualityMode}</span>
                 </button>
 
                 <button

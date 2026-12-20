@@ -1,8 +1,86 @@
 import { WORLD_ITEMS } from './gameData';
 import type { QuestCategory } from './gameData';
-import type { GamePhase } from './GameCanvas';
+import type { GameMood, GamePhase } from './GameCanvas';
 
 export type EndingId = 'slecht' | 'normaal' | 'goed' | 'geheim';
+export type QualityMode = 'auto' | 'hoog' | 'bespaar';
+
+export const SAVEGAME_STORAGE_KEY = 'vve-lucellestraat-savegame-v1';
+
+export interface SavedGameState {
+  version: 1;
+  collectedIds: string[];
+  score: number;
+  health: number;
+  elapsedSeconds: number;
+  maxCombo: number;
+  carMissionWon: boolean;
+  carBonusEarned: boolean;
+  greetedResidents: string[];
+  mood: GameMood;
+  playerPos: { x: number; y: number; z: number; yaw: number };
+  savedAt: string;
+}
+
+export function loadSavedGame(): SavedGameState | null {
+  try {
+    const raw = window.localStorage.getItem(SAVEGAME_STORAGE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as Partial<SavedGameState>;
+    if (
+      p.version !== 1 ||
+      !Array.isArray(p.collectedIds) ||
+      typeof p.score !== 'number' ||
+      typeof p.health !== 'number' ||
+      p.health <= 0 ||
+      !p.playerPos ||
+      typeof p.playerPos.x !== 'number' ||
+      typeof p.playerPos.y !== 'number' ||
+      typeof p.playerPos.z !== 'number'
+    ) {
+      return null;
+    }
+    return {
+      version: 1,
+      collectedIds: p.collectedIds.filter((id): id is string => typeof id === 'string'),
+      score: Math.max(0, Math.round(p.score)),
+      health: Math.max(1, Math.min(125, Math.round(p.health))),
+      elapsedSeconds: typeof p.elapsedSeconds === 'number' && Number.isFinite(p.elapsedSeconds) ? Math.max(0, p.elapsedSeconds) : 0,
+      maxCombo: typeof p.maxCombo === 'number' && Number.isFinite(p.maxCombo) ? Math.max(0, p.maxCombo) : 0,
+      carMissionWon: !!p.carMissionWon,
+      carBonusEarned: !!p.carBonusEarned,
+      greetedResidents: Array.isArray(p.greetedResidents)
+        ? p.greetedResidents.filter((id): id is string => typeof id === 'string')
+        : [],
+      mood: p.mood === 'schemer' || p.mood === 'regen' ? p.mood : 'zon',
+      playerPos: {
+        x: p.playerPos.x,
+        y: p.playerPos.y,
+        z: p.playerPos.z,
+        yaw: typeof p.playerPos.yaw === 'number' ? p.playerPos.yaw : 0.8,
+      },
+      savedAt: typeof p.savedAt === 'string' ? p.savedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSavedGame(data: SavedGameState): void {
+  try {
+    window.localStorage.setItem(SAVEGAME_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+export function clearSavedGame(): void {
+  try {
+    window.localStorage.removeItem(SAVEGAME_STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
 
 export interface CategoryProgress {
   collected: number;

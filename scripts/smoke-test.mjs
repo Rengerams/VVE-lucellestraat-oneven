@@ -111,6 +111,33 @@ assert(
   'App.tsx includes JVB-Bingo and HUD photo lightbox in overlayActive'
 );
 
+// 7. Verify 6-feature upgrade contracts (stair hysteresis, radar elevation, street events, evidence cards, savegames, performance scaling)
+assert(
+  canvasText.includes('roofNavLatched') && canvasText.includes('stairAscendLatched') && canvasText.includes('stairDescendLatched'),
+  'GameCanvas.tsx implements stair navigation hysteresis thresholds'
+);
+assert(
+  canvasText.includes('onRoof: roofNavLatched') && read('src/components/GameHud.tsx').includes('sameLayer'),
+  'Mini-radar distinguishes roof vs. street elevation layers'
+);
+assert(
+  read('src/game/streetLife.ts').includes('triggerRandomEvent') && canvasText.includes('collectEventToken'),
+  'StreetLife random events and collectible bonus tokens are wired'
+);
+const bossText = read('src/components/AlvBossFight.tsx');
+assert(
+  bossText.includes('EVIDENCE_DECK_ITEMS') && bossText.includes('handlePlayEvidenceCard'),
+  'AlvBossFight.tsx lets players actively deploy collected evidence cards'
+);
+assert(
+  campaignText.includes('SAVEGAME_STORAGE_KEY') && campaignText.includes('loadSavedGame'),
+  'campaign.ts implements localStorage savegame persistence'
+);
+assert(
+  read('src/game/fx.ts').includes('setDensityRatio') && canvasText.includes('qualityModeRef'),
+  'Adaptive laptop performance optimization and rain density scaling are wired'
+);
+
 if (failed > 0) {
   console.error(`\nSmoke test failed with ${failed} error(s).`);
   process.exit(1);

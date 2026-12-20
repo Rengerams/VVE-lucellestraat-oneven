@@ -14,7 +14,13 @@ import {
 import { buildLucellestraatWorld, groundHeightAt } from './worldBuilder';
 import type { CarActor } from './carFactory';
 import type { CarMissionStateSnapshot } from './carMission';
-import type { EndingId } from './campaign';
+import {
+  clearSavedGame,
+  loadSavedGame,
+  saveSavedGame,
+  type EndingId,
+  type QualityMode,
+} from './campaign';
 
 export type CameraPreset = 'chase' | 'roof' | 'home' | 'alv';
 export type GamePhase = 'intro' | 'playing' | 'victory' | 'defeat';
@@ -160,7 +166,16 @@ export interface GameHudSnapshot {
   carMission: CarMissionStateSnapshot | null;
   carMissionWon: boolean;
   endingId: EndingId | null;
-  playerPos?: { x: number; z: number; yaw: number };
+  playerPos?: { x: number; y: number; z: number; yaw: number; onRoof: boolean };
+  activeStreetEvent?: {
+    headline: string;
+    label: string;
+    timeLeft: number;
+    tokenActive: boolean;
+    tokenX: number;
+    tokenZ: number;
+  } | null;
+  qualityLabel?: string;
 }
 
 export interface VirtualInputState {
@@ -204,6 +219,7 @@ interface GameCanvasProps {
   phase: GamePhase;
   cameraPreset: CameraPreset;
   mood?: GameMood;
+  qualityMode?: QualityMode;
   cinematicMode: boolean;
   resetToken: number;
   summonNpcToken?: number;
@@ -212,6 +228,7 @@ interface GameCanvasProps {
   bossResult?: BossResultPayload | null;
   onTriggerStunt?: (itemId: string) => void;
   onTriggerBoss?: (practice: boolean) => void;
+  onRestoreMood?: (mood: GameMood) => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   actionQueueRef: React.MutableRefObject<GameActionQueue>;
   onSnapshot: (snapshot: GameHudSnapshot) => void;
@@ -231,6 +248,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   phase,
   cameraPreset,
   mood = 'zon',
+  qualityMode = 'auto',
   cinematicMode,
   resetToken,
   summonNpcToken = 0,
@@ -239,6 +257,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   bossResult = null,
   onTriggerStunt,
   onTriggerBoss,
+  onRestoreMood,
   virtualInputRef,
   actionQueueRef,
   onSnapshot,
@@ -248,20 +267,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const phaseRef = useRef(phase);
   const cameraPresetRef = useRef(cameraPreset);
   const moodRef = useRef<GameMood>(mood);
+  const qualityModeRef = useRef<QualityMode>(qualityMode);
   const cinematicModeRef = useRef(cinematicMode);
   const overlayActiveRef = useRef(overlayActive);
   const onSnapshotRef = useRef(onSnapshot);
   const onTriggerStuntRef = useRef(onTriggerStunt);
   const onTriggerBossRef = useRef(onTriggerBoss);
+  const onRestoreMoodRef = useRef(onRestoreMood);
 
   phaseRef.current = phase;
   cameraPresetRef.current = cameraPreset;
   moodRef.current = mood;
+  qualityModeRef.current = qualityMode;
   cinematicModeRef.current = cinematicMode;
   overlayActiveRef.current = overlayActive;
   onSnapshotRef.current = onSnapshot;
   onTriggerStuntRef.current = onTriggerStunt;
   onTriggerBossRef.current = onTriggerBoss;
+  onRestoreMoodRef.current = onRestoreMood;
 
   const resetHandlerRef = useRef<(() => void) | null>(null);
   const summonHandlerRef = useRef<(() => void) | null>(null);
@@ -316,9 +339,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
     })();
 
+    let cachedViewportW = container.clientWidth || window.innerWidth;
+    let cachedViewportH = container.clientHeight || window.innerHeight;
+    const initialLowSpec = isSoftwareGl || qualityModeRef.current === 'bespaar';
+
     // 2. Renderer setup
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
+      antialias: !initialLowSpec,
       powerPreference: 'high-performance',
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -327,10 +354,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       ? CINEMATIC_SUN
       : MOOD_PRESETS[moodRef.current];
     renderer.toneMappingExposure = initialMood.exposure;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.setPixelRatio(initialLowSpec ? 1 : Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = !initialLowSpec;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
+    renderer.setSize(cachedViewportW, cachedViewportH);
 
     container.appendChild(renderer.domElement);
 
@@ -346,7 +373,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const camera = new THREE.PerspectiveCamera(
       52,
-      (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight),
+      cachedViewportW / cachedViewportH,
       0.2,
       140
     );
@@ -360,9 +387,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const keyLight = new THREE.DirectionalLight(initialMood.keyColor, initialMood.keyIntensity);
     keyLight.position.set(18, 28, 18);
-    keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    keyLight.castShadow = !initialLowSpec;
+    keyLight.shadow.mapSize.width = 1536;
+    keyLight.shadow.mapSize.height = 1536;
     keyLight.shadow.camera.near = 2;
     keyLight.shadow.camera.far = 75;
     keyLight.shadow.camera.left = -26;
@@ -550,11 +577,41 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let lastEvent =
       'Welkom op het "uitstekende" dak van Lucellestraat 1–35. Volg de gouden pijl boven je hoofd!';
     let lastSnapshotTime = 0;
+    let lastSaveTime = 0;
+    let streetEventTimer = 14 + Math.random() * 8;
     let summonToggle = 0;
     let currentGoalLabel = 'Dakinspectie starten';
     let currentGoalDist = 0;
     let currentGoalX = -6;
     let currentGoalZ = 0;
+
+    // Adaptive performance tracking for laptops
+    let effectiveLowSpec = initialLowSpec;
+    let autoLowSpec = false;
+    let fpsAccum = 0;
+    let fpsFrames = 0;
+    let lastAppliedQualitySig = '';
+    const applyQualityProfile = (force = false) => {
+      const mode = qualityModeRef.current;
+      const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
+      const sig = `${mode}:${desiredLow ? 1 : 0}`;
+      if (!force && sig === lastAppliedQualitySig) return;
+      lastAppliedQualitySig = sig;
+      effectiveLowSpec = desiredLow;
+      const maxDpr = mode === 'hoog' ? 1.85 : 1.45;
+      renderer.setPixelRatio(desiredLow ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr));
+      renderer.shadowMap.enabled = !desiredLow;
+      keyLight.castShadow = !desiredLow;
+      rain.setDensityRatio(desiredLow ? 0.42 : 1.0);
+    };
+    applyQualityProfile(true);
+
+    const getQualityLabel = () => {
+      const mode = qualityModeRef.current;
+      if (mode === 'bespaar') return 'Bespaar';
+      if (mode === 'hoog') return 'Hoog';
+      return effectiveLowSpec ? 'Auto (Bespaar)' : 'Auto';
+    };
 
     const heroCar = world.cars.find((car) => car.mode === 'hero') ?? null;
     const trafficCars = world.cars.filter((car) => car.mode === 'traffic');
@@ -574,8 +631,113 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let endingId: EndingId | null = null;
     const HERO_CAR_REACH = 3.3;
 
+    // Stair navigation hysteresis flags (prevents jitter around threshold boundaries)
+    let roofNavLatched = true;
+    let stairAscendLatched = false;
+    let stairDescendLatched = false;
+
+    // Restore savegame if available
+    const savedRun = loadSavedGame();
+    if (savedRun) {
+      health = savedRun.health;
+      score = savedRun.score;
+      elapsedSeconds = savedRun.elapsedSeconds;
+      maxCombo = savedRun.maxCombo;
+      carMissionWon = savedRun.carMissionWon;
+      carBonusEarned = savedRun.carBonusEarned;
+      savedRun.greetedResidents.forEach((id) => greetedResidents.add(id));
+      savedRun.collectedIds.forEach((id) => {
+        const target = world.collectibles.find((c) => c.config.id === id);
+        if (target) {
+          collectedSet.add(id);
+          target.collected = true;
+          target.group.visible = false;
+        }
+      });
+      if (collectedSet.has('actie-deurdranger')) {
+        world.gateDoorCloser.visible = true;
+      }
+      if (collectedSet.has('actie-berging')) {
+        world.bergingBoxes.visible = false;
+        world.bergingLampBulbMat.color.setHex(0xfef08a);
+        world.bergingLampBulbMat.emissiveIntensity = 2.4;
+      }
+      const rx = THREE.MathUtils.clamp(savedRun.playerPos.x, WORLD_LIMITS.minX, WORLD_LIMITS.maxX);
+      const rz = THREE.MathUtils.clamp(savedRun.playerPos.z, WORLD_LIMITS.minZ, WORLD_LIMITS.maxZ);
+      const ry = Math.max(groundHeightAt(rx, rz), savedRun.playerPos.y);
+      world.player.root.position.set(rx, ry, rz);
+      world.player.root.rotation.y = savedRun.playerPos.yaw;
+      roofNavLatched = ry > 2.4;
+      if (savedRun.mood !== moodRef.current) {
+        onRestoreMoodRef.current?.(savedRun.mood);
+      }
+      lastEvent = `Opgeslagen voortgang geladen (${collectedSet.size}/${world.collectibles.length} stukken · ${score} ptn).`;
+    }
+
+    const persistSavegame = (force = false) => {
+      if (phaseRef.current !== 'playing') return;
+      const now = performance.now();
+      if (!force && now - lastSaveTime < 3500) return;
+      lastSaveTime = now;
+      saveSavedGame({
+        version: 1,
+        collectedIds: Array.from(collectedSet),
+        score,
+        health,
+        elapsedSeconds,
+        maxCombo,
+        carMissionWon,
+        carBonusEarned,
+        greetedResidents: Array.from(greetedResidents),
+        mood: moodRef.current,
+        playerPos: {
+          x: Number(world.player.root.position.x.toFixed(2)),
+          y: Number(world.player.root.position.y.toFixed(2)),
+          z: Number(world.player.root.position.z.toFixed(2)),
+          yaw: Number(world.player.root.rotation.y.toFixed(2)),
+        },
+        savedAt: new Date().toISOString(),
+      });
+    };
+
     const computeNextGoal = (px: number, py: number, pz: number) => {
-      const onRoof = py > 2.4;
+      // Vertical hysteresis band: latch to roof above 2.85m, latch to street below 1.95m
+      if (roofNavLatched) {
+        if (py < 1.95) roofNavLatched = false;
+      } else {
+        if (py > 2.85) roofNavLatched = true;
+      }
+      const onRoof = roofNavLatched;
+
+      // Stair ramp corridor hysteresis (wider exit buffer prevents pointer flipping near ramp edge)
+      if (!onRoof) {
+        stairDescendLatched = false;
+        const inAscendEntry =
+          px >= STAIR_RAMP.minX - 0.35 &&
+          px <= STAIR_RAMP.maxX + 0.5 &&
+          pz <= STAIR_RAMP.startZ + 0.45 &&
+          pz >= STAIR_RAMP.endZ - 0.5;
+        const farOutsideAscend =
+          px < STAIR_RAMP.minX - 1.15 ||
+          px > STAIR_RAMP.maxX + 1.15 ||
+          pz > STAIR_RAMP.startZ + 1.35 ||
+          pz < STAIR_RAMP.endZ - 1.1;
+        if (!stairAscendLatched && inAscendEntry) stairAscendLatched = true;
+        else if (stairAscendLatched && farOutsideAscend) stairAscendLatched = false;
+      } else {
+        stairAscendLatched = false;
+        const inDescendEntry =
+          px >= STAIR_RAMP.minX - 0.35 &&
+          px <= STAIR_RAMP.maxX + 0.6 &&
+          pz >= STAIR_RAMP.endZ - 0.25 &&
+          pz <= STAIR_RAMP.startZ + 0.5;
+        const backOnRoof =
+          px < STAIR_RAMP.minX - 1.2 ||
+          pz < STAIR_RAMP.endZ - 1.35;
+        if (!stairDescendLatched && inDescendEntry) stairDescendLatched = true;
+        else if (stairDescendLatched && backOnRoof) stairDescendLatched = false;
+      }
+
       const isRoofLevelItem = (c: (typeof world.collectibles)[number]) =>
         c.config.position[1] >= BUILDING_BOUNDS.roofY - 1.2;
 
@@ -596,17 +758,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       };
 
       const rampX = (STAIR_RAMP.minX + STAIR_RAMP.maxX) * 0.5;
-      const onEastStairLane =
-        px >= STAIR_RAMP.minX - 0.5 &&
-        px <= STAIR_RAMP.maxX + 0.6 &&
-        pz >= STAIR_RAMP.endZ - 0.4 &&
-        pz <= STAIR_RAMP.startZ + 0.6;
 
       const guideToRampUp = () => {
-        const rampZ = onEastStairLane ? STAIR_RAMP.endZ - 0.4 : STAIR_RAMP.startZ + 0.4;
+        const rampZ = stairAscendLatched ? STAIR_RAMP.endZ - 0.45 : STAIR_RAMP.startZ + 0.4;
         currentGoalX = rampX;
         currentGoalZ = rampZ;
-        currentGoalLabel = onEastStairLane ? 'Loop de oosttrap op' : 'Oosttrap naar het dak';
+        currentGoalLabel = stairAscendLatched ? 'Loop de oosttrap op' : 'Oosttrap naar het dak';
         currentGoalDist = Math.round(Math.hypot(rampX - px, rampZ - pz));
       };
 
@@ -642,14 +799,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // 3. All roof items & roof-level proof collected -> guide to east stair ramp, then forward down to street
       if (onRoof) {
-        const descendingStairs =
-          px >= STAIR_RAMP.minX - 0.3 &&
-          px <= STAIR_RAMP.maxX + 0.6 &&
-          pz >= STAIR_RAMP.endZ - 0.2;
-        const rampZ = descendingStairs ? STAIR_RAMP.startZ + 0.8 : STAIR_RAMP.endZ + 0.4;
+        const rampZ = stairDescendLatched ? STAIR_RAMP.startZ + 0.9 : STAIR_RAMP.endZ + 0.4;
         currentGoalX = rampX;
         currentGoalZ = rampZ;
-        currentGoalLabel = descendingStairs ? 'Loop oosttrap af naar straat' : 'Oosttrap naar straat';
+        currentGoalLabel = stairDescendLatched ? 'Loop oosttrap af naar straat' : 'Oosttrap naar straat';
         currentGoalDist = Math.round(Math.hypot(rampX - px, rampZ - pz));
         return;
       }
@@ -813,6 +966,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ALV_PODIUM_POS[2] + 1.4 - pz
       );
 
+      const streetEvt = world.streetLife.getActiveEvent();
+      persistSavegame(false);
+
       onSnapshotRef.current({
         health,
         score,
@@ -843,9 +999,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         endingId,
         playerPos: {
           x: px,
+          y: py,
           z: pz,
           yaw: drivingCar ? drivingCar.group.rotation.y : world.player.root.rotation.y,
+          onRoof: roofNavLatched,
         },
+        activeStreetEvent: streetEvt
+          ? {
+              headline: streetEvt.headline,
+              label: streetEvt.label,
+              timeLeft: Math.ceil(streetEvt.timeLeft),
+              tokenActive: streetEvt.tokenActive,
+              tokenX: streetEvt.tokenX,
+              tokenZ: streetEvt.tokenZ,
+            }
+          : null,
+        qualityLabel: getQualityLabel(),
       });
     };
 
@@ -1180,6 +1349,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           'Bergingslamp brandt op eigen AA-batterij! Voorzitter tevreden: precies 0 watt VvE-stroom verbruikt.';
       }
 
+      persistSavegame(true);
       emitSnapshot(true);
     };
 
@@ -1238,6 +1408,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             : res.endingId === 'goed'
             ? 'GOED EINDE! Schadevergoeding € 4.906,36 vrijgegeven en Quorum-bluf ontmaskerd!'
             : 'Quorum-bluf ontmaskerd! Bolsenbroek & Soomers mogen een echte Tweede ALV uitschrijven.';
+        clearSavedGame();
         onSnapshotRef.current({
           health,
           score,
@@ -1264,11 +1435,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           carMission: null,
           carMissionWon,
           endingId,
+          qualityLabel: getQualityLabel(),
         });
       } else {
         endingId = 'slecht';
         health = 0;
         recordHighScore(false);
+        clearSavedGame();
         onSnapshotRef.current({
           health: 0,
           score,
@@ -1295,6 +1468,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           carMission: null,
           carMissionWon,
           endingId,
+          qualityLabel: getQualityLabel(),
         });
       }
     };
@@ -1380,17 +1554,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     resetHandlerRef.current = () => {
+      clearSavedGame();
       if (drivingCar) {
         gameAudio.stopEngine();
         drivingCar = null;
       }
       world.carMission.reset();
+      world.streetLife.clearActiveEvent();
       carSpeed = 0;
       actualCarSpeed = 0;
       carDistance = 0;
       carBonusEarned = false;
       carMissionWon = false;
       endingId = null;
+      roofNavLatched = true;
+      stairAscendLatched = false;
+      stairDescendLatched = false;
+      streetEventTimer = 14 + Math.random() * 8;
       if (heroCar && heroCarStart) {
         heroCar.group.position.set(heroCarStart.x, 0, heroCarStart.z);
         heroCar.group.rotation.set(0, heroCarStart.yaw, 0);
@@ -1571,11 +1751,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     const onResize = () => {
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || window.innerHeight;
-      camera.aspect = w / h;
+      cachedViewportW = container.clientWidth || window.innerWidth;
+      cachedViewportH = container.clientHeight || window.innerHeight;
+      camera.aspect = cachedViewportW / cachedViewportH;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(cachedViewportW, cachedViewportH);
     };
 
     const onContextLost = (e: Event) => {
@@ -1636,6 +1816,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
+
+      // Adaptive performance profiler for laptops
+      applyQualityProfile(false);
+      if (qualityModeRef.current === 'auto' && elapsed > 2.2 && !document.hidden) {
+        fpsAccum += delta;
+        fpsFrames += 1;
+        if (fpsAccum >= 1.8 && fpsFrames >= 8) {
+          const avgFps = fpsFrames / fpsAccum;
+          if (!autoLowSpec && avgFps < 38) {
+            autoLowSpec = true;
+            applyQualityProfile(true);
+          } else if (autoLowSpec && avgFps >= 54) {
+            autoLowSpec = false;
+            applyQualityProfile(true);
+          }
+          fpsAccum = 0;
+          fpsFrames = 0;
+        }
+      }
 
       // Smooth Weather / Mood Lighting Transition (Zon / Schemer / Regen)
       const sunnyCinema = cinematicModeRef.current && moodRef.current === 'zon';
@@ -1967,7 +2166,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           car.taillightMat.emissiveIntensity = braking ? 3.2 : 1.15;
           car.headlightMat.emissiveIntensity = moodRef.current === 'zon' ? 1.25 : 2.35;
 
-          if ((braking || (Math.abs(steer) > 0.7 && actualCarSpeed > 9.5)) && Math.random() < delta * 18) {
+          if (!effectiveLowSpec && (braking || (Math.abs(steer) > 0.7 && actualCarSpeed > 9.5)) && Math.random() < delta * 18) {
             fx.spawnBurst(
               car.group.position.x - forwardX * 1.4,
               0.16,
@@ -2029,6 +2228,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 );
                 if (isAllDone) {
                   carMissionWon = true;
+                  persistSavegame(true);
                   lastEvent =
                     'OPERATIE SPOOKVOLMACHT VOLTOOID (+450 ptn)! Quorum-bluf verzwakt bij de ALV!';
                 } else {
@@ -2255,6 +2455,55 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
         }
 
+        // Randomized Street Events Scheduler & Bonus Token Collection
+        streetEventTimer -= delta;
+        if (streetEventTimer <= 0 && !world.streetLife.getActiveEvent()) {
+          const evt = world.streetLife.triggerRandomEvent({
+            isRaining: moodRef.current === 'regen',
+            progressCount: collectedSet.size,
+            isDriving: !!drivingCar,
+            playerX: world.player.root.position.x,
+            playerZ: world.player.root.position.z,
+          });
+          streetEventTimer = 25 + Math.random() * 10;
+          lastEvent = evt.detail;
+          gameAudio.playWackyPop(true);
+          popups.spawn(
+            world.player.root.position.x,
+            world.player.root.position.y + 2.3,
+            world.player.root.position.z,
+            evt.headline,
+            '#fde047'
+          );
+          emitSnapshot(true);
+        }
+
+        const pickedEvt = world.streetLife.collectEventToken(
+          world.player.root.position.x,
+          world.player.root.position.y,
+          world.player.root.position.z
+        );
+        if (pickedEvt) {
+          score += pickedEvt.points;
+          if (pickedEvt.heal > 0) {
+            health = Math.min(100, health + pickedEvt.heal);
+            dashCooldown = 0;
+          }
+          recordHighScore(false);
+          persistSavegame(true);
+          gameAudio.playVictory();
+          fx.spawnBurst(pickedEvt.x, pickedEvt.y, pickedEvt.z, pickedEvt.colorHex, 20, 5.4, 4.8, 0.9);
+          popups.spawn(
+            pickedEvt.x,
+            pickedEvt.y + 1.2,
+            pickedEvt.z,
+            `${pickedEvt.kind.toUpperCase()} +${pickedEvt.points}!`,
+            '#fde047'
+          );
+          lastEvent = `Straatevent voltooid: ${pickedEvt.label}!`;
+          emitSnapshot(true);
+        }
+
         // Rain Leak Puddle Splashes when mood === 'regen'
         if (!drivingCar && moodRef.current === 'regen' && puddleSplashCooldown <= 0 && isGrounded) {
           for (const leak of world.streetLife.leakCoords) {
@@ -2342,6 +2591,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               gameAudio.playHit();
               if (health <= 0) {
                 recordHighScore(false);
+                clearSavedGame();
                 onSnapshotRef.current({
                   health: 0,
                   score,
@@ -2369,6 +2619,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   carMission: null,
                   carMissionWon,
                   endingId: 'slecht',
+                  qualityLabel: getQualityLabel(),
                 });
               } else {
                 emitSnapshot(true);
@@ -2427,7 +2678,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           pz
         );
         const targetYaw = Math.atan2(currentGoalX - px, currentGoalZ - pz);
-        world.compassArrow.rotation.y = targetYaw;
+        let arrowDiff = targetYaw - world.compassArrow.rotation.y;
+        while (arrowDiff > Math.PI) arrowDiff -= Math.PI * 2;
+        while (arrowDiff < -Math.PI) arrowDiff += Math.PI * 2;
+        world.compassArrow.rotation.y += arrowDiff * Math.min(1, delta * 11);
       }
 
       // Smooth Camera Choreography (Damped Chase / Roof / ALV / Auto-Cinema)
@@ -2507,8 +2761,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       renderer.render(scene, camera);
 
       // Update projected crisp 2D comic speech bubbles & floating score popups (zero GC!)
-      const vw = renderer.domElement.clientWidth || window.innerWidth;
-      const vh = renderer.domElement.clientHeight || window.innerHeight;
+      const vw = cachedViewportW;
+      const vh = cachedViewportH;
       popups.update(delta, camera, vw, vh);
       world.npcs.forEach((npc) => {
         const b = bubbleEls.get(npc.config.id);

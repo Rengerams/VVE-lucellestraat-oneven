@@ -16,7 +16,12 @@ import {
   TEXT_IMPROVEMENTS,
 } from './data/dossierData';
 import { gameAudio, MusicTrackId } from './game/audio';
-import { computeAlvPerks, type EndingId } from './game/campaign';
+import {
+  computeAlvPerks,
+  loadSavedGame,
+  type EndingId,
+  type QualityMode,
+} from './game/campaign';
 import type {
   BossResultPayload,
   CameraPreset,
@@ -268,6 +273,15 @@ export default function App() {
       return true;
     }
   });
+  const [qualityMode, setQualityMode] = useState<QualityMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('vve-quality-mode');
+      return saved === 'hoog' || saved === 'bespaar' ? saved : 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+  const [savedGame, setSavedGame] = useState(() => loadSavedGame());
   const [miniGamePickerOpen, setMiniGamePickerOpen] = useState(false);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [hudPhotoOpen, setHudPhotoOpen] = useState(false);
@@ -336,10 +350,15 @@ export default function App() {
     setMood((prev) => (prev === 'zon' ? 'schemer' : prev === 'schemer' ? 'regen' : 'zon'));
   }, []);
 
+  const handleCycleQuality = useCallback(() => {
+    setQualityMode((prev) => (prev === 'auto' ? 'hoog' : prev === 'hoog' ? 'bespaar' : 'auto'));
+  }, []);
+
   const handleSnapshot = useCallback((next: GameHudSnapshot) => {
     setSnapshot(next);
     if (next.phase === 'victory' || next.phase === 'defeat') {
       setPhase(next.phase);
+      setSavedGame(null);
     }
   }, []);
 
@@ -350,6 +369,14 @@ export default function App() {
       // Storage can be unavailable in private browsing; the in-memory toggle still works.
     }
   }, [cinematicMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('vve-quality-mode', qualityMode);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [qualityMode]);
 
   useEffect(() => {
     return () => {
@@ -370,6 +397,7 @@ export default function App() {
     }
     setActiveStuntId(null);
     setBossState({ open: false, practice: false });
+    setSavedGame(null);
     setResetToken((t) => t + 1);
     setPhase('playing');
   };
@@ -734,6 +762,7 @@ export default function App() {
             phase={phase}
             cameraPreset={cameraPreset}
             mood={mood}
+            qualityMode={qualityMode}
             cinematicMode={cinematicMode}
             resetToken={resetToken}
             summonNpcToken={summonNpcToken}
@@ -751,6 +780,7 @@ export default function App() {
             bossResult={bossResult}
             onTriggerStunt={handleTriggerStunt}
             onTriggerBoss={handleTriggerBoss}
+            onRestoreMood={setMood}
             virtualInputRef={virtualInputRef}
             actionQueueRef={actionQueueRef}
             onSnapshot={handleSnapshot}
@@ -802,6 +832,8 @@ export default function App() {
           snapshot={snapshot}
           cameraPreset={cameraPreset}
           mood={mood}
+          qualityMode={qualityMode}
+          savedGame={savedGame}
           muted={muted}
           musicOn={musicOn}
           musicTrack={musicTrack}
@@ -811,6 +843,7 @@ export default function App() {
           onRestart={handleRestart}
           onChangeCamera={setCameraPreset}
           onCycleMood={handleCycleMood}
+          onCycleQuality={handleCycleQuality}
           onToggleMute={handleToggleMute}
           onToggleMusic={handleToggleMusic}
           onCycleTrack={handleCycleTrack}

@@ -31,12 +31,48 @@ export interface CoffeePickupActor {
   cooldown: number;
 }
 
+export type StreetEventKind = 'blz4' | 'vanmoof' | 'meeuwen' | 'koffiebus';
+
+export interface ActiveStreetEventState {
+  kind: StreetEventKind;
+  headline: string;
+  label: string;
+  timeLeft: number;
+  tokenActive: boolean;
+  tokenX: number;
+  tokenZ: number;
+  points: number;
+  heal: number;
+  colorHex: number;
+}
+
+export interface StreetEventCollectResult {
+  kind: StreetEventKind;
+  label: string;
+  points: number;
+  heal: number;
+  x: number;
+  y: number;
+  z: number;
+  colorHex: number;
+}
+
 export interface StreetLifeController {
   windowResidents: WindowResidentActor[];
   clickables: THREE.Object3D[];
   bouncePad: { x: number; z: number; radius: number; pulse: () => void };
   coffeePickups: CoffeePickupActor[];
   leakCoords: ReadonlyArray<{ x: number; baseY: number; z: number }>;
+  getActiveEvent: () => ActiveStreetEventState | null;
+  triggerRandomEvent: (state: {
+    isRaining: boolean;
+    progressCount: number;
+    isDriving: boolean;
+    playerX: number;
+    playerZ: number;
+  }) => { headline: string; detail: string; colorHex: number };
+  collectEventToken: (px: number, py: number, pz: number) => StreetEventCollectResult | null;
+  clearActiveEvent: () => void;
   update: (
     delta: number,
     elapsed: number,
@@ -746,6 +782,200 @@ export function buildStreetLife(
     };
   });
 
+  // 7. Random Street Event Floating Bonus Token
+  const eventTokenGroup = new THREE.Group();
+  const eventCoreGeo = new THREE.OctahedronGeometry(0.42, 0);
+  const eventRingGeo = new THREE.RingGeometry(0.55, 0.72, 20);
+  const eventCoreMat = new THREE.MeshStandardMaterial({
+    color: 0xfbbf24,
+    emissive: 0xd97706,
+    emissiveIntensity: 0.75,
+    roughness: 0.2,
+    metalness: 0.35,
+  });
+  const eventRingMat = new THREE.MeshBasicMaterial({
+    color: 0xfde047,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.85,
+  });
+  disposables.push(eventCoreGeo, eventRingGeo, eventCoreMat, eventRingMat);
+  const eventCoreMesh = new THREE.Mesh(eventCoreGeo, eventCoreMat);
+  eventCoreMesh.castShadow = true;
+  const eventRingMesh = new THREE.Mesh(eventRingGeo, eventRingMat);
+  eventRingMesh.rotation.x = -Math.PI / 2;
+  eventRingMesh.position.y = -0.58;
+  eventTokenGroup.add(eventCoreMesh, eventRingMesh);
+  eventTokenGroup.visible = false;
+  scene.add(eventTokenGroup);
+
+  const EVENT_SPOTS: Array<{ x: number; z: number }> = [
+    { x: -10.2, z: 14.0 },
+    { x: -1.8, z: 15.3 },
+    { x: 5.4, z: 14.2 },
+    { x: 10.6, z: 9.2 },
+    { x: -15.4, z: 11.4 },
+    { x: 2.2, z: 8.6 },
+  ];
+
+  let activeEvent: ActiveStreetEventState | null = null;
+  let lastEventKind: StreetEventKind | null = null;
+
+  const pickFarSpot = (playerX: number, playerZ: number) => {
+    const candidates = EVENT_SPOTS.filter(
+      (s) => Math.hypot(s.x - playerX, s.z - playerZ) > 3.5
+    );
+    const list = candidates.length > 0 ? candidates : EVENT_SPOTS;
+    return list[Math.floor(Math.random() * list.length)];
+  };
+
+  const triggerRandomEvent: StreetLifeController['triggerRandomEvent'] = (state) => {
+    const pool: StreetEventKind[] = (['blz4', 'vanmoof', 'meeuwen', 'koffiebus'] as StreetEventKind[]).filter(
+      (k) => k !== lastEventKind
+    );
+    const kind = pool[Math.floor(Math.random() * pool.length)];
+    lastEventKind = kind;
+
+    if (kind === 'vanmoof') {
+      coffeePickups.forEach((cup) => {
+        cup.cooldown = 0;
+        cup.mesh.visible = true;
+      });
+      activeEvent = {
+        kind: 'vanmoof',
+        headline: 'VANMOOF-ACTIE',
+        label: 'Politie ruimt portiek 1 · Alle Bakkies Troost direct bijgevuld!',
+        timeLeft: 10,
+        tokenActive: false,
+        tokenX: -12,
+        tokenZ: 9,
+        points: 0,
+        heal: 0,
+        colorHex: 0x38bdf8,
+      };
+      eventTokenGroup.visible = false;
+      windowResidents.slice(0, 3).forEach((res) => {
+        if (!res.activeQuote) {
+          res.activeQuote = 'Politie staat weer bij hek nr. 1 voor de VanMoofs!';
+          res.quoteTimer = 4.5;
+        }
+      });
+      return {
+        headline: 'VANMOOF-OPHAALACTIE!',
+        detail: 'Straatactie: Politie voert fietsen af bij nr. 1 — alle Bakkies Troost zijn direct opnieuw verschenen!',
+        colorHex: 0x38bdf8,
+      };
+    }
+
+    const spot = pickFarSpot(state.playerX, state.playerZ);
+
+    if (kind === 'blz4') {
+      eventCoreMat.color.setHex(0xfde047);
+      eventCoreMat.emissive.setHex(0xd97706);
+      eventRingMat.color.setHex(0xfef08a);
+      eventTokenGroup.position.set(spot.x, 0.72, spot.z);
+      eventTokenGroup.visible = true;
+      activeEvent = {
+        kind: 'blz4',
+        headline: 'BLZ. 4 OP STRAAT!',
+        label: 'Gevonden notulenpagina blz. 4 (+75 ptn)',
+        timeLeft: 20,
+        tokenActive: true,
+        tokenX: spot.x,
+        tokenZ: spot.z,
+        points: 75,
+        heal: 0,
+        colorHex: 0xfde047,
+      };
+      return {
+        headline: 'BLZ. 4 WAAIT OVER DE STRAAT!',
+        detail: 'Willekeurig straatevent: Gouden pagina 4 dwarrelt op de stoep — pak ’m binnen 20s (+75 ptn)!',
+        colorHex: 0xfde047,
+      };
+    }
+
+    if (kind === 'meeuwen') {
+      eventCoreMat.color.setHex(0xf87171);
+      eventCoreMat.emissive.setHex(0xb91c1c);
+      eventRingMat.color.setHex(0xfca5a5);
+      eventTokenGroup.position.set(spot.x, 0.72, spot.z);
+      eventTokenGroup.visible = true;
+      activeEvent = {
+        kind: 'meeuwen',
+        headline: 'MEEUWEN-ALARM!',
+        label: 'Ruim slachtafval op (+65 ptn)',
+        timeLeft: 18,
+        tokenActive: true,
+        tokenX: spot.x,
+        tokenZ: spot.z,
+        points: 65,
+        heal: 5,
+        colorHex: 0xf87171,
+      };
+      windowResidents.forEach((res, i) => {
+        if (i % 2 === 1 && !res.activeQuote) {
+          res.activeQuote = 'Wie gooit er nou weer slachtafval voor de meeuwen op straat?!';
+          res.quoteTimer = 4.6;
+        }
+      });
+      return {
+        headline: 'MEEUWEN-SLACHTAFVAL ALARM!',
+        detail: 'Willekeurig straatevent: Ruim het meeuwenvoer op de stoep op binnen 18s (+65 ptn)!',
+        colorHex: 0xf87171,
+      };
+    }
+
+    // 'koffiebus'
+    eventCoreMat.color.setHex(0x34d399);
+    eventCoreMat.emissive.setHex(0x047857);
+    eventRingMat.color.setHex(0x6ee7b7);
+    eventTokenGroup.position.set(spot.x, 0.72, spot.z);
+    eventTokenGroup.visible = true;
+    activeEvent = {
+      kind: 'koffiebus',
+      headline: 'KOFFIE-BAKFIETS!',
+      label: 'Dubbele espresso (+60 ptn & +15% Geduld)',
+      timeLeft: 20,
+      tokenActive: true,
+      tokenX: spot.x,
+      tokenZ: spot.z,
+      points: 60,
+      heal: 15,
+      colorHex: 0x34d399,
+    };
+    return {
+      headline: 'ESPRESSO-BAKFIETS STOPT VOOR 23-1!',
+      detail: 'Willekeurig straatevent: Haal een dubbele espresso op de stoep binnen 20s (+60 ptn & +15% Geduld)!',
+      colorHex: 0x34d399,
+    };
+  };
+
+  const collectEventToken: StreetLifeController['collectEventToken'] = (px, py, pz) => {
+    if (!activeEvent || !activeEvent.tokenActive) return null;
+    if (py > 2.2) return null;
+    const dist = Math.hypot(px - activeEvent.tokenX, pz - activeEvent.tokenZ);
+    if (dist > 1.7) return null;
+
+    const result: StreetEventCollectResult = {
+      kind: activeEvent.kind,
+      label: activeEvent.label,
+      points: activeEvent.points,
+      heal: activeEvent.heal,
+      x: activeEvent.tokenX,
+      y: 0.75,
+      z: activeEvent.tokenZ,
+      colorHex: activeEvent.colorHex,
+    };
+    activeEvent = null;
+    eventTokenGroup.visible = false;
+    return result;
+  };
+
+  const clearActiveEvent = () => {
+    activeEvent = null;
+    eventTokenGroup.visible = false;
+  };
+
   let leakFactor = 0;
   let lampGlow = 0.2;
 
@@ -770,6 +1000,24 @@ export function buildStreetLife(
     padSquash = THREE.MathUtils.damp(padSquash, 0, 8, delta);
     padTop.position.y = 0.2 + Math.sin(elapsed * 3.2) * 0.03 + padSquash * 0.22;
     padRing.scale.setScalar(1 + Math.sin(elapsed * 3.6) * 0.06);
+
+    // Random street event countdown & token animation
+    if (activeEvent) {
+      activeEvent.timeLeft = Math.max(0, activeEvent.timeLeft - delta);
+      if (activeEvent.tokenActive) {
+        eventTokenGroup.visible = true;
+        eventCoreMesh.rotation.y = elapsed * 2.8;
+        eventCoreMesh.rotation.x = Math.sin(elapsed * 2.2) * 0.25;
+        eventTokenGroup.position.y = 0.72 + Math.sin(elapsed * 3.8) * 0.14;
+        eventRingMesh.scale.setScalar(1 + Math.sin(elapsed * 4.5) * 0.12);
+      }
+      if (activeEvent.timeLeft <= 0) {
+        activeEvent = null;
+        eventTokenGroup.visible = false;
+      }
+    } else {
+      eventTokenGroup.visible = false;
+    }
 
     // Respawning espresso boosts
     coffeePickups.forEach((cup, ci) => {
@@ -855,6 +1103,10 @@ export function buildStreetLife(
     bouncePad,
     coffeePickups,
     leakCoords,
+    getActiveEvent: () => activeEvent,
+    triggerRandomEvent,
+    collectEventToken,
+    clearActiveEvent,
     update,
     pickQuote,
   };

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Shield, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { FileCheck2, Shield, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { gameAudio } from '../game/audio';
 import { AlvPerks, ENDING_DETAILS, EndingId, getEndingDetails, resolveEnding } from '../game/campaign';
 
@@ -102,6 +102,25 @@ const ACTIONS: {
 
 const CONFETTI_COLORS = ['#fde047', '#f87171', '#34d399', '#60a5fa', '#c084fc', '#ffffff'];
 
+interface EvidenceCardDef {
+  id: string;
+  title: string;
+  matches: AttackKind;
+}
+
+const EVIDENCE_DECK_ITEMS: EvidenceCardDef[] = [
+  { id: 'bw-presentielijst', title: 'Presentielijst 391/721', matches: 'verworpen' },
+  { id: 'bw-volmacht', title: 'Spookvolmacht + Tijdstempel', matches: 'verworpen' },
+  { id: 'bw-stemtelling', title: 'Stemtelling grooteigenaar', matches: 'justen' },
+  { id: 'bw-kvk', title: 'KvK-machtiging 85147850', matches: 'justen' },
+  { id: 'story-hageman-2019', title: 'Hageman-rapport 10079', matches: 'hageman' },
+  { id: 'dak-gevolgschade', title: 'Schadefoto’s 23-1', matches: 'blanco' },
+  { id: 'dak-plooivorming', title: 'TTC Dakinspectie Plooivorming', matches: 'blanco' },
+  { id: 'dak-bitumen', title: 'Doorgeschroefd Kaal Bitumen', matches: 'goedpunt' },
+  { id: 'actie-deurdranger', title: 'Deurdranger Hek Nr. 1', matches: 'goedpunt' },
+  { id: 'actie-berging', title: '0W Bergingslamp', matches: 'goedpunt' },
+];
+
 export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   practice,
   perks,
@@ -144,6 +163,14 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
       window.removeEventListener('orientationchange', onResize);
     };
   }, []);
+
+  const ownedEvidenceCards = useMemo(
+    () => EVIDENCE_DECK_ITEMS.filter((card) => collectedIds.includes(card.id)),
+    [collectedIds]
+  );
+  const maxEvidenceSlams = Math.min(3, Math.ceil(ownedEvidenceCards.length / 2));
+  const [usedCardIds, setUsedCardIds] = useState<string[]>([]);
+  const usedCardIdsRef = useRef<string[]>([]);
 
   const attackIdRef = useRef(0);
   const attackStartRef = useRef(0);
@@ -188,6 +215,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   playerHpRef.current = playerHp;
   shieldRef.current = autoShieldReady;
   comboRef.current = combo;
+  usedCardIdsRef.current = usedCardIds;
 
   const perkBadges = [
     { key: 'hageman', active: perks.hageman, label: 'Hageman 2019: Krachtiger tegenaanval' },
@@ -305,6 +333,71 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
     return () => window.clearInterval(timer);
   }, [applyPlayerDamage, status]);
 
+  const triggerBossVictory = useCallback(
+    (finalCombo: number) => {
+      const ending = resolveEnding({
+        won: true,
+        perks,
+        collectedIds,
+        bossPlayerHp: playerHpRef.current,
+        practice,
+      });
+      setResolvedEnding(ending);
+      const reward =
+        (practice ? 150 : 500) +
+        finalCombo * 25 +
+        (ending === 'geheim' ? 500 : ending === 'goed' ? 250 : 0);
+      setBonusTotal(reward);
+      statusRef.current = 'won';
+      setStatus('won');
+      gameAudio.playFanfare();
+      scheduleTimeout(() => onVictory(reward, ending), 2200);
+    },
+    [collectedIds, onVictory, perks, practice, scheduleTimeout]
+  );
+
+  const handlePlayEvidenceCard = useCallback(() => {
+    if (!mountedRef.current || statusRef.current !== 'fighting') return;
+    const usedSet = new Set(usedCardIdsRef.current);
+    if (usedSet.size >= maxEvidenceSlams) return;
+    const available = ownedEvidenceCards.filter((c) => !usedSet.has(c.id));
+    if (available.length === 0) return;
+
+    const cur = attackRef.current;
+    const matching = cur ? available.find((c) => c.matches === cur.kind) : undefined;
+    const chosenCard = matching ?? available[0];
+
+    const nextUsed = [...usedCardIdsRef.current, chosenCard.id];
+    usedCardIdsRef.current = nextUsed;
+    setUsedCardIds(nextUsed);
+
+    const nextCombo = comboRef.current + 1;
+    setCombo(nextCombo);
+
+    const directCounter = !!(cur && chosenCard.matches === cur.kind);
+    const dmg = directCounter ? 26 : 22;
+    const nextBossHp = Math.max(0, bossHpRef.current - dmg);
+    setBossHp(nextBossHp);
+    setPlayerHp((hp) => Math.min(startingPlayerHp, hp + 8));
+
+    gameAudio.playVictory();
+    setShake(true);
+    scheduleTimeout(() => setShake(false), 240);
+    setFeedback(
+      directCounter
+        ? `BEWIJS OP TAFEL (${chosenCard.title})! Direct tegenargument (-${dmg}% bluf, +8% geduld)!`
+        : `BEWIJS OP TAFEL (${chosenCard.title})! Bolsenbroek stokt (-${dmg}% bluf, +8% geduld)!`
+    );
+
+    attackRef.current = null;
+    setAttack(null);
+    if (nextBossHp <= 0) {
+      triggerBossVictory(nextCombo);
+    } else {
+      scheduleTimeout(() => spawnNextAttack(nextBossHp), 520);
+    }
+  }, [maxEvidenceSlams, ownedEvidenceCards, scheduleTimeout, spawnNextAttack, startingPlayerHp, triggerBossVictory]);
+
   const handleAction = useCallback(
     (chosen: AttackKind) => {
       if (!mountedRef.current || statusRef.current !== 'fighting' || !attackRef.current) return;
@@ -313,7 +406,9 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         const nextCombo = comboRef.current + 1;
         setCombo(nextCombo);
 
+        const backingCount = ownedEvidenceCards.filter((c) => c.matches === cur.kind).length;
         let dmg = nextCombo >= 3 ? 25 : 20;
+        if (backingCount > 0) dmg += Math.min(8, backingCount * 4);
         if (perks.hageman) dmg += cur.kind === 'hageman' ? 14 : 8;
         if (perks.deurdranger) dmg += 5;
 
@@ -332,6 +427,8 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
             ? `BEWONERSSTEUN ×${nextCombo}! De zaal juicht (+5% geduld, -${dmg}% bluf)!`
             : perks.hageman && cur.kind === 'hageman'
             ? `HAGEMAN-KRACHTSLAG! Dossier 10079 slaat in (-${dmg}% bluf)!`
+            : backingCount > 0
+            ? `MET STUKKEN ONDERBOUWD! Tegenargument raakt hard (-${dmg}% bluf)!`
             : nextCombo >= 3
             ? `COMBO ×${nextCombo}! Soomers schrijft koortsachtig mee (-${dmg}% bluf)!`
             : cur.kind === 'blanco'
@@ -341,23 +438,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         attackRef.current = null;
         setAttack(null);
         if (nextBossHp <= 0) {
-          const ending = resolveEnding({
-            won: true,
-            perks,
-            collectedIds,
-            bossPlayerHp: playerHpRef.current,
-            practice,
-          });
-          setResolvedEnding(ending);
-          const reward =
-            (practice ? 150 : 500) +
-            nextCombo * 25 +
-            (ending === 'geheim' ? 500 : ending === 'goed' ? 250 : 0);
-          setBonusTotal(reward);
-          statusRef.current = 'won';
-          setStatus('won');
-          gameAudio.playFanfare();
-          scheduleTimeout(() => onVictory(reward, ending), 2200);
+          triggerBossVictory(nextCombo);
         } else {
           scheduleTimeout(() => spawnNextAttack(nextBossHp), 430);
         }
@@ -367,13 +448,13 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
     },
     [
       applyPlayerDamage,
-      collectedIds,
-      onVictory,
-      perks,
-      practice,
+      ownedEvidenceCards,
+      perks.deurdranger,
+      perks.hageman,
       scheduleTimeout,
       spawnNextAttack,
       startingPlayerHp,
+      triggerBossVictory,
     ]
   );
 
@@ -393,10 +474,11 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
       if (e.key === '3') handleAction('justen');
       if (e.key === '4') handleAction('blanco');
       if (e.key === '5') handleAction('hageman');
+      if (e.code === 'KeyB') handlePlayEvidenceCard();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleAction, handleCloseSafe, startFight]);
+  }, [handleAction, handleCloseSafe, handlePlayEvidenceCard, startFight]);
 
   const endingDetail = getEndingDetails(resolvedEnding, perks);
 
@@ -517,7 +599,13 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
             <div className="w-full space-y-2.5">
               <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
                 Kies bij elke smoes de passende reactie <strong className="text-amber-300">[1–5]</strong> ·{' '}
-                <span className="font-mono text-emerald-300">{activePerkCount}/5 voordelen actief</span>
+                <span className="font-mono text-emerald-300">{activePerkCount}/5 voordelen</span>
+                {maxEvidenceSlams > 0 && (
+                  <>
+                    {' '}
+                    · <span className="font-mono text-sky-300">{maxEvidenceSlams}× [B] Bewijs inzetten</span>
+                  </>
+                )}
               </p>
               <div className="mx-auto grid max-w-lg grid-cols-1 gap-1 text-left text-[11px] sm:grid-cols-2">
                 {perkBadges.map((b) => (
@@ -620,44 +708,75 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
           )}
         </div>
 
-        {/* Pinned Footer: Feedback + 5 Reaction Buttons */}
-        <div className={`shrink-0 ${compactLandscape ? 'mt-1.5 space-y-1.5' : 'mt-2 space-y-2 sm:mt-3'}`}>
-          <p className="truncate text-center text-[11px] font-semibold text-amber-200 sm:text-xs">
-            {feedback}
-          </p>
+        {/* Pinned Footer: Feedback + Active Evidence Card Slam + 5 Reaction Buttons */}
+        <div className={`shrink-0 ${compactLandscape ? 'mt-1.5 space-y-1' : 'mt-2 space-y-2 sm:mt-3'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 truncate text-left text-[11px] font-semibold text-amber-200 sm:text-xs">
+              {feedback}
+            </p>
+            {maxEvidenceSlams > 0 && (() => {
+              const remaining = Math.max(0, maxEvidenceSlams - usedCardIds.length);
+              const usedSet = new Set(usedCardIds);
+              const nextCard =
+                (attack && ownedEvidenceCards.find((c) => !usedSet.has(c.id) && c.matches === attack.kind)) ||
+                ownedEvidenceCards.find((c) => !usedSet.has(c.id));
+              return (
+                <button
+                  type="button"
+                  onClick={handlePlayEvidenceCard}
+                  disabled={status !== 'fighting' || remaining <= 0}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border-2 border-sky-300 bg-sky-500 px-2.5 py-1 text-[11px] font-black text-slate-950 shadow-[2px_2px_0px_#000] transition-colors hover:bg-sky-400 disabled:opacity-40"
+                  title={nextCard ? `Zet bewijsstuk in: ${nextCard.title}` : 'Geen ongebruikt bewijsstuk over'}
+                >
+                  <FileCheck2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    [B] {remaining > 0 && nextCard ? `${nextCard.title} (${remaining}×)` : 'Bewijs op'}
+                  </span>
+                </button>
+              );
+            })()}
+          </div>
 
           <div
             className={`grid gap-1.5 sm:gap-2 ${
               compactLandscape ? 'grid-cols-5' : 'grid-cols-2 sm:grid-cols-5'
             }`}
           >
-            {ACTIONS.map((act) => (
-              <button
-                key={act.kind}
-                type="button"
-                onClick={() => handleAction(act.kind)}
-                disabled={status !== 'fighting'}
-                className={`rounded-lg border-2 text-left shadow-[3px_3px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 ${
-                  compactLandscape ? 'p-1.5' : 'p-2 sm:p-2.5'
-                } ${act.style}`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-black opacity-80 sm:text-[11px]">
-                    [{act.keyLabel}]
-                  </span>
-                </div>
-                <p
-                  className={`mt-0.5 font-black leading-tight ${
-                    compactLandscape ? 'text-[11px]' : 'text-xs'
-                  }`}
+            {ACTIONS.map((act) => {
+              const hasBacking = ownedEvidenceCards.some((c) => c.matches === act.kind);
+              return (
+                <button
+                  key={act.kind}
+                  type="button"
+                  onClick={() => handleAction(act.kind)}
+                  disabled={status !== 'fighting'}
+                  className={`rounded-lg border-2 text-left shadow-[3px_3px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 ${
+                    compactLandscape ? 'p-1.5' : 'p-2 sm:p-2.5'
+                  } ${act.style}`}
                 >
-                  {act.label}
-                </p>
-                {!compactLandscape && (
-                  <p className="text-[11px] font-semibold opacity-85">{act.sub}</p>
-                )}
-              </button>
-            ))}
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono text-[10px] font-black opacity-80 sm:text-[11px]">
+                      [{act.keyLabel}]
+                    </span>
+                    {hasBacking && (
+                      <span className="font-mono text-[9px] font-black uppercase opacity-90">
+                        Stuk✓
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className={`mt-0.5 font-black leading-tight ${
+                      compactLandscape ? 'text-[11px]' : 'text-xs'
+                    }`}
+                  >
+                    {act.label}
+                  </p>
+                  {!compactLandscape && (
+                    <p className="text-[11px] font-semibold opacity-85">{act.sub}</p>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
