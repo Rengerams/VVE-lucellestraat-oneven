@@ -90,6 +90,3 @@ Zie `.env.example`:
 
 - `VITE_GOOGLE_MAPS_API_KEY` — vereist voor de live Google Maps-weergave op het kaarttabblad.
 
-## Privacy-opmerking
-
-Plaats geen persoonlijke e-mailadressen, telefoonnummers, API-sleutels of andere geheimen in `.env.example` of publieke broncode.
