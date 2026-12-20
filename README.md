@@ -1,31 +1,64 @@
-# VvE Dossier — Lucellestraat 23-1
+# VvE-OS™ — Lucellestraat 23-1 Enterprise Edition
 
-Interactief dossier en satirische 3D-game rondom **VvE Lucellestraat 1 t/m 35 (oneven nummers), Amsterdam** — met de betwiste ALV van 9 december 2026, dakinspectierapporten (2022 & 2026), het Hageman-rapport (2019, dossier 10079), ingekomen stukken (23-1, 3H & 13-1), archiefstukken (2016–2026), schadefoto's en een interactieve kaart.
+> **Eindelijk een platform dat sneller werkt dan uw VvE-beheerder.**
+> Het enige *full-stack, zero-excuse, 100% on-prem-niet-op-de-website* dossier- én 3D-simulatieplatform voor **VvE Lucellestraat 1 t/m 35 (oneven nummers), Amsterdam**.
 
-## Overzicht
+Waarom wachten tot een mysterieuze *“pet” op 1 januari 2027*, een spoorloos verdwenen maart-ALV of de magische verschijning van pagina 4 in de notulen? Met **VvE-OS™** klikt u moeiteloos van **artikel 5:126 BW** rechtstreeks een gapend rietplafond in — volledig in real-time 3D, zónder wachttijd bij de Duurzaamheidscommissie.
 
-De applicatie combineert twee onderdelen in één React/Vite-frontend:
+---
 
-1. **Juridisch dossier**
-   - **Ingebrekestelling & brieven** (`NoticeWorkspace`): concepttekst ex art. 5:126 BW met export/kopieerfuncties.
-   - **Documenten & verzoeken** (`DocumentsTracker`): overzicht en status van opgevraagde stukken (presentielijst, volmachten, stemtelling, KvK).
-   - **Termijnbewaking** (`TimelineCalendar`): tijdlijn rondom de ALV van 9 dec 2026 en vervolgstappen.
-   - **Quorumcontrole** (`QuorumCalculator`): breukdelen- en stemmenrekenmachine (721 stemmen).
-   - **Kroniek & Bronstukken**: archiefverhalen (2016–2026), gekoppelde PDF-rapporten en de acht unieke schadefoto's van Lucellestraat 23-1.
-   - **Kaart** (`LucellestraatMap`): interactieve Google Maps-weergave van de Lucellestraat in Amsterdam.
+## Waarom kiezen voor VvE-OS™?
 
-2. **3D VvE-game (`Three.js`)**
-   - Verken het dak en de binnentuin van Lucellestraat 1–35 met weerstanden (loze beloftes, spookvolmachten, lekkages), NPC's, fotoborden en weersstanden (`Zon`, `Schemer`, `Regen`).
-   - **Interactieve mini-games (`BuurtStuntModal`)**:
-     - *Schroef de Deurdranger Vast!* (timing-game bij het hek van nr. 1)
-     - *Laad Je Eigen AA-Batterijlamp Op!* (0 Watt VvE-stroom in de berging)
-     - *Verjaag de Slachtafval-Meeuwen!* (dak & tv-schotel 2022)
-     - *Hageman Inspectie (Dossier 10079)* (roestende stalen liggers vs. binnenmuurtje)
-     - *De Enkele Baksteen & Standleiding-Check* (afwijkingen in de schacht 23-1)
-     - *Gordijnrail-Balans boven het Kozijn* (houd de losse roede 5 seconden waterpas)
-     - *JVB Antwoord-Bingo* (3 op een rij met klassieke VvE-antwoorden)
-   - **Eindgevecht (`AlvBossFight`)** aan de ALV-vergadertafel.
-   - **Koffie-Dash**, combo-multiplier, coyote time, jump buffer en lokale records in `localStorage` (`vve-game-records-v1`).
+- **Direct bewijs in 4K (gegarandeerd méér dan “op dit moment geen gebreken”)**
+  Alle **8 unieke schadefoto's** van Lucellestraat 23-1, van het open rietplafond boven de afgeplakte CV-ketel tot de eenzame rode baksteen in de standleiding-schacht en de zwarte gordijnroede op kaal beton.
+- **Zero-Watt Compliance™**
+  Inclusief interactieve AA-batterij-dynamo zodat u in de berging *precies* 0,00 Watt VvE-stroom verbruikt — voorzitter tevreden, zaklamp aan.
+- **Ingebouwde Quorum- & Blz.-4-Detectie**
+  Reken haarscherp na hoeveel van de **721 stemmen** er *op papier* bij opening aanwezig waren (en hoeveel er pas na de koffie bij werden geteld).
+- **Real-Time Archief (2016–2026)**
+  Met officiële PDF-rapporten, dakinspecties (2022 & 2026), **Hageman-dossier 10079 (2019)**, ingekomen stukken (`23-1`, `3H` & `13-1` incl. DGB-ventilatietekening) en e-mailhistorie van het legendarische niveau *“Zie de website.”*
+- **Live Google Maps Integratie**
+  Zodat u precies kunt zien waar de gevels staan die volgens het ene rapport prima zijn en volgens het andere *€ 75.000* nodig hebben.
+
+---
+
+## Licentiemodellen *(volledig fictief, net als de extra maart-vergadering)*
+
+| Pakket | Prijs | Inclusief |
+| :--- | :--- | :--- |
+| **Starter — “Zie de Website”** | € 0,00 / mnd | 1 lege pagina 4, 0 Excel-planningen, onbeperkt *“wij hebben geen stem”* |
+| **Bestuurder — “Komt Goed”** | € 75.000 / dak | 5 jaar schoorsteenlekkage negeren, unanieme deurdranger zonder schroeven |
+| **Eigenaar 23-1 — “Volle Bak Dossier”** | € 4.906,36 *(naar verluidt)* | Alle 8 schadefoto's, art. 5:126 BW-ingebrekestelling, 7 mini-games & gratis **Koffie-Dash** |
+
+---
+
+## Speelbare modules & *Mission-Critical* Mini-Games
+
+Verken het dak en de binnentuin van Lucellestraat 1–35 in **Zon**, **Schemer** of **Regen** (ontwijk *Loze Beloftes*, *Spookvolmachten* en *Vijfjaarlijkse Schoorsteenlekkages*):
+
+1. **Schroef de Deurdranger Vast!** — Unaniem besloten in nov 2025, nog altijd los in dec 2026. Nu zelf doen in 3 klikken.
+2. **Laad Je Eigen AA-Batterijlamp Op!** — Zwengel voor uw leven. Geen enkele elektron van de VvE wordt aangeraakt.
+3. **Verjaag de Slachtafval-Meeuwen!** — Red de tv-schotel uit het legendarische verbodsjaar 2022.
+4. **Hageman Inspectie (Dossier 10079)** — *Roestende stalen balkonligger* of *“komt vast door een oud binnenmuurtje”*? U kiest.
+5. **De Enkele Baksteen & Standleiding-Check** — Met échte schachtfoto (`IMG_6829`): één rode baksteen is *niet* hetzelfde als stucwerk.
+6. **Gordijnrail-Balans boven het Kozijn** — Met échte foto (`IMG_6834`): houd de loshangende roede 5 seconden recht terwijl het hele portiek meetrilt.
+7. **JVB Antwoord-Bingo** — Scoor razendsnel 3 op een rij met klassiekers als *“Staat op de website”*, *“Blz. 4 is leeg!”* en *“31-1: achteraf OK!”*.
+8. **Eindgevecht: De ALV-Vergadertafel** — Neem het op tegen de ultieme bureaucratie.
+
+Inclusief **Koffie-Dash (`F`)**, combo-multiplier (`x1–x5`), coyote time, jump buffer en lokale highscores (`localStorage`).
+
+---
+
+## Juridische & Technische Suite
+
+- **Ingebrekestelling & brieven** (`NoticeWorkspace`): concept ex art. 5:126 BW met kopieer-/exportfunctie.
+- **Documententracker** (`DocumentsTracker`): presentielijst, volmachten, stemtelling en KvK-status.
+- **Termijnbewaking** (`TimelineCalendar`): omdat vervaltermijnen niet vanzelf op de website verschijnen.
+- **Quorumcalculator** (`QuorumCalculator`): eerlijk rekenen op basis van 721 stemmen.
+- **Kroniek & Bronstukken**: complete tijdlijn (2016–2026), PDF's en alle 8 foto's.
+- **Kaart** (`LucellestraatMap`): live Google Maps-weergave van de Lucellestraat.
+
+---
 
 ## Besturing in de 3D-game
 
@@ -35,10 +68,28 @@ De applicatie combineert twee onderdelen in één React/Vite-frontend:
 | Springen | `Spatie` |
 | Sprinten | `Shift` |
 | Koffie-Dash | `F` |
-| Interactie / Mini-game openen | `E` |
+| Interactie / Mini-game starten | `E` |
 | Kaartje sluiten | `Q` |
 | Mini-game keuzes | `1` / `2`, `←` / `→`, `Spatie` of klik |
-| Sluit overlay / Annuleren | `Esc` |
+| Overlay sluiten / Vluchten | `Esc` |
+
+---
+
+## Veelgestelde vragen (FAQ)
+
+**V: Waar is pagina 4 van de notulen?**
+A: Die vindt u terug op de plek waar u die het minst verwacht: nergens. Raadpleeg anders de website.
+
+**V: Mag ik een lamp ophangen in de berging?**
+A: Absoluut! Zorg alleen dat u uw eigen AA-batterij, fietsdynamo of kaars meeneemt.
+
+**V: Is één losse rode baksteen een erkende stucwerk-oplossing?**
+A: Technisch gezien wel, mits u met uw ogen dicht naar de schacht kijkt.
+
+**V: Waar staan de API-sleutels?**
+A: Niet hier. Gebruik `.env.example` en plaats `VITE_GOOGLE_MAPS_API_KEY` lokaal in `.env`.
+
+---
 
 ## Projectstructuur
 
@@ -47,7 +98,7 @@ De applicatie combineert twee onderdelen in één React/Vite-frontend:
 ├── index.html                  # HTML-entry & metadata
 ├── metadata.json               # App-naam en capabilities
 ├── package.json                # Dependencies en npm-scripts
-├── public/assets/aistudio/     # Archief-PDF's, bouwtekeningen en schadefoto's
+├── public/assets/aistudio/     # Archief-PDF's, bouwtekeningen en 8 echte schadefoto's
 └── src/
     ├── App.tsx                 # Hoofdapplicatie met lazy-loaded dossier- en gamemodules
     ├── main.tsx                # React-bootstrap met ErrorBoundary
@@ -58,14 +109,7 @@ De applicatie combineert twee onderdelen in één React/Vite-frontend:
     └── utils/                  # Hulpfuncties
 ```
 
-## Lokaal draaien
-
-### Vereisten
-
-- Node.js (20+ aanbevolen)
-- npm
-
-### Installatie & starten
+## Lokaal draaien *(echt binnen 30 seconden, zonder ALV)*
 
 ```bash
 npm install
@@ -79,14 +123,11 @@ De ontwikkelserver start op `http://localhost:3000`.
 ### Scripts
 
 - `npm run dev` — start de Vite-ontwikkelserver op poort `3000`
-- `npm run build` — maakt een productiebuild in `dist/`
+- `npm run build` — bouwt de productiebundel in `dist/`
 - `npm run preview` — bekijkt de productiebuild lokaal
-- `npm run lint` — voert TypeScript-typecontrole uit (`tsc --noEmit`)
-- `npm run clean` — verwijdert `dist/` en eventuele buildresten
+- `npm run lint` — draait TypeScript-typecontrole (`tsc --noEmit`)
+- `npm run clean` — verwijdert `dist/` en tijdelijke buildresten
 
-## Omgevingsvariabelen
+---
 
-Zie `.env.example`:
-
-- `VITE_GOOGLE_MAPS_API_KEY` — vereist voor de live Google Maps-weergave op het kaarttabblad.
-
+*Disclaimer: VvE-OS™ is geen officieel product van de Duurzaamheidscommissie. Plaats nooit persoonlijke e-mailadressen, telefoonnummers, API-sleutels of geheimen in `.env.example` of publieke repositories.*
