@@ -200,21 +200,36 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
  * Crisp sign texture for the Lucellestraat 1-35 facade & ALV table banner
  */
 export function createSignTexture(title: string, subtitle: string, bg = '#1e3a8a'): THREE.CanvasTexture {
-  const [canvas, ctx] = createCanvas(512, 192);
+  const [canvas, ctx] = createCanvas(1024, 384);
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 192);
+  ctx.fillRect(0, 0, 1024, 384);
   ctx.strokeStyle = '#e2e8f0';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(10, 10, 492, 172);
+  ctx.lineWidth = 10;
+  ctx.strokeRect(18, 18, 988, 348);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 34px sans-serif';
+  const maxTextWidth = 910;
   ctx.textAlign = 'center';
-  ctx.fillText(title, 256, 86);
+  ctx.textBaseline = 'middle';
 
+  // Auto-scale title font so long labels never clip at the edges
+  let titleSize = 62;
+  ctx.font = `bold ${titleSize}px sans-serif`;
+  while (titleSize > 28 && ctx.measureText(title).width > maxTextWidth) {
+    titleSize -= 2;
+    ctx.font = `bold ${titleSize}px sans-serif`;
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(title, 512, 148, maxTextWidth);
+
+  // Auto-scale subtitle font cleanly inside frame
+  let subSize = 40;
+  ctx.font = `600 ${subSize}px monospace`;
+  while (subSize > 20 && ctx.measureText(subtitle).width > maxTextWidth) {
+    subSize -= 2;
+    ctx.font = `600 ${subSize}px monospace`;
+  }
   ctx.fillStyle = '#cbd5e1';
-  ctx.font = '22px monospace';
-  ctx.fillText(subtitle, 256, 134);
+  ctx.fillText(subtitle, 512, 248, maxTextWidth);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

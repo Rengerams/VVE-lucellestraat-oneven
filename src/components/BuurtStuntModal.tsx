@@ -1,6 +1,176 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BatteryCharging, Feather, Wrench, X } from 'lucide-react';
+import {
+  BatteryCharging,
+  BrickWall,
+  ClipboardCheck,
+  ExternalLink,
+  Feather,
+  Grid3x3,
+  Scale,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { gameAudio } from '../game/audio';
+
+const HAGEMAN_PDF_PATH =
+  '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf';
+
+interface QuizFinding {
+  unit: string;
+  issue: string;
+  ref: string;
+  correctIndex: number;
+  options: string[];
+  wrongQuip: string;
+  rightNote: string;
+}
+
+const STANDLEIDING_FINDINGS: QuizFinding[] = [
+  {
+    unit: 'Schacht 23-1 · Linkerkant',
+    issue: 'Oude donkere gietijzeren standleiding vol aanslag nog zichtbaar in de muur',
+    ref: 'ALV-punt 3 · Afwijking offerte',
+    correctIndex: 0,
+    options: [
+      'Afwijking: toetsen aan de oorspronkelijke offerte',
+      'Gewoon een mooi industrieel kunstwerk!',
+    ],
+    wrongQuip: 'Helaas, voor een vintage buis in de slaapkamer betaal je geen renovatie.',
+    rightNote: 'Raak! Onafhankelijke toetsing naast de offerte hoort er gewoon bij.',
+  },
+  {
+    unit: 'Schacht 23-1 · Rechtergat',
+    issue: 'Eén enkele losse rode baksteen klemgezet in een uitgehakt gat in het stucwerk',
+    ref: 'Schachtinspectie · “Herstelwerk”',
+    correctIndex: 1,
+    options: [
+      'Volledig afgewerkt conform bouwbesluit',
+      'Noodlapwerk: één baksteen is geen afwerking',
+    ],
+    wrongQuip: 'Zelfs Bob de Bouwer zou hier even stil van worden!',
+    rightNote: 'BAM! Eén rode steen in een open muur gaat niet door als stucwerk.',
+  },
+  {
+    unit: 'Schacht 23-1 · Boven & tussen de buizen',
+    issue: 'Oranje vochtplekken bij het plafond + groene schuimflarden naast kaal bimsbeton',
+    ref: 'ALV-notulen vs. schachtfoto',
+    correctIndex: 0,
+    options: [
+      'Vastleggen & onafhankelijk onderzoeken (geen “geen gebreken”)',
+      'Schilderen met extra witte latex en vergeten',
+    ],
+    wrongQuip: 'Latex droogt geen lekkage of opengebroken schacht!',
+    rightNote: 'Topscore! Alle 3 de afwijkingen in de standleiding-schacht vastgelegd.',
+  },
+];
+
+interface BingoSquare {
+  id: number;
+  label: string;
+  sub: string;
+}
+
+const BINGO_SQUARES: BingoSquare[] = [
+  { id: 0, label: 'Staat op de website', sub: 'Klassieker 2022–2026' },
+  { id: 1, label: 'Wij hebben geen stem', sub: 'Bolsenbroek (2022)' },
+  { id: 2, label: '“Pet” 1 jan 2027', sub: 'Typo in ALV-notulen' },
+  { id: 3, label: 'Blz. 4 is leeg!', sub: 'Officiële notulen' },
+  { id: 4, label: 'GRATIS VAK: 23-1!', sub: 'Dossier € 4.906,36' },
+  { id: 5, label: 'Duurzaamheidscomm.', sub: 'Doorschuif-loket' },
+  { id: 6, label: 'Geen gebreken nu', sub: 'Zie rietplafond...' },
+  { id: 7, label: 'Maart-ALV verdwenen', sub: 'Spoorloos (2022)' },
+  { id: 8, label: '31-1: achteraf OK!', sub: 'CV-ketel precedent' },
+];
+
+const BINGO_PROMPTS: { prompt: string; targetId: number }[] = [
+  { prompt: '“Waar vind ik het schoonmaakprogramma en de planning?”', targetId: 0 },
+  { prompt: '“Waarom zijn er geen notities op pagina vier van het verslag?”', targetId: 3 },
+  { prompt: '“Wat gebeurt er volgens de notulen met mijn verzoek voor 3H?”', targetId: 5 },
+  { prompt: '“Waarom stemt JVB zelf niet tegen gekke voorstellen?”', targetId: 1 },
+  { prompt: '“Wanneer gaat dat mysterieuze hoofddeksel van 1 jan in?”', targetId: 2 },
+  { prompt: '“Zijn er nog gebreken bij Lucellestraat 23-1?”', targetId: 6 },
+  { prompt: '“Wat werd er besloten over de al verplaatste CV-ketel?”', targetId: 8 },
+  { prompt: '“Waar is die beloofde extra voorjaarsvergadering gebleven?”', targetId: 7 },
+];
+
+const BINGO_LINES = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+];
+
+const ROD_EVENTS = [
+  'Voorbijrijdende bakfiets over de drempel!',
+  'Geheimzinnig binnenmuurtje beweegt mee…',
+  'Iemand niest op nummer 23-II!',
+  'Zinkblokje valt van het balkon!',
+];
+
+interface HagemanFinding {
+  unit: string;
+  issue: string;
+  ref: string;
+  correctIndex: number;
+  options: string[];
+  wrongQuip: string;
+  rightNote: string;
+}
+
+const HAGEMAN_FINDINGS: HagemanFinding[] = [
+  {
+    unit: 'Lucellestraat 3-II',
+    issue: 'Wijde scheuren in metselwerk boven het verlaagde plafond (foto 1–2)',
+    ref: 'Dossier 10079 · §3.2 / §4.1',
+    correctIndex: 0,
+    options: [
+      'Niet-dragende scheidingswand; oud werk zonder starre steun',
+      'Directe noodevacuatie van het hele portiek!',
+    ],
+    wrongQuip: 'Overdreven! ir. van Drie noemt het expliciet niet-dragend.',
+    rightNote: 'Exact! Zichtbaar in de kast boven het plafond, vermoedelijk al oud.',
+  },
+  {
+    unit: 'Lucellestraat 7-III',
+    issue: 'Aanzienlijke diagonale scheur in achter-slaapkamer (foto 4)',
+    ref: 'Dossier 10079 · §3.3 / §5',
+    correctIndex: 1,
+    options: [
+      'Alleen een likje latex erover',
+      'Herstellen voor lucht- en geluidsdichtheid',
+    ],
+    wrongQuip: 'Alleen verven houdt geen geluid of tocht tegen!',
+    rightNote: 'Raak! Enige scheur waarvoor Hageman actief herstel adviseert (geluid/lucht).',
+  },
+  {
+    unit: 'Lucellestraat 23-I',
+    issue: 'Scheur tussen metselwerk & balkonplaat + uitstekend metselwerk (foto 8)',
+    ref: 'Dossier 10079 · §3.4 / §4.4 / §5',
+    correctIndex: 0,
+    options: [
+      'Corrosie stalen ligger → voegwerk / hydrofoberen / zink-KB',
+      'Komt vast door een oud binnenmuurtje!',
+    ],
+    wrongQuip: 'Klassiek JVB-excuus! De stalen balkonligger zet uit door roest.',
+    rightNote: 'BAM! Roestende stalen liggers stoppen met vochtkering of zinkblokjes (KB).',
+  },
+  {
+    unit: 'Lucellestraat 31-hs',
+    issue: 'Verticale scheur in scheidingswand tussen keuken & slaapkamer (foto 9)',
+    ref: 'Dossier 10079 · §3.5 / §4.3',
+    correctIndex: 1,
+    options: [
+      'Hele gebouw slopen en opnieuw beginnen',
+      'Vloerdoorbuiging door verbouwing; esthetisch vullen',
+    ],
+    wrongQuip: 'Wat rigoureus — Hageman ziet geen constructieve noodzaak.',
+    rightNote: 'Klopt! Constructief geen noodzaak, wel netjes uitkrabben en vullen.',
+  },
+];
 
 interface BuurtStuntModalProps {
   stuntId: string;
@@ -44,6 +214,36 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   // --- Stunt 3: Meeuwen van de schotel verjagen ---
   const [gulls, setGulls] = useState<GullTarget[]>(initialGulls);
   const [shooedCount, setShooedCount] = useState(0);
+
+  // --- Stunt 4: Hageman 2019 (Dossier 10079) inspectie ---
+  const [hagemanIdx, setHagemanIdx] = useState(0);
+  const [hagemanFeedback, setHagemanFeedback] = useState(
+    'Kies per woning de échte conclusie uit Hageman-rapport 10079!'
+  );
+  const [hagemanShake, setHagemanShake] = useState(false);
+
+  // --- Stunt 5: Standleiding & De Enkele Baksteen ---
+  const [standIdx, setStandIdx] = useState(0);
+  const [standFeedback, setStandFeedback] = useState(
+    'Markeer alle 3 de afwijkingen in de opengehakte schacht bij 23-1!'
+  );
+  const [standShake, setStandShake] = useState(false);
+
+  // --- Stunt 6: Gordijnrail-Balans 23-1 ---
+  const [rodAngle, setRodAngle] = useState(6);
+  const [rodHoldSec, setRodHoldSec] = useState(0);
+  const [rodEvent, setRodEvent] = useState('Houd de losse zwarte roede 5 seconden recht!');
+  const rodAngleRef = useRef(6);
+  const rodVelRef = useRef(0.35);
+  const rodHoldRef = useRef(0);
+
+  // --- Stunt 7: JVB Antwoord-Bingo ---
+  const [bingoMarks, setBingoMarks] = useState<number[]>([4]); // Center free square
+  const [bingoPromptIdx, setBingoPromptIdx] = useState(0);
+  const [bingoFeedback, setBingoFeedback] = useState(
+    'Klik het juiste JVB-antwoord! Scoor 3 op een rij voor BINGO!'
+  );
+  const [bingoShake, setBingoShake] = useState(false);
 
   const [won, setWon] = useState(false);
   const wonRef = useRef(false);
@@ -144,6 +344,38 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     return () => window.clearInterval(id);
   }, [stuntId, won]);
 
+  // Gordijnrail balance physics loop
+  useEffect(() => {
+    if (stuntId !== 'stunt-gordijnrail-23-1' || won) return;
+    let tick = 0;
+    const id = window.setInterval(() => {
+      tick += 1;
+      if (tick % 32 === 0) {
+        const push = (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.1);
+        rodVelRef.current += push;
+        setRodEvent(ROD_EVENTS[Math.floor(Math.random() * ROD_EVENTS.length)]);
+      }
+      // Gentle unstable gravity pull away from 0°
+      const angle = rodAngleRef.current;
+      rodVelRef.current += Math.sign(angle || 1) * 0.14;
+      rodVelRef.current *= 0.96;
+      const nextAngle = Math.max(-42, Math.min(42, angle + rodVelRef.current));
+      rodAngleRef.current = nextAngle;
+      setRodAngle(nextAngle);
+
+      if (Math.abs(nextAngle) <= 13) {
+        rodHoldRef.current = Math.min(5, rodHoldRef.current + 0.05);
+      } else {
+        rodHoldRef.current = Math.max(0, rodHoldRef.current - 0.025);
+      }
+      setRodHoldSec(rodHoldRef.current);
+      if (rodHoldRef.current >= 5 && !wonRef.current) {
+        finishStunt(200);
+      }
+    }, 50);
+    return () => window.clearInterval(id);
+  }, [finishStunt, stuntId, won]);
+
   const handleScrewHit = useCallback(() => {
     if (wonRef.current) return;
     const pos = cursorRef.current;
@@ -191,11 +423,124 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     });
   };
 
-  // Keyboard shortcuts (Space for drill/dynamo, Esc to cancel)
+  const handleHagemanAnswer = (optionIdx: number) => {
+    if (wonRef.current) return;
+    const item = HAGEMAN_FINDINGS[hagemanIdx];
+    if (!item) return;
+    if (optionIdx === item.correctIndex) {
+      gameAudio.playDrill();
+      setHagemanFeedback(`✓ ${item.rightNote}`);
+      const next = hagemanIdx + 1;
+      if (next >= HAGEMAN_FINDINGS.length) {
+        finishStunt(220);
+      } else {
+        setHagemanIdx(next);
+      }
+    } else {
+      gameAudio.playBoing();
+      setHagemanFeedback(`✗ ${item.wrongQuip}`);
+      setHagemanShake(true);
+      scheduleTimeout(() => setHagemanShake(false), 260);
+    }
+  };
+
+  const handleStandAnswer = useCallback(
+    (optionIdx: number) => {
+      if (wonRef.current) return;
+      const item = STANDLEIDING_FINDINGS[standIdx];
+      if (!item) return;
+      if (optionIdx === item.correctIndex) {
+        gameAudio.playDrill();
+        setStandFeedback(`✓ ${item.rightNote}`);
+        const next = standIdx + 1;
+        if (next >= STANDLEIDING_FINDINGS.length) {
+          finishStunt(220);
+        } else {
+          setStandIdx(next);
+        }
+      } else {
+        gameAudio.playBoing();
+        setStandFeedback(`✗ ${item.wrongQuip}`);
+        setStandShake(true);
+        scheduleTimeout(() => setStandShake(false), 260);
+      }
+    },
+    [finishStunt, scheduleTimeout, standIdx]
+  );
+
+  const handleRodNudge = useCallback((dir: -1 | 1) => {
+    if (wonRef.current) return;
+    gameAudio.playTick(dir < 0 ? 440 : 520);
+    rodVelRef.current += dir * 2.9;
+  }, []);
+
+  const handleBingoClick = useCallback(
+    (squareId: number) => {
+      if (wonRef.current || bingoMarks.includes(squareId)) return;
+      const current = BINGO_PROMPTS[bingoPromptIdx];
+      if (!current) return;
+      if (squareId === current.targetId) {
+        gameAudio.playDrill();
+        const nextMarks = [...bingoMarks, squareId];
+        setBingoMarks(nextMarks);
+        const hasBingo = BINGO_LINES.some((line) => line.every((id) => nextMarks.includes(id)));
+        if (hasBingo) {
+          setBingoFeedback('BINGO!! Drie klassieke VvE-antwoorden op een rij!');
+          finishStunt(240);
+          return;
+        }
+        // Advance to next unhit prompt
+        const nextIdx = BINGO_PROMPTS.findIndex(
+          (p, i) => i > bingoPromptIdx && !nextMarks.includes(p.targetId)
+        );
+        const fallbackIdx = BINGO_PROMPTS.findIndex((p) => !nextMarks.includes(p.targetId));
+        setBingoPromptIdx(nextIdx >= 0 ? nextIdx : Math.max(0, fallbackIdx));
+        setBingoFeedback('✓ Raak! Volgende bewonersvraag…');
+      } else {
+        gameAudio.playBoing();
+        setBingoFeedback('✗ Dat was een ánder afpoeier-excuus! Probeer nog eens.');
+        setBingoShake(true);
+        scheduleTimeout(() => setBingoShake(false), 260);
+      }
+    },
+    [bingoMarks, bingoPromptIdx, finishStunt, scheduleTimeout]
+  );
+
+  // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         handleCancelSafe();
+        return;
+      }
+      if (stuntId === 'story-hageman-2019') {
+        if (e.key === '1') {
+          e.preventDefault();
+          handleHagemanAnswer(0);
+        } else if (e.key === '2') {
+          e.preventDefault();
+          handleHagemanAnswer(1);
+        }
+        return;
+      }
+      if (stuntId === 'stunt-standleiding-baksteen') {
+        if (e.key === '1') {
+          e.preventDefault();
+          handleStandAnswer(0);
+        } else if (e.key === '2') {
+          e.preventDefault();
+          handleStandAnswer(1);
+        }
+        return;
+      }
+      if (stuntId === 'stunt-gordijnrail-23-1') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          e.preventDefault();
+          handleRodNudge(-1);
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          e.preventDefault();
+          handleRodNudge(1);
+        }
         return;
       }
       if (e.code === 'Space' || e.code === 'Enter') {
@@ -210,7 +555,15 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleCancelSafe, handleDynamoTap, handleScrewHit, stuntId]);
+  }, [
+    handleCancelSafe,
+    handleDynamoTap,
+    handleRodNudge,
+    handleScrewHit,
+    handleStandAnswer,
+    hagemanIdx,
+    stuntId,
+  ]);
 
   const headerMeta =
     stuntId === 'actie-deurdranger'
@@ -227,6 +580,34 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
           accent: 'border-amber-400',
           icon: <BatteryCharging className="h-5 w-5 text-amber-300" aria-hidden="true" />,
         }
+      : stuntId === 'story-hageman-2019'
+      ? {
+          tag: 'BUURT-STUNT · DOSSIER 10079 (2019)',
+          title: 'Hageman Inspectie: Roest of Binnenmuurtje?',
+          accent: 'border-sky-400',
+          icon: <ClipboardCheck className="h-5 w-5 text-sky-300" aria-hidden="true" />,
+        }
+      : stuntId === 'stunt-standleiding-baksteen'
+      ? {
+          tag: 'BUURT-STUNT · SCHACHT 23-1',
+          title: 'De Enkele Baksteen & Standleiding-Check',
+          accent: 'border-orange-400',
+          icon: <BrickWall className="h-5 w-5 text-orange-300" aria-hidden="true" />,
+        }
+      : stuntId === 'stunt-gordijnrail-23-1'
+      ? {
+          tag: 'BUURT-STUNT · KOZIJN 23-1',
+          title: 'Gordijnrail-Balans boven het Kozijn',
+          accent: 'border-rose-400',
+          icon: <Scale className="h-5 w-5 text-rose-300" aria-hidden="true" />,
+        }
+      : stuntId === 'stunt-pet-en-website'
+      ? {
+          tag: 'BUURT-STUNT · ALV-BINGO',
+          title: 'JVB Antwoord-Bingo: “Staat op de Website!”',
+          accent: 'border-yellow-400',
+          icon: <Grid3x3 className="h-5 w-5 text-yellow-300" aria-hidden="true" />,
+        }
       : {
           tag: 'BUURT-STUNT · DAK & SCHOTEL 2022',
           title: 'Verjaag de Slachtafval-Meeuwen!',
@@ -238,7 +619,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4">
       <div
         className={`w-full max-w-lg rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
-          screwShake ? 'translate-x-1.5 -rotate-1' : ''
+          screwShake || hagemanShake || standShake || bingoShake ? 'translate-x-1.5 -rotate-1' : ''
         }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3">
@@ -395,6 +776,259 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                 </div>
               )}
             </div>
+          </div>
+        )}
+        {/* STUNT 4: HAGEMAN 2019 (DOSSIER 10079) */}
+        {stuntId === 'story-hageman-2019' && (
+          <div className="mt-4 space-y-4">
+            <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-sky-300">
+              <span>
+                Woning {Math.min(hagemanIdx + 1, HAGEMAN_FINDINGS.length)} / {HAGEMAN_FINDINGS.length}
+              </span>
+              <a
+                href={HAGEMAN_PDF_PATH}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-amber-300 underline underline-offset-2 hover:text-amber-200"
+              >
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <span>Open PDF (13 blz.)</span>
+              </a>
+            </div>
+
+            {!won ? (
+              <>
+                <div className="rounded-lg border-2 border-white/15 bg-slate-900 p-4">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                    {HAGEMAN_FINDINGS[hagemanIdx].ref}
+                  </p>
+                  <h3 className="mt-1 text-lg font-bold text-white">
+                    {HAGEMAN_FINDINGS[hagemanIdx].unit}
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-200">
+                    {HAGEMAN_FINDINGS[hagemanIdx].issue}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5">
+                  {HAGEMAN_FINDINGS[hagemanIdx].options.map((opt, idx) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => handleHagemanAnswer(idx)}
+                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-4 py-3 text-left text-sm font-semibold text-white transition-colors hover:border-sky-400 hover:bg-sky-500/20"
+                    >
+                      <span className="mr-2 font-mono text-xs text-sky-300">[{idx + 1}]</span>
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
+                <p className="text-xl font-black text-emerald-200">
+                  DOSSIER 10079 VRIJGESPEELD! +220 BONUS!
+                </p>
+                <p className="text-xs text-slate-200">
+                  Hageman (ir. G.W.J. van Drie): geen overdrijving over instorting, maar wél
+                  roestende stalen liggers in gevels &amp; balkons (o.a. bij 23-I) aanpakken!
+                </p>
+              </div>
+            )}
+
+            <p className="text-center text-xs font-semibold text-amber-200">{hagemanFeedback}</p>
+          </div>
+        )}
+
+        {/* STUNT 5: STANDLEIDING & DE ENKELE BAKSTEEN */}
+        {stuntId === 'stunt-standleiding-baksteen' && (
+          <div className="mt-4 space-y-4">
+            <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-orange-300">
+              <span>
+                Afwijking {Math.min(standIdx + 1, STANDLEIDING_FINDINGS.length)} /{' '}
+                {STANDLEIDING_FINDINGS.length}
+              </span>
+              <span>Offerte vs. Schacht 23-1</span>
+            </div>
+
+            {!won ? (
+              <>
+                <div className="flex flex-col gap-3 rounded-lg border-2 border-orange-500/40 bg-slate-900 p-3 sm:flex-row sm:items-center">
+                  <img
+                    src="/assets/aistudio/IMG_6829_296e93d1.JPG"
+                    alt="Opengehakte standleiding-schacht bij 23-1 met enkele rode baksteen"
+                    className="h-32 w-full shrink-0 rounded border border-white/15 object-cover sm:w-28"
+                  />
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-orange-300">
+                      {STANDLEIDING_FINDINGS[standIdx].ref}
+                    </p>
+                    <h3 className="mt-1 text-lg font-bold text-white">
+                      {STANDLEIDING_FINDINGS[standIdx].unit}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-200">
+                      {STANDLEIDING_FINDINGS[standIdx].issue}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5">
+                  {STANDLEIDING_FINDINGS[standIdx].options.map((opt, idx) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => handleStandAnswer(idx)}
+                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-4 py-3 text-left text-sm font-semibold text-white transition-colors hover:border-orange-400 hover:bg-orange-500/20"
+                    >
+                      <span className="mr-2 font-mono text-xs text-orange-300">[{idx + 1}]</span>
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
+                <p className="text-xl font-black text-emerald-200">
+                  SCHACHT VASTGELEGD! +220 BONUS!
+                </p>
+                <p className="text-xs text-slate-200">
+                  De eenzame rode baksteen mag met vervroegd pensioen — onafhankelijke toetsing
+                  tegen de oorspronkelijke offerte blijft keihard op de agenda!
+                </p>
+              </div>
+            )}
+
+            <p className="text-center text-xs font-semibold text-amber-200">{standFeedback}</p>
+          </div>
+        )}
+
+        {/* STUNT 6: GORDIJNRAIL-BALANS 23-1 */}
+        {stuntId === 'stunt-gordijnrail-23-1' && (
+          <div className="mt-4 space-y-4">
+            <p className="text-sm text-slate-200">
+              Gebruik <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">←</kbd>{' '}
+              / <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">→</kbd> (of de
+              knoppen) om de gordijnrail <strong>5,0 seconden</strong> binnen de groene zone
+              waterpas te houden!
+            </p>
+
+            {/* Visual window cutout + real photo backdrop + tilting curtain rod */}
+            <div className="relative flex h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-white/20 bg-stone-900">
+              <img
+                src="/assets/aistudio/IMG_6834_4deccd60.JPG"
+                alt="Gestripte betonstrook en gordijnroede boven het kozijn bij 23-1"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-black/35" />
+              {/* Orange lintel strip */}
+              <div className="absolute inset-x-0 bottom-8 h-2.5 bg-orange-600/90" />
+              <div className="absolute inset-x-0 bottom-0 h-8 border-t-4 border-white bg-slate-200/95 text-center text-[10px] font-black leading-7 text-slate-800">
+                KUNSTSTOF KOZIJN 23-1
+              </div>
+
+              {/* Tilting curtain rod */}
+              <div
+                className="relative z-10 flex w-4/5 items-center justify-between rounded-full bg-slate-950 px-3 py-2 shadow-lg ring-2 ring-white/20 transition-transform duration-75"
+                style={{ transform: `rotate(${rodAngle}deg)` }}
+              >
+                <span className="h-3 w-3 rounded-full bg-amber-300" />
+                <span className="font-mono text-[10px] font-bold text-slate-200">
+                  {Math.round(rodAngle)}° {Math.abs(rodAngle) <= 13 ? '· WATERPAS!' : '· SCHEEF!'}
+                </span>
+                <span className="h-3 w-3 rounded-full bg-amber-300" />
+              </div>
+
+              {won && (
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-emerald-600/90 text-center">
+                  <p className="text-2xl font-black text-white">WATERPAS! +200 BONUS!</p>
+                </div>
+              )}
+            </div>
+
+            {/* Hold progress bar */}
+            <div className="space-y-1">
+              <div className="flex justify-between font-mono text-[11px] text-slate-300">
+                <span>{rodEvent}</span>
+                <strong className={Math.abs(rodAngle) <= 13 ? 'text-emerald-300' : 'text-rose-300'}>
+                  {rodHoldSec.toFixed(1)}s / 5.0s
+                </strong>
+              </div>
+              <div className="h-4 w-full overflow-hidden rounded-full border-2 border-white/20 bg-slate-900">
+                <div
+                  className="h-full bg-emerald-400 transition-all duration-75"
+                  style={{ width: `${Math.min(100, (rodHoldSec / 5) * 100)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleRodNudge(-1)}
+                disabled={won}
+                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
+              >
+                ← Duw Links
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRodNudge(1)}
+                disabled={won}
+                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
+              >
+                Duw Rechts →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STUNT 7: JVB ANTWOORD-BINGO */}
+        {stuntId === 'stunt-pet-en-website' && (
+          <div className="mt-4 space-y-3">
+            {!won ? (
+              <>
+                <div className="rounded-lg border-2 border-yellow-400/50 bg-slate-900 p-3 text-center">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-yellow-300">
+                    Inkomende bewonersvraag:
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-white">
+                    {BINGO_PROMPTS[bingoPromptIdx]?.prompt}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {BINGO_SQUARES.map((sq) => {
+                    const marked = bingoMarks.includes(sq.id);
+                    return (
+                      <button
+                        key={sq.id}
+                        type="button"
+                        onClick={() => handleBingoClick(sq.id)}
+                        disabled={marked}
+                        className={`flex min-h-[72px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 p-2 text-center transition-colors ${
+                          marked
+                            ? 'border-emerald-300 bg-emerald-500/30 text-emerald-100'
+                            : 'border-white/20 bg-white/5 text-white hover:border-yellow-400 hover:bg-yellow-500/15'
+                        }`}
+                      >
+                        <span className="text-[11px] font-black leading-tight">{sq.label}</span>
+                        <span className="mt-0.5 font-mono text-[9px] text-slate-300">{sq.sub}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
+                <p className="text-2xl font-black text-emerald-200">BINGO!! +240 BONUS!</p>
+                <p className="text-xs text-slate-200">
+                  Drie officiële VvE-antwoorden op een rij! Antwoord over de lege pagina 4?
+                  “Zie de website.”
+                </p>
+              </div>
+            )}
+
+            <p className="text-center text-xs font-semibold text-amber-200">{bingoFeedback}</p>
           </div>
         )}
       </div>

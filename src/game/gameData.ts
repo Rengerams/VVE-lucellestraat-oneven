@@ -17,6 +17,7 @@ export interface WorldItemConfig {
   position: [number, number, number]; // x, y (surface), z
   actionLabel: string;
   photos?: WorldItemPhoto[];
+  pdfPath?: string;
 }
 
 export interface HazardConfig {
@@ -129,12 +130,32 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
         caption: 'Rietplafond open boven de CV-ketel — tijdelijk "hersteld" met een losse plank en tape.',
       },
       {
+        src: '/assets/aistudio/IMG_0274_991e35ab.JPG',
+        caption: 'Totaaloverzicht CV-ruimte 23-1: open plafondgat, afgeplakte ketel en losse planken (18 dec 2026).',
+      },
+      {
         src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
         caption: 'Diepe verticale scheur en afbrokkelend stucwerk direct naast het kozijn.',
       },
       {
         src: '/assets/aistudio/IMG_0280_6e55636d.JPG',
         caption: 'Close-up van de losgekomen pleisterlaag ("op dit moment geen vocht of gebreken").',
+      },
+      {
+        src: '/assets/aistudio/IMG_0284_2938464f.JPG',
+        caption: 'Gescheurde dagkant langs het kunststof kozijn met zichtbare mortel en afbladderende verf (18 dec 2026).',
+      },
+      {
+        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+        caption: 'Opengehakte schacht met oude gietijzeren standleiding, groene schuimflarden en één losse rode baksteen.',
+      },
+      {
+        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
+        caption: 'Kaal beton, oranje lateistrip, houten klosjes en zwarte gordijnroede boven het kunststof kozijn.',
+      },
+      {
+        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+        caption: 'Vochtsporen, gebarsten houtwerk en afbladderende verf in de raamhoek bij de gordijnrail.',
       },
     ],
   },
@@ -344,12 +365,32 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
         caption: 'Open plafondgat met zichtbaar riet en balken boven de afgeplakte CV-ketel.',
       },
       {
+        src: '/assets/aistudio/IMG_0274_991e35ab.JPG',
+        caption: 'Overzicht CV-kast 23-1 met verwijderde aftimmering, expansievat en open plafond (18 dec 2026).',
+      },
+      {
         src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
         caption: 'Afbladderende verf en diepe muurscheur langs het witte raam-/deurkozijn.',
       },
       {
         src: '/assets/aistudio/IMG_0280_6e55636d.JPG',
         caption: 'Zijaanzicht van de opengebarsten pleisterlaag bij Lucellestraat 23-1.',
+      },
+      {
+        src: '/assets/aistudio/IMG_0284_2938464f.JPG',
+        caption: 'Volledige lengte langs het kozijn: afgebroken stucrand, zichtbaar metselwerk en losse verf (18 dec 2026).',
+      },
+      {
+        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+        caption: 'Standleiding-schacht: gietijzeren buis, bimsblokken, oranje vochtplek en één rode baksteen in het gat.',
+      },
+      {
+        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
+        caption: 'Gestripte betonstrook en oranje strip boven het kunststof kozijn (met zwarte gordijnroede).',
+      },
+      {
+        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+        caption: 'Vochtplekken en scheurvorming in de kozijnhoek direct naast de gordijnrail.',
       },
     ],
   },
@@ -378,6 +419,96 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     points: 250,
     position: [-2.2, 0, 7.6],
     actionLabel: 'Bekijk 23-1 vs. besluitenlijst',
+    pdfPath: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
+  },
+  {
+    id: 'story-hageman-2019',
+    code: 'DOSSIER 10079',
+    category: 'verhaal',
+    year: '25 jan 2019',
+    title: 'Hageman-rapport: Stalen Liggers & Scheuren',
+    subtitle: 'ir. G.W.J. van Drie · Inspectie 3-II, 7-III, 23-I & 31-hs',
+    detail:
+      'Officieel 13-paginarapport (okt 2018) opgedragen door THJB (R. Damen). Constructief geen spoed voor de scheuren zelf, behalve de wijde scheur in 7-III (lucht/geluid). Maar de stalen liggers in de gevels en balkons (o.a. foto 8 bij 23-I & lasreparatie foto 10) corroderen en drukken het beton omhoog! Advies: voegwerk vernieuwen, gevel hydrofoberen of passieve kathodische bescherming (zinkblokjes).',
+    points: 250,
+    position: [4.2, 0, 8.6],
+    actionLabel: 'Open Hageman-inspectie (10079)',
+    pdfPath: '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf',
+  },
+  {
+    id: 'story-ingekomen-3h-13-1-2026',
+    code: 'STUKKEN 3H & 13-1',
+    category: 'verhaal',
+    year: 'nov 2026',
+    title: 'Ventilatie 13-1 & Verduurzaming 3H vs. 23-1',
+    subtitle: 'Schut/Uittenbosch (3H) · Kettunen/Heimonen (13-1, De Goede Bouw)',
+    detail:
+      'Op dezelfde ALV van 9 dec 2026 dienden 3H (vloerisolatie + HR++ glas op eigen kosten, ref. 33HS) en 13-1 (2 opties badkamerventilatie incl. RVS gevelkap Ø 150 mm) keurige verzoeken in — net als 23-1 (waar de 3 punten in de mail overigens per ongeluk alle drie "1." waren genummerd). Het contrast op de ALV: 13-1 en 3H kregen constructief gehoor; 23-1 ving bot!',
+    points: 200,
+    position: [-9.2, 0, 12.6],
+    actionLabel: 'Bekijk bouwtekening 13-1 & stuk 3H',
+    pdfPath: '/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf',
+    photos: [
+      {
+        src: '/assets/aistudio/Ingekomen_stuk_13-1_Foto_6510ea8c.png',
+        caption: 'DGB / De Goede Bouwgroep: ventilatiekanaal Ø 150 mm (of 170×80 mm) naar het balkon met RVS gevelkap.',
+      },
+    ],
+  },
+  {
+    id: 'stunt-standleiding-baksteen',
+    code: 'STUNT · STANDLEIDING',
+    category: 'verhaal',
+    year: '2019–2026',
+    title: 'De Enkele Baksteen & Standleiding-Check',
+    subtitle: 'Offerte vs. werkelijkheid in de schacht (mini-game)',
+    detail:
+      'In de opengehakte schacht bij 23-1 kom je alles tegen: de oude gietijzeren standleiding, brokkelig bimsbeton, groene schuimflarden, een verdwaalde leiding én… één losse rode baksteen als "vakkundig herstel". Zoek de 3 afwijkingen!',
+    points: 220,
+    position: [11.4, 0, 8.6],
+    actionLabel: 'Inspecteer de schacht (mini-game)',
+    photos: [
+      {
+        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+        caption: 'Echte foto van de schacht 23-1: oude gietijzeren standleiding, groene schuimflarden, vochtplek & één rode baksteen.',
+      },
+    ],
+  },
+  {
+    id: 'stunt-gordijnrail-23-1',
+    code: 'STUNT · KOZIJN 23-1',
+    category: 'verhaal',
+    year: 'dec 2026',
+    title: 'Gordijnrail-Balans boven het Kozijn',
+    subtitle: 'Houd de loshangende zwarte roede 5 sec waterpas (mini-game)',
+    detail:
+      'Boven het kunststof kozijn kijk je recht op kaal beton, een oranje strip en houten klosjes — terwijl de notulen volhouden dat er "op dit moment geen gebreken" zijn. Houd de gordijnrail recht tijdens VvE-trillingen!',
+    points: 200,
+    position: [-13.4, 0, 8.4],
+    actionLabel: 'Balanceer de gordijnrail (mini-game)',
+    photos: [
+      {
+        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
+        caption: 'Echte foto: zwarte gordijnroede op kaal beton en oranje strip boven het kunststof kozijn 23-1.',
+      },
+      {
+        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+        caption: 'Raamhoek naast de gordijnrail met vochtsporen en afgebladderde verf.',
+      },
+    ],
+  },
+  {
+    id: 'stunt-pet-en-website',
+    code: 'STUNT · ALV-BINGO',
+    category: 'verhaal',
+    year: '2022–2027',
+    title: 'JVB Antwoord-Bingo: "Staat op de Website!"',
+    subtitle: '3 op een rij met klassieke VvE-afpoeierzinnen (mini-game)',
+    detail:
+      'Van "Zie de website" tot "Wij hebben geen stem", lege pagina 4 en "pet 1 januari 2027": scoor razendsnel 3 op een rij op de officiële ALV-bingokaart zodra de bewonersvragen binnenrollen!',
+    points: 240,
+    position: [-0.8, 0, 10.6],
+    actionLabel: 'Speel ALV Antwoord-Bingo',
   },
 ];
 

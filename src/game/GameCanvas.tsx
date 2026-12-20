@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { gameAudio } from './audio';
 import { JVB_EXCUSE_GENERATOR } from '../data/bingoData';
+import { createFloatingPopups, createParticleSystem, createRainSystem } from './fx';
 import {
   ALV_PODIUM_POS,
   BUILDING_BOUNDS,
@@ -13,6 +14,98 @@ import {
 import { buildLucellestraatWorld, groundHeightAt } from './worldBuilder';
 
 export type CameraPreset = 'chase' | 'roof' | 'home' | 'alv';
+export type GameMood = 'zon' | 'schemer' | 'regen';
+
+const RECORDS_STORAGE_KEY = 'vve-game-records-v1';
+const COMBO_DURATION = 15;
+const DASH_COOLDOWN = 1.8;
+
+interface GameRecords {
+  bestScore: number;
+  bestTimeSeconds: number | null;
+}
+
+function loadRecords(): GameRecords {
+  try {
+    const raw = window.localStorage.getItem(RECORDS_STORAGE_KEY);
+    if (!raw) return { bestScore: 0, bestTimeSeconds: null };
+    const p = JSON.parse(raw) as Partial<GameRecords>;
+    return {
+      bestScore: typeof p.bestScore === 'number' && Number.isFinite(p.bestScore) ? p.bestScore : 0,
+      bestTimeSeconds:
+        typeof p.bestTimeSeconds === 'number' && Number.isFinite(p.bestTimeSeconds)
+          ? p.bestTimeSeconds
+          : null,
+    };
+  } catch {
+    return { bestScore: 0, bestTimeSeconds: null };
+  }
+}
+
+function saveRecords(records: GameRecords): void {
+  try {
+    window.localStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+const MOOD_PRESETS: Record<
+  GameMood,
+  {
+    sky: number;
+    fog: number;
+    fogDensity: number;
+    hemiSky: number;
+    hemiGround: number;
+    hemiIntensity: number;
+    keyColor: number;
+    keyIntensity: number;
+    rimColor: number;
+    rimIntensity: number;
+    exposure: number;
+  }
+> = {
+  zon: {
+    sky: 0x7bb2e8,
+    fog: 0xc4ddf4,
+    fogDensity: 0.0085,
+    hemiSky: 0xcce6ff,
+    hemiGround: 0x8a7d6d,
+    hemiIntensity: 1.15,
+    keyColor: 0xfff6e3,
+    keyIntensity: 2.45,
+    rimColor: 0x93c5fd,
+    rimIntensity: 0.75,
+    exposure: 1.08,
+  },
+  schemer: {
+    sky: 0x3b355c,
+    fog: 0x8b6258,
+    fogDensity: 0.0115,
+    hemiSky: 0xfdba74,
+    hemiGround: 0x312e47,
+    hemiIntensity: 0.85,
+    keyColor: 0xffa857,
+    keyIntensity: 2.15,
+    rimColor: 0x818cf8,
+    rimIntensity: 1.05,
+    exposure: 1.02,
+  },
+  regen: {
+    sky: 0x4b5f73,
+    fog: 0x6b7f91,
+    fogDensity: 0.0155,
+    hemiSky: 0xaec3d6,
+    hemiGround: 0x475569,
+    hemiIntensity: 0.92,
+    keyColor: 0xdbeafe,
+    keyIntensity: 1.35,
+    rimColor: 0x94a3b8,
+    rimIntensity: 0.85,
+    exposure: 0.98,
+  },
+};
 
 export interface GameHudSnapshot {
   health: number;
@@ -27,6 +120,14 @@ export interface GameHudSnapshot {
   phase: 'intro' | 'playing' | 'victory' | 'defeat';
   elapsedSeconds: number;
   contextLost: boolean;
+  combo: number;
+  comboRatio: number;
+  maxCombo: number;
+  dashReady: boolean;
+  dashCooldownRatio: number;
+  bestScore: number;
+  bestTimeSeconds: number | null;
+  isNewRecord: boolean;
 }
 
 export interface VirtualInputState {
@@ -39,6 +140,10 @@ export const STUNT_ITEM_IDS = new Set([
   'actie-deurdranger',
   'actie-berging',
   'story-meeuwen-2022',
+  'story-hageman-2019',
+  'stunt-standleiding-baksteen',
+  'stunt-gordijnrail-23-1',
+  'stunt-pet-en-website',
 ]);
 
 export interface CompleteStuntPayload {
@@ -57,6 +162,7 @@ export interface BossResultPayload {
 interface GameCanvasProps {
   phase: 'intro' | 'playing' | 'victory' | 'defeat';
   cameraPreset: CameraPreset;
+  mood?: GameMood;
   resetToken: number;
   summonNpcToken?: number;
   overlayActive?: boolean;
@@ -65,7 +171,7 @@ interface GameCanvasProps {
   onTriggerStunt?: (itemId: string) => void;
   onTriggerBoss?: (practice: boolean) => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
-  actionQueueRef: React.MutableRefObject<{ jump: boolean; interact: boolean }>;
+  actionQueueRef: React.MutableRefObject<{ jump: boolean; interact: boolean; dash?: boolean }>;
   onSnapshot: (snapshot: GameHudSnapshot) => void;
 }
 
@@ -82,6 +188,7 @@ const _projPos = new THREE.Vector3();
 export const GameCanvas: React.FC<GameCanvasProps> = ({
   phase,
   cameraPreset,
+  mood = 'zon',
   resetToken,
   summonNpcToken = 0,
   overlayActive = false,
@@ -97,6 +204,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const bubbleLayerRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef(phase);
   const cameraPresetRef = useRef(cameraPreset);
+  const moodRef = useRef<GameMood>(mood);
   const overlayActiveRef = useRef(overlayActive);
   const onSnapshotRef = useRef(onSnapshot);
   const onTriggerStuntRef = useRef(onTriggerStunt);
@@ -104,6 +212,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   phaseRef.current = phase;
   cameraPresetRef.current = cameraPreset;
+  moodRef.current = mood;
   overlayActiveRef.current = overlayActive;
   onSnapshotRef.current = onSnapshot;
   onTriggerStuntRef.current = onTriggerStunt;
@@ -219,12 +328,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     rimLight.position.set(-20, 14, -18);
     scene.add(rimLight);
 
-    // 5. Build Lucellestraat World
+    // 5. Build Lucellestraat World + FX Systems
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const world = buildLucellestraatWorld(scene, maxAniso);
+    const fx = createParticleSystem(scene, 180);
+    const rain = createRainSystem(scene, 400);
+
+    // Pre-allocated mood lerp target colors (zero GC)
+    const targetSkyColor = new THREE.Color(MOOD_PRESETS.zon.sky);
+    const targetFogColor = new THREE.Color(MOOD_PRESETS.zon.fog);
+    const targetHemiSky = new THREE.Color(MOOD_PRESETS.zon.hemiSky);
+    const targetHemiGround = new THREE.Color(MOOD_PRESETS.zon.hemiGround);
+    const targetKeyColor = new THREE.Color(MOOD_PRESETS.zon.keyColor);
+    const targetRimColor = new THREE.Color(MOOD_PRESETS.zon.rimColor);
+    const fogObj = scene.fog as THREE.FogExp2;
 
     // Build crisp 2D comic speech bubble DOM elements (zero React re-renders, zero backdrop-blur)
     const bubbleLayer = bubbleLayerRef.current;
+    const popups = createFloatingPopups(bubbleLayer, 14);
     const bubbleEls = new Map<string, { root: HTMLDivElement; text: HTMLSpanElement }>();
     if (bubbleLayer) {
       bubbleLayer.innerHTML = '';
@@ -296,10 +417,26 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let knockbackVx = 0;
     let knockbackVz = 0;
     let isGrounded = true;
+    let wasGrounded = true;
+    let coyoteTimer = 0;
+    let jumpBufferTimer = 0;
+    let dashTimer = 0;
+    let dashCooldown = 0;
+    let dashDirX = 0;
+    let dashDirZ = 0;
+    let shakeTrauma = 0;
     let walkCycle = 0;
     let invulnerableTimer = 0;
     let stuntCooldown = 0;
     const suppressedStuntIds = new Set<string>();
+
+    let combo = 0;
+    let comboTimer = 0;
+    let maxCombo = 0;
+    const records = loadRecords();
+    let bestScore = records.bestScore;
+    let bestTimeSeconds = records.bestTimeSeconds;
+    let isNewRecord = false;
 
     let health = 100;
     let score = 0;
@@ -503,7 +640,72 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         phase: phaseRef.current,
         elapsedSeconds,
         contextLost,
+        combo,
+        comboRatio: combo > 0 ? Math.max(0, comboTimer / COMBO_DURATION) : 0,
+        maxCombo,
+        dashReady: dashCooldown <= 0,
+        dashCooldownRatio: Math.max(0, Math.min(1, 1 - dashCooldown / DASH_COOLDOWN)),
+        bestScore,
+        bestTimeSeconds,
+        isNewRecord,
       });
+    };
+
+    const recordHighScore = (isVictoryRun = false) => {
+      if (score > bestScore) {
+        bestScore = score;
+        isNewRecord = true;
+      }
+      if (isVictoryRun && (bestTimeSeconds === null || elapsedSeconds < bestTimeSeconds)) {
+        bestTimeSeconds = elapsedSeconds;
+        isNewRecord = true;
+      }
+      saveRecords({ bestScore, bestTimeSeconds });
+    };
+
+    const triggerDash = () => {
+      if (phaseRef.current !== 'playing' || overlayActiveRef.current) return;
+      if (dashCooldown > 0 || dashTimer > 0) return;
+      const forwardX = -Math.sin(cameraYaw);
+      const forwardZ = -Math.cos(cameraYaw);
+      const inputFwd =
+        (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) -
+        (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) +
+        virtualInputRef.current.moveY;
+      const inputSide =
+        (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) -
+        (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) +
+        virtualInputRef.current.moveX;
+      let dx = forwardX * inputFwd + Math.cos(cameraYaw) * inputSide;
+      let dz = forwardZ * inputFwd - Math.sin(cameraYaw) * inputSide;
+      if (Math.hypot(dx, dz) < 0.05) {
+        dx = Math.sin(world.player.root.rotation.y);
+        dz = Math.cos(world.player.root.rotation.y);
+      }
+      const len = Math.hypot(dx, dz) || 1;
+      dashDirX = dx / len;
+      dashDirZ = dz / len;
+      dashTimer = 0.22;
+      dashCooldown = DASH_COOLDOWN;
+      shakeTrauma = Math.max(shakeTrauma, 0.14);
+      gameAudio.playJump();
+      fx.spawnBurst(
+        world.player.root.position.x,
+        world.player.root.position.y + 0.5,
+        world.player.root.position.z,
+        0xfef08a,
+        10,
+        3.2,
+        1.8,
+        0.75
+      );
+      popups.spawn(
+        world.player.root.position.x,
+        world.player.root.position.y + 2.1,
+        world.player.root.position.z,
+        'KOFFIE-DASH!',
+        '#fde047'
+      );
     };
 
     const finishCollectItem = (itemId: string, bonusPoints = 0) => {
@@ -514,11 +716,55 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       target.group.visible = false;
       collectedSet.add(target.config.id);
       latestCollected = target.config;
-      score += target.config.points + bonusPoints;
+
+      // Combo chain multiplier (x1 -> x5)
+      combo = comboTimer > 0 ? Math.min(5, combo + 1) : 1;
+      comboTimer = COMBO_DURATION;
+      if (combo > maxCombo) maxCombo = combo;
+      const comboBonus = combo >= 2 ? (combo - 1) * 50 : 0;
+      const gained = target.config.points + bonusPoints + comboBonus;
+      score += gained;
+      recordHighScore(false);
+
+      const accentColor =
+        target.config.category === 'dakinspectie'
+          ? 0xfbbf24
+          : target.config.category === 'bewijs'
+          ? 0x38bdf8
+          : target.config.category === 'verhaal'
+          ? 0xc084fc
+          : 0x34d399;
+      const popColor =
+        target.config.category === 'dakinspectie'
+          ? '#fde047'
+          : target.config.category === 'bewijs'
+          ? '#7dd3fc'
+          : target.config.category === 'verhaal'
+          ? '#d8b4fe'
+          : '#6ee7b7';
+      fx.spawnBurst(
+        target.group.position.x,
+        target.group.position.y + 1.0,
+        target.group.position.z,
+        accentColor,
+        combo >= 3 ? 28 : 18,
+        6.2,
+        5.0,
+        1.0
+      );
+      popups.spawn(
+        target.group.position.x,
+        target.group.position.y + 1.9,
+        target.group.position.z,
+        combo >= 2 ? `+${gained}  x${combo}!` : `+${gained}`,
+        popColor
+      );
+      if (combo >= 2) shakeTrauma = Math.max(shakeTrauma, 0.16);
+
       lastEvent =
         bonusPoints > 0
-          ? `${target.config.title} gehaald! (+${target.config.points + bonusPoints} ptn incl. stuntbonus)`
-          : `${target.config.code}: ${target.config.title} (+${target.config.points} ptn)`;
+          ? `${target.config.title} gehaald! (+${gained} ptn incl. stunt${combo >= 2 ? ` & x${combo}` : ''})`
+          : `${target.config.code}: ${target.config.title} (+${gained} ptn${combo >= 2 ? ` · Combo x${combo}!` : ''})`;
       if (bonusPoints > 0) {
         gameAudio.playVictory();
       } else {
@@ -572,6 +818,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
       if (res.outcome === 'victory') {
         score += res.bonusPoints;
+        recordHighScore(true);
+        fx.spawnBurst(
+          world.player.root.position.x,
+          world.player.root.position.y + 1.5,
+          world.player.root.position.z,
+          0xfbbf24,
+          40,
+          7.5,
+          6.8,
+          1.25
+        );
         lastEvent =
           'Quorum-bluff ontmaskerd! Bolsenbroek & Soomers mogen net als in 2019 een echte Tweede ALV uitschrijven.';
         onSnapshotRef.current({
@@ -587,9 +844,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           phase: 'victory',
           elapsedSeconds,
           contextLost,
+          combo,
+          comboRatio: 0,
+          maxCombo,
+          dashReady: true,
+          dashCooldownRatio: 1,
+          bestScore,
+          bestTimeSeconds,
+          isNewRecord,
         });
       } else {
         health = 0;
+        recordHighScore(false);
         onSnapshotRef.current({
           health: 0,
           score,
@@ -603,6 +869,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           phase: 'defeat',
           elapsedSeconds,
           contextLost,
+          combo: 0,
+          comboRatio: 0,
+          maxCombo,
+          dashReady: false,
+          dashCooldownRatio: 0,
+          bestScore,
+          bestTimeSeconds,
+          isNewRecord,
         });
       }
     };
@@ -652,6 +926,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             onTriggerBossRef.current(false);
           } else {
             score += 500;
+            recordHighScore(true);
             gameAudio.playVictory();
             onSnapshotRef.current({
               health,
@@ -667,6 +942,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               phase: 'victory',
               elapsedSeconds,
               contextLost,
+              combo,
+              comboRatio: 0,
+              maxCombo,
+              dashReady: true,
+              dashCooldownRatio: 1,
+              bestScore,
+              bestTimeSeconds,
+              isNewRecord,
             });
           }
         } else {
@@ -688,6 +971,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       knockbackVx = 0;
       knockbackVz = 0;
       isGrounded = true;
+      wasGrounded = true;
+      coyoteTimer = 0;
+      jumpBufferTimer = 0;
+      dashTimer = 0;
+      dashCooldown = 0;
+      shakeTrauma = 0;
+      combo = 0;
+      comboTimer = 0;
+      maxCombo = 0;
+      isNewRecord = false;
       collectedSet.clear();
       latestCollected = null;
       world.collectibles.forEach((c) => {
@@ -702,7 +995,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       world.player.root.rotation.y = 0.8;
       world.player.root.rotation.z = 0;
       lastEvent =
-        'Nieuwe ronde! Volg de gouden pijl boven je hoofd voor het dak, het 5:126 BW-bewijs en de ALV-eindbaas.';
+        'Nieuwe ronde! Volg de gouden pijl boven je hoofd. Druk F voor Koffie-Dash!';
       emitSnapshot(true);
     };
 
@@ -710,11 +1003,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (overlayActiveRef.current) return;
       keys[e.code] = true;
-      if (e.code === 'Space' && isGrounded && phaseRef.current === 'playing') {
+      if (e.code === 'Space' && phaseRef.current === 'playing') {
         e.preventDefault();
-        velocityY = 9.4;
-        isGrounded = false;
-        gameAudio.playJump();
+        jumpBufferTimer = 0.14;
+      }
+      if (e.code === 'KeyF' && phaseRef.current === 'playing') {
+        e.preventDefault();
+        triggerDash();
       }
       if ((e.code === 'KeyE' || e.code === 'Enter') && phaseRef.current === 'playing') {
         tryInteract();
@@ -821,7 +1116,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     function afterDraw(cb: () => void) {
       if (disposed) return;
-      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const gl = renderer.getContext() as WebGL2RenderingContext | null;
+      if (
+        !gl ||
+        contextLost ||
+        (typeof gl.isContextLost === 'function' && gl.isContextLost()) ||
+        typeof gl.fenceSync !== 'function'
+      ) {
+        frameId = window.setTimeout(cb, 120);
+        return;
+      }
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
@@ -843,14 +1147,41 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
+      // Smooth Weather / Mood Lighting Transition (Zon / Schemer / Regen)
+      const activeMood = MOOD_PRESETS[moodRef.current];
+      const lerpAmt = Math.min(1, delta * 3.2);
+      targetSkyColor.setHex(activeMood.sky);
+      targetFogColor.setHex(activeMood.fog);
+      targetHemiSky.setHex(activeMood.hemiSky);
+      targetHemiGround.setHex(activeMood.hemiGround);
+      targetKeyColor.setHex(activeMood.keyColor);
+      targetRimColor.setHex(activeMood.rimColor);
+      skyColor.lerp(targetSkyColor, lerpAmt);
+      fogObj.color.lerp(targetFogColor, lerpAmt);
+      fogObj.density = THREE.MathUtils.lerp(fogObj.density, activeMood.fogDensity, lerpAmt);
+      hemiLight.color.lerp(targetHemiSky, lerpAmt);
+      hemiLight.groundColor.lerp(targetHemiGround, lerpAmt);
+      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, activeMood.hemiIntensity, lerpAmt);
+      keyLight.color.lerp(targetKeyColor, lerpAmt);
+      keyLight.intensity = THREE.MathUtils.lerp(keyLight.intensity, activeMood.keyIntensity, lerpAmt);
+      rimLight.color.lerp(targetRimColor, lerpAmt);
+      rimLight.intensity = THREE.MathUtils.lerp(rimLight.intensity, activeMood.rimIntensity, lerpAmt);
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(
+        renderer.toneMappingExposure,
+        activeMood.exposure,
+        lerpAmt
+      );
+      rain.setVisible(moodRef.current === 'regen');
+      rain.update(delta, world.player.root.position.x, world.player.root.position.z);
+
       // Virtual touch triggers
       if (actionQueueRef.current.jump) {
         actionQueueRef.current.jump = false;
-        if (isGrounded && phaseRef.current === 'playing') {
-          velocityY = 9.4;
-          isGrounded = false;
-          gameAudio.playJump();
-        }
+        jumpBufferTimer = 0.14;
+      }
+      if (actionQueueRef.current.dash) {
+        actionQueueRef.current.dash = false;
+        triggerDash();
       }
       if (actionQueueRef.current.interact) {
         actionQueueRef.current.interact = false;
@@ -974,6 +1305,37 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         elapsedSeconds += delta;
         if (invulnerableTimer > 0) invulnerableTimer = Math.max(0, invulnerableTimer - delta);
         if (stuntCooldown > 0) stuntCooldown = Math.max(0, stuntCooldown - delta);
+        if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - delta);
+        if (dashTimer > 0) dashTimer = Math.max(0, dashTimer - delta);
+        if (jumpBufferTimer > 0) jumpBufferTimer = Math.max(0, jumpBufferTimer - delta);
+        if (comboTimer > 0) {
+          comboTimer = Math.max(0, comboTimer - delta);
+          if (comboTimer <= 0) combo = 0;
+        }
+
+        if (isGrounded) {
+          coyoteTimer = 0.13;
+        } else if (coyoteTimer > 0) {
+          coyoteTimer = Math.max(0, coyoteTimer - delta);
+        }
+
+        if (jumpBufferTimer > 0 && coyoteTimer > 0) {
+          velocityY = 9.6;
+          isGrounded = false;
+          coyoteTimer = 0;
+          jumpBufferTimer = 0;
+          gameAudio.playJump();
+          fx.spawnBurst(
+            world.player.root.position.x,
+            world.player.root.position.y + 0.08,
+            world.player.root.position.z,
+            0xe5e7eb,
+            6,
+            2.2,
+            1.4,
+            0.65
+          );
+        }
 
         const inputFwd =
           (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) -
@@ -994,11 +1356,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         _moveDir.addScaledVector(_forward, inputFwd);
         _moveDir.addScaledVector(_right, inputSide);
 
-        // Combine voluntary movement + hazard knockback impulse
+        // Combine voluntary movement + hazard knockback + Coffee Dash burst
         let vx = knockbackVx;
         let vz = knockbackVz;
         const isMoving = _moveDir.lengthSq() > 0.01;
-        if (isMoving) {
+        if (dashTimer > 0) {
+          vx += dashDirX * 16.2;
+          vz += dashDirZ * 16.2;
+        } else if (isMoving) {
           _moveDir.normalize();
           vx += _moveDir.x * speed;
           vz += _moveDir.z * speed;
@@ -1042,16 +1407,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         knockbackVx = THREE.MathUtils.damp(knockbackVx, 0, 7.5, delta);
         knockbackVz = THREE.MathUtils.damp(knockbackVz, 0, 7.5, delta);
 
-        if (isMoving) {
+        if (isMoving || dashTimer > 0) {
           // Smooth character facing
-          const targetAngle = Math.atan2(_moveDir.x, _moveDir.z);
+          const faceX = dashTimer > 0 ? dashDirX : _moveDir.x;
+          const faceZ = dashTimer > 0 ? dashDirZ : _moveDir.z;
+          const targetAngle = Math.atan2(faceX, faceZ);
           let diff = targetAngle - world.player.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
           world.player.root.rotation.y += diff * Math.min(1, delta * 12);
 
           // Limb gait animation
-          walkCycle += delta * (isSprinting ? 13 : 9.5);
+          walkCycle += delta * (dashTimer > 0 ? 18 : isSprinting ? 13 : 9.5);
           const swing = Math.sin(walkCycle) * 0.65;
           world.player.leftLeg.rotation.x = swing;
           world.player.rightLeg.rotation.x = -swing;
@@ -1072,15 +1439,34 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           world.player.root.rotation.z = THREE.MathUtils.damp(world.player.root.rotation.z, 0, 10, delta);
         }
 
-        // Vertical gravity & groundHeightAt clamping
+        // Vertical gravity & groundHeightAt clamping + landing juice
         const floorY = groundHeightAt(world.player.root.position.x, world.player.root.position.z);
         velocityY -= 24 * delta;
         world.player.root.position.y += velocityY * delta;
         if (world.player.root.position.y <= floorY) {
+          const impactVy = Math.abs(velocityY);
           world.player.root.position.y = floorY;
           velocityY = 0;
           isGrounded = true;
+          if (!wasGrounded && impactVy > 4.5) {
+            fx.spawnBurst(
+              world.player.root.position.x,
+              floorY + 0.08,
+              world.player.root.position.z,
+              0xd6d3d1,
+              impactVy > 9 ? 12 : 6,
+              3.0,
+              1.6,
+              0.7
+            );
+            if (impactVy > 11) {
+              shakeTrauma = Math.max(shakeTrauma, 0.22);
+            }
+          }
+        } else {
+          isGrounded = false;
         }
+        wasGrounded = isGrounded;
 
         // Auto-collect on close touch (stunt items won't auto-reopen until player steps > 2.3m away!)
         for (const c of world.collectibles) {
@@ -1101,17 +1487,38 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             if (Math.hypot(dx, dy, dz) < 1.15) {
               health = Math.max(0, health - h.config.damage);
               invulnerableTimer = 1.4;
+              combo = 0;
+              comboTimer = 0;
+              shakeTrauma = Math.max(shakeTrauma, 0.45);
               // Physical knockback bounce away from hazard!
               const len = Math.hypot(dx, dz) || 1;
               knockbackVx = (-dx / len) * 10.5;
               knockbackVz = (-dz / len) * 10.5;
               velocityY = Math.max(velocityY, 5.2);
               isGrounded = false;
+              fx.spawnBurst(
+                world.player.root.position.x,
+                world.player.root.position.y + 1.0,
+                world.player.root.position.z,
+                0xef4444,
+                20,
+                6.0,
+                4.2,
+                0.95
+              );
+              popups.spawn(
+                world.player.root.position.x,
+                world.player.root.position.y + 2.1,
+                world.player.root.position.z,
+                `-${h.config.damage}% GEDULD!`,
+                '#f87171'
+              );
               const quip = JVB_EXCUSE_GENERATOR[excuseIdx % JVB_EXCUSE_GENERATOR.length];
               excuseIdx += 1;
               lastEvent = `${h.config.label} (-${h.config.damage}% Geduld) — JVB: ${quip}`;
               gameAudio.playHit();
               if (health <= 0) {
+                recordHighScore(false);
                 onSnapshotRef.current({
                   health: 0,
                   score,
@@ -1126,6 +1533,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   phase: 'defeat',
                   elapsedSeconds,
                   contextLost,
+                  combo: 0,
+                  comboRatio: 0,
+                  maxCombo,
+                  dashReady: false,
+                  dashCooldownRatio: 0,
+                  bestScore,
+                  bestTimeSeconds,
+                  isNewRecord,
                 });
               } else {
                 emitSnapshot(true);
@@ -1191,13 +1606,31 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       camera.position.x = THREE.MathUtils.damp(camera.position.x, _camDesiredPos.x, 7, delta);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, _camDesiredPos.y, 7, delta);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, _camDesiredPos.z, 7, delta);
+
+      // Dynamic FOV kick during Coffee Dash + damped camera trauma shake
+      const targetFov = dashTimer > 0 ? 60 : 52;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 10, delta);
+        camera.updateProjectionMatrix();
+      }
+      if (shakeTrauma > 0.005) {
+        const mag = shakeTrauma * shakeTrauma * 0.42;
+        camera.position.x += (Math.random() - 0.5) * 2 * mag;
+        camera.position.y += (Math.random() - 0.5) * 2 * mag;
+        shakeTrauma = Math.max(0, shakeTrauma - delta * 1.9);
+      } else {
+        shakeTrauma = 0;
+      }
+
       camera.lookAt(_camLookTarget);
+      fx.update(delta);
 
       renderer.render(scene, camera);
 
-      // Update projected crisp 2D comic speech bubbles above active NPC heads (zero GC!)
+      // Update projected crisp 2D comic speech bubbles & floating score popups (zero GC!)
       const vw = renderer.domElement.clientWidth || window.innerWidth;
       const vh = renderer.domElement.clientHeight || window.innerHeight;
+      popups.update(delta, camera, vw, vh);
       world.npcs.forEach((npc) => {
         const b = bubbleEls.get(npc.config.id);
         if (!b) return;
@@ -1251,6 +1684,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
 
+      popups.dispose();
+      fx.dispose();
+      rain.dispose();
       if (bubbleLayer) {
         bubbleLayer.innerHTML = '';
       }
