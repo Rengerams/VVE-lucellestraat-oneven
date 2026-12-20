@@ -75,6 +75,42 @@ for (const icon of manifest.icons || []) {
 assert(fs.existsSync(path.join(root, 'public', 'apple-touch-icon.png')), 'apple-touch-icon.png exists');
 assert(fs.existsSync(path.join(root, 'public', 'sw.js')), 'sw.js exists');
 
+// 6. Verify all 5 ALV perk quest IDs exist in WORLD_ITEMS and all 4 endings exist in campaign.ts
+const campaignText = read('src/game/campaign.ts');
+const perkIds = [
+  'story-hageman-2019',
+  'actie-deurdranger',
+  'actie-berging',
+  'dak-gevolgschade',
+  'bw-volmacht',
+];
+for (const perkId of perkIds) {
+  assert(uniqueItemIds.has(perkId), `ALV perk quest ID exists in WORLD_ITEMS: ${perkId}`);
+}
+for (const endingId of ['slecht', 'normaal', 'goed', 'geheim']) {
+  assert(
+    new RegExp(`\\b${endingId}:\\s*\\{`).test(campaignText),
+    `Campaign ending defined in ENDING_DETAILS: ${endingId}`
+  );
+}
+assert(
+  campaignText.includes('if (practice) return') && campaignText.includes('if (!progress.readyForAlv)'),
+  'campaign.ts guards practice mode and requires full core dossier before goed/geheim endings'
+);
+assert(
+  campaignText.includes('getEndingDetails') && campaignText.includes("if (perks.hageman) evidenceParts.push('Hageman-rapport 10079')"),
+  'campaign.ts tailors goed ending epilogue based on collected perks'
+);
+assert(
+  canvasText.includes('if (carMissionWon) {') && !canvasText.includes("res.endingId !== 'geheim'"),
+  'GameCanvas.tsx blocks replaying completed car mission and blocks practice mode from triggering final victory'
+);
+const appText = read('src/App.tsx');
+assert(
+  appText.includes('bingoOpen ||') && appText.includes('hudPhotoOpen ||'),
+  'App.tsx includes JVB-Bingo and HUD photo lightbox in overlayActive'
+);
+
 if (failed > 0) {
   console.error(`\nSmoke test failed with ${failed} error(s).`);
   process.exit(1);

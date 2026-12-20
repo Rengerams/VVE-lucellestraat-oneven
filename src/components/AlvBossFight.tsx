@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Shield, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { gameAudio } from '../game/audio';
-import { AlvPerks, ENDING_DETAILS, EndingId, resolveEnding } from '../game/campaign';
+import { AlvPerks, ENDING_DETAILS, EndingId, getEndingDetails, resolveEnding } from '../game/campaign';
 
 interface AlvBossFightProps {
   practice: boolean;
@@ -131,6 +131,19 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   const [status, setStatus] = useState<'ready' | 'fighting' | 'won' | 'lost'>('ready');
   const [resolvedEnding, setResolvedEnding] = useState<EndingId>('normaal');
   const [bonusTotal, setBonusTotal] = useState(0);
+  const [compactLandscape, setCompactLandscape] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight < 520 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setCompactLandscape(window.innerHeight < 520);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
 
   const attackIdRef = useRef(0);
   const attackStartRef = useRef(0);
@@ -190,6 +203,17 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
           : 'Spookvolmacht: Bluf op 75%',
     },
   ];
+  const activePerkCount = perkBadges.filter((b) => b.active).length;
+
+  const finishVictoryImmediate = useCallback(() => {
+    clearAllTimers();
+    onVictory(bonusTotal, resolvedEnding);
+  }, [bonusTotal, clearAllTimers, onVictory, resolvedEnding]);
+
+  const finishDefeatImmediate = useCallback(() => {
+    clearAllTimers();
+    onDefeat();
+  }, [clearAllTimers, onDefeat]);
 
   const spawnNextAttack = useCallback((currentBossHp: number) => {
     if (!mountedRef.current || statusRef.current !== 'fighting') return;
@@ -322,6 +346,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
             perks,
             collectedIds,
             bossPlayerHp: playerHpRef.current,
+            practice,
           });
           setResolvedEnding(ending);
           const reward =
@@ -373,14 +398,14 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [handleAction, handleCloseSafe, startFight]);
 
-  const endingDetail = ENDING_DETAILS[resolvedEnding];
+  const endingDetail = getEndingDetails(resolvedEnding, perks);
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-2 sm:p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-1.5 sm:p-4">
       <div
-        className={`relative flex max-h-[95dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border-4 border-amber-400 bg-[#141722] p-3 sm:p-5 text-white shadow-[10px_10px_0px_#000] transition-transform ${
-          shake ? 'translate-x-1.5 -rotate-1' : ''
-        }`}
+        className={`relative flex max-h-[97dvh] w-full max-w-2xl flex-col overflow-y-auto rounded-xl border-4 border-amber-400 bg-[#141722] text-white shadow-[10px_10px_0px_#000] transition-transform ${
+          compactLandscape ? 'p-2.5' : 'p-3 sm:p-5'
+        } ${shake ? 'translate-x-1.5 -rotate-1' : ''}`}
       >
         {/* Victory Confetti Burst */}
         {status === 'won' && (
@@ -401,36 +426,57 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         )}
 
         {/* Header */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/15 pb-2 sm:pb-3">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 shrink-0 text-red-400 sm:h-6 sm:w-6" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                {practice ? 'OEFENCONFRONTATIE · ALV 9 DEC 2026' : 'EINDBAASGEVECHT · ALV 9 DEC 2026'}
-              </p>
-              <h2 className="truncate font-[var(--font-display)] text-base font-black leading-tight sm:text-xl">
-                Geert Bolsenbroek &amp; T. Soomers vs. Renger (23-1)
+        <div
+          className={`flex shrink-0 items-center justify-between gap-2 border-b border-white/15 ${
+            compactLandscape ? 'pb-1.5' : 'pb-2 sm:pb-3'
+          }`}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <ShieldAlert
+              className={`shrink-0 text-red-400 ${compactLandscape ? 'h-4 w-4' : 'h-5 w-5 sm:h-6 sm:w-6'}`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1">
+              {!compactLandscape && (
+                <p className="truncate font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 sm:text-[11px]">
+                  {practice ? 'OEFENCONFRONTATIE · ALV 9 DEC 2026' : 'EINDBAASGEVECHT · ALV 9 DEC 2026'}
+                </p>
+              )}
+              <h2
+                className={`truncate font-[var(--font-display)] font-black leading-tight ${
+                  compactLandscape ? 'text-sm' : 'text-sm sm:text-xl'
+                }`}
+              >
+                {practice && compactLandscape ? 'Oefen-ALV: ' : ''}Bolsenbroek &amp; Soomers vs. 23-1
               </h2>
             </div>
           </div>
           <button
             type="button"
             onClick={handleCloseSafe}
-            className="inline-flex shrink-0 items-center gap-1 rounded border border-white/25 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-white/30 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/20"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Stop</span>
           </button>
         </div>
 
-        {/* HP Bars (side-by-side even on compact screens so controls stay visible) */}
-        <div className="mt-2 grid shrink-0 grid-cols-2 gap-2 sm:mt-3 sm:gap-3">
-          <div className="rounded-lg border-2 border-red-500/60 bg-red-950/30 p-2 sm:p-2.5">
+        {/* HP Bars */}
+        <div
+          className={`grid shrink-0 grid-cols-2 gap-2 ${
+            compactLandscape ? 'mt-1.5' : 'mt-2 sm:mt-3 sm:gap-3'
+          }`}
+        >
+          <div
+            className={`rounded-lg border-2 border-red-500/60 bg-red-950/30 ${
+              compactLandscape ? 'p-1.5' : 'p-2 sm:p-2.5'
+            }`}
+          >
             <div className="flex justify-between font-mono text-[11px] font-bold sm:text-xs">
               <span className="truncate text-red-300">QUORUM-BLUF</span>
               <span>{bossHp}%</span>
             </div>
-            <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-red-300/40 bg-black sm:h-3.5">
+            <div className="mt-1 h-2 overflow-hidden rounded-full border border-red-300/40 bg-black sm:h-3.5">
               <div
                 className="h-full bg-red-500 transition-all duration-200"
                 style={{ width: `${bossHp}%` }}
@@ -438,7 +484,11 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
             </div>
           </div>
 
-          <div className="rounded-lg border-2 border-emerald-500/60 bg-emerald-950/30 p-2 sm:p-2.5">
+          <div
+            className={`rounded-lg border-2 border-emerald-500/60 bg-emerald-950/30 ${
+              compactLandscape ? 'p-1.5' : 'p-2 sm:p-2.5'
+            }`}
+          >
             <div className="flex items-center justify-between font-mono text-[11px] font-bold sm:text-xs">
               <span className="inline-flex items-center gap-1 truncate text-emerald-300">
                 <span>GEDULD {combo >= 2 ? `· ×${combo}` : ''}</span>
@@ -448,7 +498,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               </span>
               <span>{playerHp}%</span>
             </div>
-            <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-emerald-300/40 bg-black sm:h-3.5">
+            <div className="mt-1 h-2 overflow-hidden rounded-full border border-emerald-300/40 bg-black sm:h-3.5">
               <div
                 className="h-full bg-emerald-400 transition-all duration-200"
                 style={{ width: `${Math.min(100, Math.round((playerHp / startingPlayerHp) * 100))}%` }}
@@ -458,11 +508,16 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         </div>
 
         {/* Battle Arena Strip */}
-        <div className="mt-2 flex min-h-[110px] flex-1 flex-col items-center justify-center overflow-y-auto rounded-xl border-2 border-white/15 bg-gradient-to-b from-slate-900 to-[#1b2234] p-3 text-center sm:mt-3 sm:min-h-[152px] sm:p-4">
+        <div
+          className={`flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto rounded-xl border-2 border-white/15 bg-gradient-to-b from-slate-900 to-[#1b2234] text-center ${
+            compactLandscape ? 'mt-1.5 p-2' : 'mt-2 min-h-[104px] p-3 sm:mt-3 sm:min-h-[152px] sm:p-4'
+          }`}
+        >
           {status === 'ready' ? (
             <div className="w-full space-y-2.5">
               <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
-                Kies bij elke smoes de passende reactie <strong className="text-amber-300">[1–5]</strong>.
+                Kies bij elke smoes de passende reactie <strong className="text-amber-300">[1–5]</strong> ·{' '}
+                <span className="font-mono text-emerald-300">{activePerkCount}/5 voordelen actief</span>
               </p>
               <div className="mx-auto grid max-w-lg grid-cols-1 gap-1 text-left text-[11px] sm:grid-cols-2">
                 {perkBadges.map((b) => (
@@ -488,20 +543,33 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               </button>
             </div>
           ) : status === 'won' ? (
-            <div className="space-y-1.5">
-              <Sparkles className="mx-auto h-8 w-8 text-amber-300 sm:h-10 sm:w-10" aria-hidden="true" />
+            <div className="space-y-1.5 sm:space-y-2">
+              <Sparkles
+                className={`mx-auto text-amber-300 ${compactLandscape ? 'h-6 w-6' : 'h-8 w-8 sm:h-10 sm:w-10'}`}
+                aria-hidden="true"
+              />
               <p className="font-mono text-[11px] font-bold text-amber-300">
-                {endingDetail.kicker}
+                {practice ? 'OEFENCONFRONTATIE VOLTOOID' : endingDetail.kicker}
               </p>
               <p className="font-[var(--font-display)] text-lg font-black text-emerald-300 sm:text-2xl">
-                {endingDetail.title}
+                {practice ? 'Oefen-ALV gewonnen!' : endingDetail.title}
               </p>
               <p className="text-xs text-slate-200 sm:text-sm">
-                +{bonusTotal} bonuspunten op zak.
+                +{bonusTotal} bonuspunten
+                {practice
+                  ? ' · Verzamel het volledige dak- en 5:126 BW-dossier voor de echte ALV-uitkomst.'
+                  : ' op zak.'}
               </p>
+              <button
+                type="button"
+                onClick={finishVictoryImmediate}
+                className="mt-1 rounded-lg border-2 border-black bg-emerald-400 px-4 py-1.5 text-xs font-black uppercase tracking-wide text-black shadow-[2px_2px_0px_#000] hover:bg-emerald-300"
+              >
+                {practice ? 'Terug naar straat →' : 'Bekijk uitkomst →'}
+              </button>
             </div>
           ) : status === 'lost' ? (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <p className="font-mono text-[11px] font-bold text-red-300">
                 {ENDING_DETAILS.slecht.kicker}
               </p>
@@ -511,6 +579,13 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               <p className="text-xs text-slate-200 sm:text-sm">
                 “Volgend jaar — of in 2028 — beter, Renger!”
               </p>
+              <button
+                type="button"
+                onClick={finishDefeatImmediate}
+                className="mt-1 rounded-lg border-2 border-black bg-red-400 px-4 py-1.5 text-xs font-black uppercase tracking-wide text-black shadow-[2px_2px_0px_#000] hover:bg-red-300"
+              >
+                Doorgaan →
+              </button>
             </div>
           ) : attack ? (
             <div className="w-full space-y-2">
@@ -546,23 +621,41 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         </div>
 
         {/* Pinned Footer: Feedback + 5 Reaction Buttons */}
-        <div className="mt-2 shrink-0 space-y-2 sm:mt-3">
-          <p className="text-center text-xs font-semibold text-amber-200">{feedback}</p>
+        <div className={`shrink-0 ${compactLandscape ? 'mt-1.5 space-y-1.5' : 'mt-2 space-y-2 sm:mt-3'}`}>
+          <p className="truncate text-center text-[11px] font-semibold text-amber-200 sm:text-xs">
+            {feedback}
+          </p>
 
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5 sm:gap-2">
+          <div
+            className={`grid gap-1.5 sm:gap-2 ${
+              compactLandscape ? 'grid-cols-5' : 'grid-cols-2 sm:grid-cols-5'
+            }`}
+          >
             {ACTIONS.map((act) => (
               <button
                 key={act.kind}
                 type="button"
                 onClick={() => handleAction(act.kind)}
                 disabled={status !== 'fighting'}
-                className={`rounded-lg border-2 p-2 text-left shadow-[3px_3px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 sm:p-2.5 ${act.style}`}
+                className={`rounded-lg border-2 text-left shadow-[3px_3px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 ${
+                  compactLandscape ? 'p-1.5' : 'p-2 sm:p-2.5'
+                } ${act.style}`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-black opacity-80">[{act.keyLabel}]</span>
+                  <span className="font-mono text-[10px] font-black opacity-80 sm:text-[11px]">
+                    [{act.keyLabel}]
+                  </span>
                 </div>
-                <p className="mt-0.5 text-xs font-black leading-tight">{act.label}</p>
-                <p className="text-[11px] font-semibold opacity-85">{act.sub}</p>
+                <p
+                  className={`mt-0.5 font-black leading-tight ${
+                    compactLandscape ? 'text-[11px]' : 'text-xs'
+                  }`}
+                >
+                  {act.label}
+                </p>
+                {!compactLandscape && (
+                  <p className="text-[11px] font-semibold opacity-85">{act.sub}</p>
+                )}
               </button>
             ))}
           </div>

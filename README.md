@@ -15,10 +15,10 @@ Waarom wachten tot een mysterieuze *“pet” op 1 januari 2027*, een spoorloos 
   Inclusief interactieve AA-batterij-dynamo zodat u in de berging *precies* 0,00 Watt VvE-stroom verbruikt — voorzitter tevreden, zaklamp aan.
 - **Ingebouwde Quorum- & Blz.-4-Detectie**
   Reken haarscherp na hoeveel van de **721 stemmen** er *op papier* bij opening aanwezig waren (en hoeveel er pas na de koffie bij werden geteld).
-- **Real-Time Archief (2016–2026)**
-  Met officiële PDF-rapporten, dakinspecties (2022 & 2026), **Hageman-dossier 10079 (2019)**, ingekomen stukken (`23-1`, `3H` & `13-1` incl. DGB-ventilatietekening) en e-mailhistorie van het legendarische niveau *“Zie de website.”*
-- **Live Google Maps Integratie**
-  Zodat u precies kunt zien waar de gevels staan die volgens het ene rapport prima zijn en volgens het andere *€ 75.000* nodig hebben.
+- **Real-Time Archief (2016–2026) met Live Zoeken & Filters**
+  Met officiële PDF-rapporten, dakinspecties (2022 & 2026), **Hageman-dossier 10079 (2019)**, ingekomen stukken (`23-1`, `3H` & `13-1` incl. DGB-ventilatietekening) en e-mailhistorie van het legendarische niveau *“Zie de website.”* Filter **Kroniek** en **Bronstukken** direct op categorie, ontdekkingstatus of trefwoord.
+- **Live Google Maps & Offline PWA**
+  Inclusief interactieve kaart van de Lucellestraat en offline installatie als Progressive Web App (`manifest.json` + service worker).
 
 ---
 
@@ -28,40 +28,58 @@ Waarom wachten tot een mysterieuze *“pet” op 1 januari 2027*, een spoorloos 
 | :--- | :--- | :--- |
 | **Starter — “Zie de Website”** | € 0,00 / mnd | 1 lege pagina 4, 0 Excel-planningen, onbeperkt *“wij hebben geen stem”* |
 | **Bestuurder — “Komt Goed”** | € 75.000 / dak | 5 jaar schoorsteenlekkage negeren, unanieme deurdranger zonder schroeven |
-| **Eigenaar 23-1 — “Volle Bak Dossier”** | € 4.906,36 *(naar verluidt)* | Alle 8 schadefoto's, art. 5:126 BW-ingebrekestelling, 7 mini-games & gratis **Koffie-Dash** |
+| **Eigenaar 23-1 — “Volle Bak Dossier”** | € 4.906,36 *(naar verluidt)* | Alle 8 schadefoto's, art. 5:126 BW-ingebrekestelling, 7 mini-games, Leasebak-missie & 4 ALV-eindes |
 
 ---
 
-## Speelbare modules & *Mission-Critical* Mini-Games
+## De Levendige Lucellestraat, Auto-Cinema & Mini-Games
 
-Verken het dak en de binnentuin van Lucellestraat 1–35 in **Zon**, **Schemer** of **Regen** (ontwijk *Loze Beloftes*, *Spookvolmachten* en *Vijfjaarlijkse Schoorsteenlekkages*):
+Verken het dak en de binnentuin van **Lucellestraat 1–35** in **Zon**, **Schemer** of **Regen** (ontwijk *Loze Beloftes*, *Spookvolmachten* en *Vijfjaarlijkse Schoorsteenlekkages*):
 
-1. **Schroef de Deurdranger Vast!** — Unaniem besloten in nov 2025, nog altijd los in dec 2026. Nu zelf doen in 3 klikken.
-2. **Laad Je Eigen AA-Batterijlamp Op!** — Zwengel voor uw leven. Geen enkele elektron van de VvE wordt aangeraakt.
-3. **Verjaag de Slachtafval-Meeuwen!** — Red de tv-schotel uit het legendarische verbodsjaar 2022.
-4. **Hageman Inspectie (Dossier 10079)** — *Roestende stalen balkonligger* of *“komt vast door een oud binnenmuurtje”*? U kiest.
-5. **De Enkele Baksteen & Standleiding-Check** — Met échte schachtfoto (`IMG_6829`): één rode baksteen is *niet* hetzelfde als stucwerk.
-6. **Gordijnrail-Balans boven het Kozijn** — Met échte foto (`IMG_6834`): houd de loshangende roede 5 seconden recht terwijl het hele portiek meetrilt.
-7. **JVB Antwoord-Bingo** — Scoor razendsnel 3 op een rij met klassiekers als *“Staat op de website”*, *“Blz. 4 is leeg!”* en *“31-1: achteraf OK!”*.
-8. **Eindgevecht: De ALV-Vergadertafel** — Neem het op tegen de ultieme bureaucratie.
+- **Volle Amsterdamse Straat & Bewoners**: Tegenoverliggende panden, geparkeerde fietsen, afvalcontainers, bankjes, klassieke straatverlichting die oplicht bij schemer en regen, bouwsteigers die tijdens het spel verschijnen, echte daklekkages tijdens regen en **5 aanklikbare buurtbewoners** die uit het raam hangen en commentaar leveren.
+- **7 Speelbare Buurt-Stunts & Mini-Games**:
+  1. **Schroef de Deurdranger Vast!** — Unaniem besloten in nov 2025, nog altijd los in dec 2026.
+  2. **Laad Je Eigen AA-Batterijlamp Op!** — Zwengel voor 0,00 Watt VvE-stroomverbruik.
+  3. **Verjaag de Slachtafval-Meeuwen!** — Red de tv-schotel uit het verbodsjaar 2022.
+  4. **Hageman Inspectie (Dossier 10079)** — *Roestende stalen balkonligger* of *“oud binnenmuurtje”*?
+  5. **De Enkele Baksteen & Standleiding-Check** — Met échte schachtfoto (`IMG_6829`).
+  6. **Gordijnrail-Balans boven het Kozijn** — Met échte foto (`IMG_6834`).
+  7. **JVB Antwoord-Bingo** — Geshuffelde bingovragen met klassiekers als *“Staat op de website”* en *“Blz. 4 is leeg!”*, plus een overzichtsbord met **Bingo!**- en **Volle Kaart!**-detectie.
+- **Inclusief**: **Koffie-Dash (`F`)**, combo-multiplier (`x1–x5`), dak-eerst routepijl, mobiele touch-besturing in zowel staande als liggende weergave en lokale highscores (`localStorage`).
 
-Inclusief **Koffie-Dash (`F`)**, combo-multiplier (`x1–x5`), coyote time, jump buffer en lokale highscores (`localStorage`).
+### Auto-Cinema & Operatie Spookvolmacht (`M`)
 
-### Auto-Cinema in de Lucellestraat
+Op de stoep staat **De Rode Leasebak** met verende chassis-fysica, rem- en koplampen en bandenstof:
+- Stap in met `E`, verdien éénmalig **+250 rijpunten** na 60 meter en start met `M` (of de knop op scherm) **Operatie Spookvolmacht**: verzamel binnen **90 seconden** 3 ontbrekende volmachten terwijl bakfietsen, meeuwen en verkeerd geparkeerde auto's de straat blokkeren.
+- Gebruik je **claxon (`F`)** om meeuwen en bakfietsen voor **+25 bonuspunten** weg te jagen en buurtbewoners in hun kozijnen te laten reageren.
 
-Op de stoep staat **De Rode Leasebak**. Stap in met `E`, stuur tussen de geparkeerde auto's door en verdien één keer per ronde **250 punten** na 60 gereden meter. Claxonneren mag zonder voorafgaand ALV-besluit.
+### De ALV-Eindbaas: 5 Voordelen & 4 Uitkomsten
 
-Met **Regisseur aan/uit** wissel je tussen de normale weergave en een filmbeeld met titelkaarten. De game onthoudt die keuze in je browser. Met de muziekknop kies je onder meer het nummer **Leasebak**.
+Bereid de confrontatie met voorzitter **Geert Bolsenbroek** en notulist **T. Soomers** voor door opdrachten in de stad te voltooien (of warm op via de **Oefen ALV-Eindbaas** in het menu):
+
+| Voltooide opdracht | Voordeel tijdens de ALV |
+| :--- | :--- |
+| **Hageman-inspectie** (`HAGEMAN 10079`) | Extra krachtige tegenaanval |
+| **Deurdranger repareren** | Extra steun van bewoners (+schade & geduldherstel) |
+| **Bergingslamp installeren** | Meer geduld (125% start/maximum) |
+| **Schadefoto's verzamelen** | Eén aanval automatisch weerleggen (foto-schild) |
+| **Spookvolmacht + Leasebak-missie** | Quorum-bluf direct verzwakken (75% of 55% start-HP) |
+
+Afhankelijk van je dossier en prestaties ontgrendel je één van de **4 eindes**:
+1. **Slecht einde** — *Doorgeschoven naar 2028.*
+2. **Normaal einde** — *Een Tweede ALV wordt afgedwongen.*
+3. **Goed einde** — *De € 4.906,36 schadevergoeding wordt vrijgegeven* (met eindtekst afgestemd op het door jou verzamelde bewijs).
+4. **Geheim einde** — *Je wordt zelf VvE-beheerder en verandert langzaam in je eigen eindbaas* (alleen met het volledige dak- en 5:126 BW-kerndossier plus top-voorbereiding).
 
 ---
 
 ## Juridische & Technische Suite
 
-- **Ingebrekestelling & brieven** (`NoticeWorkspace`): concept ex art. 5:126 BW met kopieer-/exportfunctie.
+- **Ingebrekestelling & brieven** (`NoticeWorkspace`): concept ex art. 5:126 BW met éénklik-verbeteringen, kopieer- en JSON-export/importfunctie.
 - **Documententracker** (`DocumentsTracker`): presentielijst, volmachten, stemtelling en KvK-status.
-- **Termijnbewaking** (`TimelineCalendar`): omdat vervaltermijnen niet vanzelf op de website verschijnen.
-- **Quorumcalculator** (`QuorumCalculator`): eerlijk rekenen op basis van 721 stemmen.
-- **Kroniek & Bronstukken**: complete tijdlijn (2016–2026), PDF's en alle 8 foto's.
+- **Termijnbewaking** (`TimelineCalendar`): vervaltermijnen en geplande vervolgstappen.
+- **Quorumcalculator** (`QuorumCalculator`): eerlijk rekenen op basis van **721 stemmen**.
+- **Kroniek (2016–2026) & Bronstukken (PDF's)**: live zoeken, filters (`Alle`, `Ontdekt`, `Nog op kaart` en PDF-categorieën), tijdlijn, 19 bron-PDF's en vergrootbare schadefoto's.
 - **Kaart** (`LucellestraatMap`): live Google Maps-weergave van de Lucellestraat.
 
 ---
@@ -75,12 +93,13 @@ Met **Regisseur aan/uit** wissel je tussen de normale weergave en een filmbeeld 
 | Sprinten | `Shift` |
 | Koffie-Dash te voet / claxonneren in de auto | `F` |
 | Interactie, minigame starten of in- en uitstappen | `E` |
-| Rijden en sturen | `WASD`, pijltjestoetsen of de knoppen op het scherm |
+| Operatie Spookvolmacht starten in de leasebak | `M` |
+| Rijden en sturen | `WASD`, pijltjestoetsen of de touch-knoppen |
+| ALV-confrontatie reacties | `1` t/m `5` of tikken op de actieknoppen |
 | Camera draaien of zoomen | Slepen of scrollen |
 | Bedieningspaneel tonen of verbergen | `H` |
 | Kaartje sluiten | `Q` |
-| Mini-game keuzes | `1` / `2`, `←` / `→`, `Spatie` of klik |
-| Overlay sluiten / Vluchten | `Esc` |
+| Overlay sluiten / Sluiten | `Esc` |
 
 ---
 
@@ -104,16 +123,21 @@ A: Niet hier. Gebruik `.env.example` en plaats `VITE_GOOGLE_MAPS_API_KEY` lokaal
 
 ```text
 .
-├── index.html                  # HTML-entry & metadata
+├── index.html                  # HTML-entry & PWA-metadata
 ├── metadata.json               # App-naam en capabilities
 ├── package.json                # Dependencies en npm-scripts
-├── public/assets/aistudio/     # Archief-PDF's, bouwtekeningen en 8 echte schadefoto's
+├── public/
+│   ├── assets/aistudio/        # Archief-PDF's, bouwtekeningen en 8 echte schadefoto's
+│   ├── manifest.json           # Web App Manifest (PWA)
+│   └── sw.js                   # Service worker voor offline ondersteuning
+├── scripts/
+│   └── smoke-test.mjs          # Automatische asset-, campagne- en dataverificatie
 └── src/
     ├── App.tsx                 # Hoofdapplicatie met lazy-loaded dossier- en gamemodules
     ├── main.tsx                # React-bootstrap met ErrorBoundary
-    ├── components/             # Dossierpanelen, HUD, intro, map, mini-games & boss fight
-    ├── data/                   # Archiefverhalen, dossierdata en bingokaartdata
-    ├── game/                   # Three.js-engine, world/NPC-builders, audio, FX & textures
+    ├── components/             # Dossierpanelen, HUD, Boss Fight, Bingo/Mini-games & PWA-UI
+    ├── data/                   # Archiefverhalen, dossierdata, foto's en bingokaartdata
+    ├── game/                   # Three.js-engine, campagne/eindes, streetLife, carMission, audio & FX
     ├── types/                  # TypeScript-definities
     └── utils/                  # Hulpfuncties
 ```
@@ -135,6 +159,7 @@ De ontwikkelserver start op `http://localhost:3000`. Kopieer voor het tabblad **
 - `npm run build` — bouwt de productiebundel in `dist/`
 - `npm run preview` — bekijkt de productiebuild lokaal
 - `npm run lint` — draait TypeScript-typecontrole (`tsc --noEmit`)
+- `npm test` — draait de smoke-tests (`node scripts/smoke-test.mjs`)
 - `npm run clean` — verwijdert `dist/` en tijdelijke buildresten
 
 ---

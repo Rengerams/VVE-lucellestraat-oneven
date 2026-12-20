@@ -14,6 +14,8 @@ export interface CarMissionObstacle {
   kind: 'bakfiets' | 'meeuw' | 'foutparkeerder';
   label: string;
   group: THREE.Group;
+  wheels?: THREE.Mesh[];
+  wings?: THREE.Mesh;
   baseX: number;
   baseZ: number;
   speed: number;
@@ -38,6 +40,7 @@ export interface CarMissionController {
   start: () => void;
   stop: () => void;
   reset: () => void;
+  scatterNearby: (x: number, z: number, radius?: number) => { count: number; positions: Array<{ x: number; y: number; z: number }> };
   getSnapshot: () => CarMissionStateSnapshot;
   update: (
     delta: number,
@@ -217,6 +220,7 @@ export function buildCarMission(
       kind: 'bakfiets',
       label: b.label,
       group: grp,
+      wheels: [wF, wF2, wB],
       baseX: b.x,
       baseZ: b.z,
       speed: b.speed,
@@ -247,6 +251,7 @@ export function buildCarMission(
       kind: 'meeuw',
       label: 'Slachtafval-meeuw op de voorruit!',
       group: grp,
+      wings,
       baseX: m.x,
       baseZ: m.z,
       speed: m.speed,
@@ -327,6 +332,27 @@ export function buildCarMission(
     resetProxiesAndObstacles();
   };
 
+  const scatterNearby: CarMissionController['scatterNearby'] = (x, z, radius = 8.5) => {
+    if (!active) return { count: 0, positions: [] };
+    const positions: Array<{ x: number; y: number; z: number }> = [];
+    obstacles.forEach((o) => {
+      if (o.kind === 'foutparkeerder') return;
+      const dist = Math.hypot(o.group.position.x - x, o.group.position.z - z);
+      if (dist <= radius) {
+        if (o.kind === 'meeuw') {
+          o.hitCooldown = 3.2;
+          o.group.position.y = 3.4;
+          o.direction = o.group.position.x >= x ? 1 : -1;
+          positions.push({ x: o.group.position.x, y: o.group.position.y, z: o.group.position.z });
+        } else if (o.kind === 'bakfiets') {
+          o.hitCooldown = 2.0;
+          positions.push({ x: o.group.position.x, y: 1.1, z: o.group.position.z });
+        }
+      }
+    });
+    return { count: positions.length, positions };
+  };
+
   const getSnapshot: CarMissionController['getSnapshot'] = () => {
     const collectedCount = proxies.filter((p) => p.collected).length;
     const remaining = proxies.find((p) => !p.collected);
@@ -376,7 +402,7 @@ export function buildCarMission(
 
       if (isDriving) {
         const d = Math.hypot(carX - p.group.position.x, carZ - p.group.position.z);
-        if (d < 2.5) {
+        if (d < 2.65) {
           p.collected = true;
           p.group.visible = false;
           const doneCount = proxies.filter((pr) => pr.collected).length;
@@ -397,12 +423,25 @@ export function buildCarMission(
       if (o.kind === 'bakfiets') {
         o.group.position.x += o.direction * o.speed * delta;
         o.group.position.z = o.baseZ + Math.sin(elapsed * 1.9 + idx) * 0.45;
+        if (o.wheels) {
+          const spin = (o.speed * delta) / 0.28;
+          o.wheels.forEach((w) => {
+            w.rotation.z -= spin;
+          });
+        }
         if (o.group.position.x > WORLD_LIMITS.maxX + 4) o.group.position.x = WORLD_LIMITS.minX - 4;
         if (o.group.position.x < WORLD_LIMITS.minX - 4) o.group.position.x = WORLD_LIMITS.maxX + 4;
       } else if (o.kind === 'meeuw') {
         o.group.position.x += o.direction * o.speed * delta;
         o.group.position.z = o.baseZ + Math.cos(elapsed * 2.3 + idx) * 1.6;
-        o.group.position.y = 1.05 + Math.abs(Math.sin(elapsed * 3.1 + idx)) * 1.1;
+        const targetY =
+          o.hitCooldown > 1.0
+            ? 3.2 + Math.sin(elapsed * 12 + idx) * 0.3
+            : 1.05 + Math.abs(Math.sin(elapsed * 3.1 + idx)) * 1.1;
+        o.group.position.y = THREE.MathUtils.damp(o.group.position.y, targetY, 6, delta);
+        if (o.wings) {
+          o.wings.rotation.x = Math.sin(elapsed * 15 + idx) * 0.55;
+        }
         o.group.rotation.y = o.direction > 0 ? 0 : Math.PI;
         if (o.group.position.x > WORLD_LIMITS.maxX + 4) o.group.position.x = WORLD_LIMITS.minX - 4;
         if (o.group.position.x < WORLD_LIMITS.minX - 4) o.group.position.x = WORLD_LIMITS.maxX + 4;
@@ -424,5 +463,5 @@ export function buildCarMission(
     });
   };
 
-  return { start, stop, reset, getSnapshot, update };
+  return { start, stop, reset, scatterNearby, getSnapshot, update };
 }

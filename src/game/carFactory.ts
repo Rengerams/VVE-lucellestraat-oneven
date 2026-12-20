@@ -142,6 +142,7 @@ function createCarEyes(disposables: Disposables): CarEyes {
 export function createCinematicCar(options: CarOptions, disposables: Disposables): CarActor {
   const group = new THREE.Group();
   group.name = options.name;
+  group.rotation.order = 'YXZ';
 
   const paintMat = new THREE.MeshStandardMaterial({
     color: options.color,

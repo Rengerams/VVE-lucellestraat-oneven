@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, ExternalLink, Upload, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Search, Upload, X } from 'lucide-react';
 import { CinematicOverlay } from './components/CinematicOverlay';
 import { DossierGallery } from './components/DossierGallery';
 import { EpicIntro } from './components/EpicIntro';
@@ -269,6 +269,8 @@ export default function App() {
     }
   });
   const [miniGamePickerOpen, setMiniGamePickerOpen] = useState(false);
+  const [bingoOpen, setBingoOpen] = useState(false);
+  const [hudPhotoOpen, setHudPhotoOpen] = useState(false);
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
   const [completeStuntItem, setCompleteStuntItem] = useState<CompleteStuntPayload | null>(null);
   const [bossState, setBossState] = useState<{ open: boolean; practice: boolean }>({
@@ -466,6 +468,10 @@ export default function App() {
   const [logs, setLogs] = useState<CorrespondenceLogEntry[]>(initial.logs);
   const [quorumCalc, setQuorumCalc] = useState<QuorumCalculation>(initial.quorumCalc);
   const [headerCopied, setHeaderCopied] = useState(false);
+  const [storyFilter, setStoryFilter] = useState<'alle' | 'gevonden' | 'open'>('alle');
+  const [storyQuery, setStoryQuery] = useState('');
+  const [pdfCategory, setPdfCategory] = useState<'alle' | 'notulen' | 'inspectie' | 'ingekomen'>('alle');
+  const [pdfQuery, setPdfQuery] = useState('');
 
   const handleSetPreferredMode = useCallback((mode: 'dossier' | 'game') => {
     try {
@@ -638,6 +644,45 @@ export default function App() {
     []
   );
 
+  const filteredStories = useMemo(() => {
+    const q = storyQuery.trim().toLowerCase();
+    return storyItems.filter((story) => {
+      const found = snapshot.collectedIds.includes(story.id);
+      if (storyFilter === 'gevonden' && !found) return false;
+      if (storyFilter === 'open' && found) return false;
+      if (!q) return true;
+      return (
+        story.title.toLowerCase().includes(q) ||
+        story.subtitle.toLowerCase().includes(q) ||
+        story.detail.toLowerCase().includes(q) ||
+        story.code.toLowerCase().includes(q) ||
+        (story.year ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [storyItems, storyFilter, storyQuery, snapshot.collectedIds]);
+
+  const filteredPdfs = useMemo(() => {
+    const q = pdfQuery.trim().toLowerCase();
+    return ATTACHED_PDFS.filter((pdf) => {
+      const titleLower = pdf.title.toLowerCase();
+      if (pdfCategory === 'notulen' && !titleLower.includes('notulen') && !titleLower.includes('agenda')) {
+        return false;
+      }
+      if (pdfCategory === 'inspectie' && !titleLower.includes('inspectie') && !titleLower.includes('hageman')) {
+        return false;
+      }
+      if (pdfCategory === 'ingekomen' && !titleLower.includes('ingekomen')) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        titleLower.includes(q) ||
+        pdf.docNr.toLowerCase().includes(q) ||
+        pdf.summary.toLowerCase().includes(q)
+      );
+    });
+  }, [pdfCategory, pdfQuery]);
+
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#7bb2e8]">
       {gmpQuotaExceeded && dossierOpen && activeTab === 'kaart' && (
@@ -698,6 +743,8 @@ export default function App() {
               dossierOpen ||
               showEpicIntro ||
               miniGamePickerOpen ||
+              bingoOpen ||
+              hudPhotoOpen ||
               !!lightboxPhoto
             }
             completeStuntItem={completeStuntItem}
@@ -789,6 +836,9 @@ export default function App() {
               ).length >= 4;
             handleTriggerBoss(!(roofDone && proofDone));
           }}
+          bingoOpen={bingoOpen}
+          onBingoOpenChange={setBingoOpen}
+          onPhotoLightboxChange={setHudPhotoOpen}
           virtualInputRef={virtualInputRef}
           actionQueueRef={actionQueueRef}
         />
@@ -1127,63 +1177,144 @@ export default function App() {
 
                 {/* In-Game 3D Chronicle Stories */}
                 <section className="space-y-3">
-                  <div className="flex items-baseline justify-between">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-700">
                       {storyItems.length} Archiefverhalen in de 3D-wereld
                     </h3>
-                    <span className="font-mono text-xs text-stone-500">
+                    <span className="font-mono text-xs tabular-nums text-stone-500">
                       {storyItems.filter((s) => snapshot.collectedIds.includes(s.id)).length} /{' '}
                       {storyItems.length} gevonden in 3D
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {storyItems.map((story) => {
-                      const found = snapshot.collectedIds.includes(story.id);
-                      return (
-                        <div
-                          key={story.id}
-                          className={`rounded-lg border p-5 ${
-                            found
-                              ? 'border-purple-300 bg-purple-50/40'
-                              : 'border-stone-200 bg-white'
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="inline-flex rounded-lg bg-stone-200/70 p-1">
+                      {(
+                        [
+                          { id: 'alle', label: `Alle (${storyItems.length})` },
+                          {
+                            id: 'gevonden',
+                            label: `Ontdekt (${
+                              storyItems.filter((s) => snapshot.collectedIds.includes(s.id)).length
+                            })`,
+                          },
+                          {
+                            id: 'open',
+                            label: `Nog op kaart (${
+                              storyItems.filter((s) => !snapshot.collectedIds.includes(s.id)).length
+                            })`,
+                          },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setStoryFilter(opt.id)}
+                          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                            storyFilter === opt.id
+                              ? 'bg-white text-stone-900 shadow-sm'
+                              : 'text-stone-600 hover:text-stone-900'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs text-purple-800">
-                              {story.code} · {story.year}
-                            </span>
-                            <span
-                              className={`font-mono text-xs font-medium ${
-                                found ? 'text-emerald-700' : 'text-stone-400'
-                              }`}
-                            >
-                              {found ? 'Ontdekt in 3D' : 'Nog op de kaart'}
-                            </span>
-                          </div>
-                          <h4 className="mt-1.5 text-base font-semibold text-stone-900">
-                            {story.title}
-                          </h4>
-                          <p className="text-xs font-medium text-stone-600">{story.subtitle}</p>
-                          <p className="mt-2 text-sm leading-relaxed text-stone-700">
-                            {story.detail}
-                          </p>
-                          {story.photos && story.photos.length > 0 && (
-                            <div className="mt-3 grid grid-cols-3 gap-2">
-                              {story.photos.map((photo) => (
-                                <img
-                                  key={photo.src}
-                                  src={photo.src}
-                                  alt={photo.caption}
-                                  className="h-20 w-full rounded border border-stone-200 object-cover"
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="relative w-full sm:w-64">
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={storyQuery}
+                        onChange={(e) => setStoryQuery(e.target.value)}
+                        placeholder="Zoek op jaar, code of trefwoord..."
+                        aria-label="Zoek archiefverhalen"
+                        className="w-full rounded-lg border border-stone-200 bg-white py-1.5 pl-8 pr-3 text-xs text-stone-800 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
+
+                  {filteredStories.length === 0 ? (
+                    <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
+                      <p className="text-sm text-stone-600">
+                        Geen archiefverhalen gevonden voor deze filtercombinatie.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStoryFilter('alle');
+                          setStoryQuery('');
+                        }}
+                        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
+                      >
+                        Filters wissen
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {filteredStories.map((story) => {
+                        const found = snapshot.collectedIds.includes(story.id);
+                        return (
+                          <div
+                            key={story.id}
+                            className={`rounded-lg border p-5 ${
+                              found
+                                ? 'border-purple-300 bg-purple-50/40'
+                                : 'border-stone-200 bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-xs tabular-nums text-purple-800">
+                                {story.code} · {story.year}
+                              </span>
+                              <span
+                                className={`font-mono text-xs font-medium ${
+                                  found ? 'text-emerald-700' : 'text-stone-400'
+                                }`}
+                              >
+                                {found ? 'Ontdekt in 3D' : 'Nog op de kaart'}
+                              </span>
+                            </div>
+                            <h4 className="mt-1.5 text-base font-semibold text-stone-900">
+                              {story.title}
+                            </h4>
+                            <p className="text-xs font-medium text-stone-600">{story.subtitle}</p>
+                            <p className="mt-2 text-sm leading-relaxed text-stone-700">
+                              {story.detail}
+                            </p>
+                            {story.photos && story.photos.length > 0 && (
+                              <div className="mt-3 grid grid-cols-3 gap-2">
+                                {story.photos.map((photo) => (
+                                  <button
+                                    key={photo.src}
+                                    type="button"
+                                    onClick={() =>
+                                      setLightboxPhoto({
+                                        src: photo.src,
+                                        title: story.title,
+                                        caption: photo.caption,
+                                      })
+                                    }
+                                    className="group relative overflow-hidden rounded border border-stone-200 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                                    title={`Vergroot: ${photo.caption}`}
+                                  >
+                                    <img
+                                      src={photo.src}
+                                      alt={photo.caption}
+                                      className="h-20 w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                    />
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </section>
 
                 {/* Complete 2016-2026 Chronological ALV Archive */}
@@ -1356,29 +1487,93 @@ export default function App() {
                   <DossierGallery variant="compact" onSelectPhoto={setLightboxPhoto} />
                 </div>
 
-                <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
-                  {ATTACHED_PDFS.map((pdf) => (
-                    <div
-                      key={pdf.path}
-                      className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="space-y-1 max-w-2xl">
-                        <p className="font-mono text-xs text-stone-500">{pdf.docNr}</p>
-                        <h3 className="text-base font-semibold text-stone-900">{pdf.title}</h3>
-                        <p className="text-sm leading-relaxed text-stone-600">{pdf.summary}</p>
-                      </div>
-                      <a
-                        href={pdf.path}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="inline-flex flex-wrap rounded-lg bg-stone-200/70 p-1">
+                    {(
+                      [
+                        { id: 'alle', label: `Alle (${ATTACHED_PDFS.length})` },
+                        { id: 'notulen', label: 'Notulen & Agenda' },
+                        { id: 'inspectie', label: 'Dakinspectie & Hageman' },
+                        { id: 'ingekomen', label: 'Ingekomen stukken' },
+                      ] as const
+                    ).map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setPdfCategory(cat.id)}
+                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                          pdfCategory === cat.id
+                            ? 'bg-white text-stone-900 shadow-sm'
+                            : 'text-stone-600 hover:text-stone-900'
+                        }`}
                       >
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Open PDF</span>
-                      </a>
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs tabular-nums text-stone-500">
+                      {filteredPdfs.length} / {ATTACHED_PDFS.length} stukken
+                    </span>
+                    <div className="relative w-full sm:w-64">
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={pdfQuery}
+                        onChange={(e) => setPdfQuery(e.target.value)}
+                        placeholder="Zoek op jaar, onderwerp of dossier..."
+                        aria-label="Zoek bronstukken"
+                        className="w-full rounded-lg border border-stone-200 bg-white py-1.5 pl-8 pr-3 text-xs text-stone-800 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+                      />
                     </div>
-                  ))}
+                  </div>
                 </div>
+
+                {filteredPdfs.length === 0 ? (
+                  <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-stone-200 bg-white p-6 sm:flex-row sm:items-center">
+                    <p className="text-sm text-stone-600">
+                      Geen bronstukken gevonden voor deze zoekterm of categorie.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPdfCategory('alle');
+                        setPdfQuery('');
+                      }}
+                      className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
+                    >
+                      Filters wissen
+                    </button>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+                    {filteredPdfs.map((pdf) => (
+                      <div
+                        key={pdf.path}
+                        className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="space-y-1 max-w-2xl">
+                          <p className="font-mono text-xs text-stone-500">{pdf.docNr}</p>
+                          <h3 className="text-base font-semibold text-stone-900">{pdf.title}</h3>
+                          <p className="text-sm leading-relaxed text-stone-600">{pdf.summary}</p>
+                        </div>
+                        <a
+                          href={pdf.path}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Open PDF</span>
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             <footer className="mt-12 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500">

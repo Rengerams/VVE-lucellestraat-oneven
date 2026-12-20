@@ -846,7 +846,39 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (phaseRef.current !== 'playing' || overlayActiveRef.current) return;
       if (drivingCar) {
         gameAudio.playCarHorn();
-        lastEvent = 'TOET TOET! De leasebak heeft voorrang op de VvE-agenda.';
+        const scattered = world.carMission.scatterNearby(
+          drivingCar.group.position.x,
+          drivingCar.group.position.z,
+          8.5
+        );
+        if (scattered.count > 0) {
+          const hornBonus = scattered.count * 25;
+          score += hornBonus;
+          recordHighScore(false);
+          gameAudio.playSeagullSquawk();
+          scattered.positions.forEach((p) => {
+            fx.spawnBurst(p.x, p.y, p.z, 0xf8fafc, 12, 4.5, 4.0, 0.75);
+            popups.spawn(p.x, p.y + 0.8, p.z, `WEGGEJAAGD +25!`, '#7dd3fc');
+          });
+          lastEvent = `TOET TOET! ${scattered.count} weggebruiker(s) / meeuw(en) verschrikt (+${hornBonus} ptn)!`;
+        } else {
+          lastEvent = 'TOET TOET! De leasebak heeft voorrang op de VvE-agenda.';
+        }
+        // Prompt nearby window resident to cheer/react when honking!
+        world.streetLife.windowResidents.forEach((res) => {
+          const d = Math.hypot(
+            res.worldAnchor.x - drivingCar!.group.position.x,
+            res.worldAnchor.z - drivingCar!.group.position.z
+          );
+          if (d < 13 && !res.activeQuote) {
+            res.activeQuote = world.streetLife.pickQuote(res, {
+              isRaining: moodRef.current === 'regen',
+              progressCount: collectedSet.size,
+              isDriving: true,
+            });
+            res.quoteTimer = 4.2;
+          }
+        });
         emitSnapshot(true);
         return;
       }
@@ -980,6 +1012,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const startCarMissionRun = () => {
       if (phaseRef.current !== 'playing' || overlayActiveRef.current || !drivingCar) return;
+      if (carMissionWon) {
+        lastEvent = 'Operatie Spookvolmacht is al voltooid!';
+        emitSnapshot(true);
+        return;
+      }
       const cur = world.carMission.getSnapshot();
       if (cur.active) return;
       world.carMission.start();
@@ -992,6 +1029,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const stopDrivingCar = () => {
       if (!drivingCar) return;
       const car = drivingCar;
+      car.group.rotation.x = 0;
+      car.group.rotation.z = 0;
+      car.taillightMat.emissiveIntensity = 1.15;
       drivingCar = null;
       carSpeed = 0;
       actualCarSpeed = 0;
@@ -1152,10 +1192,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         emitSnapshot(true);
         return;
       }
-      if (res.practice && res.outcome === 'victory' && res.endingId !== 'geheim') {
+      if (res.practice && res.outcome === 'victory') {
         score += res.bonusPoints;
         lastEvent =
-          `Oefengevecht gewonnen! (+${res.bonusPoints} ptn) Verzamel nu alle stukken voor de echte ALV!`;
+          `Oefengevecht gewonnen! (+${res.bonusPoints} ptn) Verzamel nu alle dak- & 5:126 BW-stukken voor de echte ALV!`;
         emitSnapshot(true);
         return;
       }
@@ -1334,7 +1374,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       endingId = null;
       if (heroCar && heroCarStart) {
         heroCar.group.position.set(heroCarStart.x, 0, heroCarStart.z);
-        heroCar.group.rotation.y = heroCarStart.yaw;
+        heroCar.group.rotation.set(0, heroCarStart.yaw, 0);
       }
       health = 100;
       score = 0;
@@ -1577,6 +1617,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // Virtual touch triggers (ignore and discard while any modal/overlay is active)
       if (overlayActiveRef.current) {
+        Object.keys(keys).forEach((k) => {
+          keys[k] = false;
+        });
+        virtualInputRef.current.moveX = 0;
+        virtualInputRef.current.moveY = 0;
+        virtualInputRef.current.sprint = false;
         actionQueueRef.current.jump = false;
         actionQueueRef.current.dashOrHorn = false;
         actionQueueRef.current.interact = false;
@@ -1844,6 +1890,35 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             delta
           );
           if (actualCarSpeed < 0.08) actualCarSpeed = 0;
+
+          // Suspension roll, braking pitch, reactive lights & gravel/tire dust bursts
+          const targetRoll = THREE.MathUtils.clamp(
+            -steer * Math.min(1, actualCarSpeed / 12) * 0.065,
+            -0.07,
+            0.07
+          );
+          const targetPitch = braking
+            ? -0.045
+            : throttle > 0.4 && actualCarSpeed < 12
+            ? 0.028
+            : 0;
+          car.group.rotation.x = THREE.MathUtils.damp(car.group.rotation.x, targetRoll, 9, delta);
+          car.group.rotation.z = THREE.MathUtils.damp(car.group.rotation.z, targetPitch, 9, delta);
+          car.taillightMat.emissiveIntensity = braking ? 3.2 : 1.15;
+          car.headlightMat.emissiveIntensity = moodRef.current === 'zon' ? 1.25 : 2.35;
+
+          if ((braking || (Math.abs(steer) > 0.7 && actualCarSpeed > 9.5)) && Math.random() < delta * 18) {
+            fx.spawnBurst(
+              car.group.position.x - forwardX * 1.4,
+              0.16,
+              car.group.position.z - forwardZ * 1.4,
+              0xd6d3d1,
+              2,
+              1.6,
+              1.1,
+              0.55
+            );
+          }
 
           world.player.root.position.copy(car.group.position);
           const wheelSpin = (Math.sign(carSpeed || throttle) * travelled) / 0.34;
@@ -2175,9 +2250,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         world.player.root.visible = !drivingCar;
       }
 
-      // Street Life: rain puddles/leaks, dynamic scaffolding stages & window-leaning residents
+      // Street Life: rain puddles/leaks, dynamic scaffolding stages, streetlamps & window-leaning residents
       world.streetLife.update(delta, elapsed, {
         isRaining: moodRef.current === 'regen',
+        isEveningOrRain: moodRef.current === 'regen' || moodRef.current === 'schemer',
         progressCount: collectedSet.size,
         isDriving: !!drivingCar,
         playerX: world.player.root.position.x,
@@ -2308,9 +2384,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           b.root.style.display = 'none';
           return;
         }
-        const sx = (_projPos.x * 0.5 + 0.5) * vw;
+        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, 88, Math.max(88, vw - 88));
         const sy = (-_projPos.y * 0.5 + 0.5) * vh;
-        if (sx < -120 || sx > vw + 120 || sy < -80 || sy > vh + 80) {
+        if (sy < -80 || sy > vh + 80) {
           b.root.style.display = 'none';
           return;
         }
@@ -2331,9 +2407,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           b.root.style.display = 'none';
           return;
         }
-        const sx = (_projPos.x * 0.5 + 0.5) * vw;
+        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, 88, Math.max(88, vw - 88));
         const sy = (-_projPos.y * 0.5 + 0.5) * vh;
-        if (sx < -120 || sx > vw + 120 || sy < -80 || sy > vh + 80) {
+        if (sy < -80 || sy > vh + 80) {
           b.root.style.display = 'none';
           return;
         }

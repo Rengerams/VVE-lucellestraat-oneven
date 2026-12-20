@@ -29,7 +29,13 @@ import {
   Zap,
 } from 'lucide-react';
 import { JVB_BINGO_TILES, JVB_EXCUSE_GENERATOR } from '../data/bingoData';
-import { ENDING_DETAILS, EndingId, getCampaignProgress } from '../game/campaign';
+import {
+  computeAlvPerks,
+  ENDING_DETAILS,
+  EndingId,
+  getCampaignProgress,
+  getEndingDetails,
+} from '../game/campaign';
 import { MUSIC_TRACK_LABELS, MusicTrackId } from '../game/audio';
 import type {
   CameraPreset,
@@ -62,6 +68,9 @@ interface GameHudProps {
   onOpenMiniGamePicker: () => void;
   onSummonManager: () => void;
   onStartBossPractice: () => void;
+  bingoOpen: boolean;
+  onBingoOpenChange: (open: boolean) => void;
+  onPhotoLightboxChange?: (open: boolean) => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   actionQueueRef: React.MutableRefObject<GameActionQueue>;
 }
@@ -94,6 +103,9 @@ export const GameHud: React.FC<GameHudProps> = ({
   onOpenMiniGamePicker,
   onSummonManager,
   onStartBossPractice,
+  bingoOpen,
+  onBingoOpenChange,
+  onPhotoLightboxChange,
   virtualInputRef,
   actionQueueRef,
 }) => {
@@ -114,8 +126,11 @@ export const GameHud: React.FC<GameHudProps> = ({
   const [dismissedItemId, setDismissedItemId] = useState<string | null>(null);
   const [detailExpanded, setDetailExpanded] = useState(false);
   const [enlargedPhoto, setEnlargedPhoto] = useState<WorldItemPhoto | null>(null);
-  const [bingoOpen, setBingoOpen] = useState(false);
   const [excuseIdx, setExcuseIdx] = useState(0);
+
+  useEffect(() => {
+    onPhotoLightboxChange?.(!!enlargedPhoto);
+  }, [enlargedPhoto, onPhotoLightboxChange]);
 
   useEffect(() => {
     const coarseMq = window.matchMedia('(pointer: coarse)');
@@ -147,9 +162,13 @@ export const GameHud: React.FC<GameHudProps> = ({
     };
   }, [virtualInputRef]);
 
-  const bingoCheckedCount = JVB_BINGO_TILES.filter((tile) =>
+  const bingoUnlockedFlags = JVB_BINGO_TILES.map((tile) =>
     tile.unlockedBy.some((id) => snapshot.collectedIds.includes(id))
-  ).length;
+  );
+  const bingoCheckedCount = bingoUnlockedFlags.filter(Boolean).length;
+  const hasBingoRow =
+    [0, 2, 4, 6].some((start) => bingoUnlockedFlags[start] && bingoUnlockedFlags[start + 1]) ||
+    bingoCheckedCount >= 4;
 
   useEffect(() => {
     setDetailExpanded(false);
@@ -165,13 +184,14 @@ export const GameHud: React.FC<GameHudProps> = ({
         return;
       }
       if (e.code === 'Escape' && bingoOpen) {
-        setBingoOpen(false);
+        onBingoOpenChange(false);
         return;
       }
       if (e.code === 'Escape' && menuOpen) {
         setMenuOpen(false);
         return;
       }
+      if (bingoOpen || enlargedPhoto) return;
       if (snapshot.phase !== 'playing') return;
       if (e.code === 'KeyH') {
         setDockCollapsed((prev) => !prev);
@@ -182,7 +202,7 @@ export const GameHud: React.FC<GameHudProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [snapshot.phase, snapshot.latestCollected, enlargedPhoto, bingoOpen, menuOpen]);
+  }, [snapshot.phase, snapshot.latestCollected, enlargedPhoto, bingoOpen, menuOpen, onBingoOpenChange]);
 
   const progress = getCampaignProgress(snapshot.collectedIds);
   const roofTotal = progress.roof.total;
@@ -357,15 +377,21 @@ export const GameHud: React.FC<GameHudProps> = ({
             </button>
 
             {menuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full z-40 mt-2 w-60 rounded-lg border border-white/18 bg-[#12161e]/98 p-1.5 text-xs text-white shadow-2xl"
-              >
+              <>
+                <div
+                  aria-hidden="true"
+                  onClick={() => setMenuOpen(false)}
+                  className="fixed inset-0 z-30"
+                />
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-40 mt-2 w-60 rounded-lg border border-white/18 bg-[#12161e]/98 p-1.5 text-xs text-white shadow-2xl"
+                >
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
-                    setBingoOpen(true);
+                    onBingoOpenChange(true);
                   }}
                   className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left hover:bg-white/10"
                 >
@@ -465,6 +491,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <span>Herstart spel</span>
                 </button>
               </div>
+              </>
             )}
           </div>
         </div>
@@ -629,7 +656,10 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {snapshot.phase === 'victory' && (() => {
         const eid: EndingId = snapshot.endingId ?? 'normaal';
-        const detail = ENDING_DETAILS[eid];
+        const detail = getEndingDetails(
+          eid,
+          computeAlvPerks(snapshot.collectedIds, snapshot.carMissionWon)
+        );
         const borderClass =
           eid === 'geheim'
             ? 'border-amber-400/60'
@@ -753,15 +783,21 @@ export const GameHud: React.FC<GameHudProps> = ({
         {snapshot.phase === 'playing' && snapshot.drivingCar && (
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
             {snapshot.carMission?.active ? (
-              <div className="rounded-lg border border-amber-400/60 bg-[#12161e]/95 px-3.5 py-1.5 font-mono text-xs font-semibold text-amber-200">
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/60 bg-[#12161e]/95 px-3.5 py-1.5 font-mono text-xs font-semibold text-amber-200">
                 <span>
                   SPOOKVOLMACHT {snapshot.carMission.collectedCount}/{snapshot.carMission.totalCount}
                 </span>
-                <span aria-hidden="true" className="mx-2 text-white/30">
+                <span aria-hidden="true" className="text-white/30">
                   ·
                 </span>
                 <span className={snapshot.carMission.timeLeft <= 15 ? 'text-red-400' : 'text-sky-300'}>
                   {snapshot.carMission.timeLeft}s
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline text-white/30">
+                  ·
+                </span>
+                <span className="hidden sm:inline text-[11px] font-normal text-slate-300">
+                  [F] Claxon jaagt meeuwen weg
                 </span>
               </div>
             ) : !snapshot.carMissionWon ? (
@@ -912,6 +948,17 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
 
             <div className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
+              {driving && !snapshot.carMission?.active && !snapshot.carMissionWon && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    actionQueueRef.current.startCarMission = true;
+                  }}
+                  className="inline-flex h-11 items-center gap-1 rounded-lg border border-amber-300/60 bg-amber-500/25 px-2.5 text-xs font-semibold text-amber-100 sm:h-12 sm:px-3"
+                >
+                  <span>Missie</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={queueDashOrHorn}
@@ -1123,7 +1170,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       {bingoOpen && (
         <div
           className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setBingoOpen(false)}
+          onClick={() => onBingoOpenChange(false)}
         >
           <div
             className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-6 text-white"
@@ -1133,6 +1180,11 @@ export const GameHud: React.FC<GameHudProps> = ({
               <div>
                 <p className="font-mono text-xs text-amber-300">
                   JANSEN VvE BEHEER · WAARHEIDSBINGO ({bingoCheckedCount}/{JVB_BINGO_TILES.length})
+                  {bingoCheckedCount === JVB_BINGO_TILES.length
+                    ? ' · VOLLE KAART!'
+                    : hasBingoRow
+                    ? ' · BINGO!'
+                    : ''}
                 </p>
                 <h2 className="mt-1 font-[var(--font-display)] text-xl font-medium">
                   De Grote Beheerder-Bingo (100% Waargebeurd)
@@ -1144,13 +1196,21 @@ export const GameHud: React.FC<GameHudProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setBingoOpen(false)}
+                onClick={() => onBingoOpenChange(false)}
                 className="inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sluiten</span>
               </button>
             </div>
+
+            {hasBingoRow && (
+              <div className="mt-3 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-100">
+                {bingoCheckedCount === JVB_BINGO_TILES.length
+                  ? 'Volle kaart! Alle VvE-smoesjes in 10 jaar notulen staan nu zwart op wit.'
+                  : 'Bingo! Minstens één volledige rij afgevinkt — klaar om de ALV-voorzitter te ontmaskeren.'}
+              </div>
+            )}
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {JVB_BINGO_TILES.map((tile) => {

@@ -69,6 +69,24 @@ export const ENDING_DETAILS: Record<EndingId, EndingDetails> = {
   },
 };
 
+export function getEndingDetails(endingId: EndingId, perks?: AlvPerks): EndingDetails {
+  const base = ENDING_DETAILS[endingId];
+  if (endingId !== 'goed' || !perks) return base;
+
+  const evidenceParts = ['het volledige dakdossier', 'sluitend 5:126 BW-bewijs'];
+  if (perks.schadefotos) evidenceParts.push('de schadefoto’s van 23-1');
+  if (perks.hageman) evidenceParts.push('Hageman-rapport 10079');
+  const last = evidenceParts.pop();
+  const evidenceText = evidenceParts.length
+    ? `${evidenceParts.join(', ')} én ${last}`
+    : last ?? 'het volledige dossier';
+
+  return {
+    ...base,
+    epilogue: `Met ${evidenceText} geeft de vergadering de € 4.906,36 Lengkeek-uitkering direct vrij, start onafhankelijk onderzoek én herstelt de standleidingen volgens offerte.`,
+  };
+}
+
 export function computeAlvPerks(
   collectedIds: readonly string[],
   leasebakMissionWon = false
@@ -89,9 +107,16 @@ export function resolveEnding(params: {
   perks: AlvPerks;
   collectedIds: readonly string[];
   bossPlayerHp: number;
+  practice?: boolean;
 }): EndingId {
-  const { won, perks, collectedIds, bossPlayerHp } = params;
+  const { won, perks, collectedIds, bossPlayerHp, practice = false } = params;
   if (!won) return 'slecht';
+  if (practice) return 'normaal';
+
+  const progress = getCampaignProgress(collectedIds);
+  if (!progress.readyForAlv) {
+    return 'normaal';
+  }
 
   const perkCount = [
     perks.hageman,
@@ -101,10 +126,7 @@ export function resolveEnding(params: {
     perks.spookvolmacht,
   ].filter(Boolean).length;
 
-  const progress = getCampaignProgress(collectedIds);
-  const fullEvidence = progress.readyForAlv || (perks.schadefotos && perks.spookvolmacht);
-
-  // Geheim einde: alle 5 ALV-voordelen + Operatie Spookvolmacht (of alle 12+ Kroniek-verhalen),
+  // Geheim einde: volledig kerndossier (Dak 5/5 & 5:126 BW 4/4) + alle 5 ALV-voordelen + Operatie Spookvolmacht (of vrijwel alle Kroniek-verhalen),
   // óf ongeschonden gewonnen (100%+ Geduld) met minstens 4 voordelen + Leasebak-missie.
   if (
     (perkCount === 5 && (perks.leasebakMission || progress.story.collected >= progress.story.total - 2)) ||
@@ -113,8 +135,8 @@ export function resolveEnding(params: {
     return 'geheim';
   }
 
-  // Goed einde: stevige voorbereiding (minstens 3 voordelen of volledig dossier + gevolgschade/spookvolmacht)
-  if (perkCount >= 3 && fullEvidence) {
+  // Goed einde: volledig kerndossier én minstens 3 voltooide ALV-voordelen
+  if (perkCount >= 3) {
     return 'goed';
   }
 

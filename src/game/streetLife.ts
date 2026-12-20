@@ -30,6 +30,7 @@ export interface StreetLifeController {
     elapsed: number,
     state: {
       isRaining: boolean;
+      isEveningOrRain: boolean;
       progressCount: number;
       isDriving: boolean;
       playerX: number;
@@ -271,6 +272,42 @@ export function buildStreetLife(
     rack.position.set(rx, 0.35, 7.6);
     rack.castShadow = true;
     scene.add(rack);
+  });
+
+  // Classic Amsterdam streetlamps along the curb with reactive evening/rain glow
+  const lampPostGeo = new THREE.CylinderGeometry(0.06, 0.09, 3.6, 10);
+  const lampCapGeo = new THREE.ConeGeometry(0.26, 0.22, 8);
+  const lampBulbGeo = new THREE.CylinderGeometry(0.16, 0.12, 0.28, 8);
+  const lampBulbMat = new THREE.MeshStandardMaterial({
+    color: 0xfef3c7,
+    emissive: 0xfbbf24,
+    emissiveIntensity: 0.2,
+    roughness: 0.25,
+  });
+  const lampPoolGeo = new THREE.CircleGeometry(2.2, 20);
+  const lampPoolMat = new THREE.MeshBasicMaterial({
+    color: 0xfde68a,
+    transparent: true,
+    opacity: 0.04,
+    depthWrite: false,
+  });
+  disposables.push(lampPostGeo, lampCapGeo, lampBulbGeo, lampBulbMat, lampPoolGeo, lampPoolMat);
+
+  [-13.5, 0.5, 13.8].forEach((lx) => {
+    const postGroup = new THREE.Group();
+    const pole = new THREE.Mesh(lampPostGeo, shared.darkMetalMat);
+    pole.position.y = 1.8;
+    pole.castShadow = true;
+    const bulb = new THREE.Mesh(lampBulbGeo, lampBulbMat);
+    bulb.position.y = 3.72;
+    const cap = new THREE.Mesh(lampCapGeo, shared.darkMetalMat);
+    cap.position.y = 3.96;
+    const pool = new THREE.Mesh(lampPoolGeo, lampPoolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = 0.03;
+    postGroup.add(pole, bulb, cap, pool);
+    postGroup.position.set(lx, 0, 15.15);
+    scene.add(postGroup);
   });
 
   // 3. Rain-Triggered Dynamic Leaks & Puddles (visible & dripping when mood === 'regen')
@@ -601,6 +638,7 @@ export function buildStreetLife(
   });
 
   let leakFactor = 0;
+  let lampGlow = 0.2;
 
   const pickQuote: StreetLifeController['pickQuote'] = (resident, state) => {
     const pool: string[] = [...resident.quotes];
@@ -619,6 +657,12 @@ export function buildStreetLife(
   };
 
   const update: StreetLifeController['update'] = (delta, elapsed, state) => {
+    // Update Amsterdam streetlamps & subtle twilight/rain warm glow
+    const targetGlow = state.isEveningOrRain ? 1.85 : 0.22;
+    lampGlow = THREE.MathUtils.damp(lampGlow, targetGlow, 3.2, delta);
+    lampBulbMat.emissiveIntensity = lampGlow;
+    lampPoolMat.opacity = state.isEveningOrRain ? 0.2 : 0.03;
+
     // Update rain puddles & dripping water leaks
     const targetLeak = state.isRaining ? 1 : 0;
     leakFactor = THREE.MathUtils.damp(leakFactor, targetLeak, state.isRaining ? 2.4 : 3.2, delta);
