@@ -633,8 +633,8 @@ export default function App() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#7bb2e8]">
-      {gmpQuotaExceeded && (
-        <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
+      {gmpQuotaExceeded && dossierOpen && activeTab === 'kaart' && (
+        <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
@@ -647,6 +647,14 @@ export default function App() {
             </a>{' '}
             for instructions to update your account.
           </span>
+          <button
+            type="button"
+            onClick={() => setGmpQuotaExceeded(false)}
+            aria-label="Sluit melding"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-amber-300 bg-white/70 text-amber-900 hover:bg-white"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
       {/* Isolated Full-Viewport 3D WebGL Canvas */}
