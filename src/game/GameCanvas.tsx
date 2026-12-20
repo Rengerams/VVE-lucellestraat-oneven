@@ -1266,10 +1266,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const updateTrafficCars = (delta: number, elapsed: number) => {
       for (const car of trafficCars) {
         const heroBlocking =
-          drivingCar &&
-          Math.abs(drivingCar.group.position.z - car.laneZ) < 1.8 &&
-          (drivingCar.group.position.x - car.group.position.x) * car.direction > 0 &&
-          Math.abs(drivingCar.group.position.x - car.group.position.x) < 3.6;
+          (drivingCar &&
+            Math.abs(drivingCar.group.position.z - car.laneZ) < 1.8 &&
+            (drivingCar.group.position.x - car.group.position.x) * car.direction > 0 &&
+            Math.abs(drivingCar.group.position.x - car.group.position.x) < 3.8) ||
+          (Math.abs(world.player.root.position.z - car.laneZ) < 1.8 &&
+            (world.player.root.position.x - car.group.position.x) * car.direction > 0 &&
+            Math.abs(world.player.root.position.x - car.group.position.x) < 3.8);
+        if (heroBlocking) {
+          if (Math.random() < 0.018) {
+            gameAudio.playCarHorn();
+            popups.spawn(car.group.position.x, car.group.position.y + 1.2, car.group.position.z, 'TOET! DOORWERKEN!', '#f87171');
+            lastEvent = `${car.name} claxonneert: “Hé, je blokkeert de straat!”`;
+            emitSnapshot(true);
+          }
+        }
         if (!heroBlocking) {
           car.group.position.x += car.direction * car.speed * delta;
           car.group.position.z = car.laneZ;

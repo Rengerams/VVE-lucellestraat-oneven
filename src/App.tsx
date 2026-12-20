@@ -17,6 +17,7 @@ import {
 } from './data/dossierData';
 import { gameAudio, MusicTrackId } from './game/audio';
 import {
+  clearSavedGame,
   computeAlvPerks,
   getCampaignProgress,
   loadSavedGame,
@@ -393,6 +394,10 @@ export default function App() {
   };
 
   const handleRestart = () => {
+    if (savedGame && !window.confirm('Weet je zeker dat je de opgeslagen voortgang wilt wissen en een nieuwe ronde wilt starten?')) {
+      return;
+    }
+    clearSavedGame();
     if (musicOn && !muted) {
       gameAudio.startTrack(musicTrack);
     }

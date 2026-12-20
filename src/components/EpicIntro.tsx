@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { gameAudio } from '../game/audio';
+import { WORLD_ITEMS } from '../game/gameData';
 import type { SavedGameState } from '../game/campaign';
 
 interface EpicIntroProps {
@@ -718,7 +719,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   <Play className="h-5 w-5 fill-stone-950" aria-hidden="true" />
                   <span>
                     {savedGame
-                      ? `Hervat voortgang (${savedGame.collectedIds.length}/27 · ${savedGame.score} ptn)`
+                      ? `Hervat voortgang (${savedGame.collectedIds.length}/${WORLD_ITEMS.length} · ${savedGame.score} ptn)`
                       : 'Start de filmische chaos (+ deuntje)'}
                   </span>
                 </motion.button>
