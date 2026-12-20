@@ -811,7 +811,7 @@ export function buildStreetLife(
 
   const EVENT_SPOTS: Array<{ x: number; z: number }> = [
     { x: -10.2, z: 14.0 },
-    { x: -1.8, z: 15.3 },
+    { x: -14.2, z: 14.6 },
     { x: 5.4, z: 14.2 },
     { x: 10.6, z: 9.2 },
     { x: -15.4, z: 11.4 },

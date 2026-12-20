@@ -68,7 +68,7 @@ export const JVB_BINGO_TILES: BingoTile[] = [
     quote: '"Scheuren? Vast oude binnenmuurtjes!"',
     source: 'Hageman 10079 (25 jan 2019)',
     reality: 'Ook corrosie van stalen liggers in gevel & balkon (o.a. bij 23-I, foto 8 & 10) — advies: hydrofoberen / zink-KB.',
-    unlockedBy: ['story-precedent-2019', 'story-gebreken-23-1'],
+    unlockedBy: ['story-hageman-2019', 'story-precedent-2019', 'story-gebreken-23-1'],
   },
   {
     id: 'jvb-kas-380',

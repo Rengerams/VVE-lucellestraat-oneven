@@ -664,7 +664,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
       const rx = THREE.MathUtils.clamp(savedRun.playerPos.x, WORLD_LIMITS.minX, WORLD_LIMITS.maxX);
       const rz = THREE.MathUtils.clamp(savedRun.playerPos.z, WORLD_LIMITS.minZ, WORLD_LIMITS.maxZ);
-      const ry = Math.max(groundHeightAt(rx, rz), savedRun.playerPos.y);
+      const ry = groundHeightAt(rx, rz);
       world.player.root.position.set(rx, ry, rz);
       world.player.root.rotation.y = savedRun.playerPos.yaw;
       roofNavLatched = ry > 2.4;
@@ -709,31 +709,31 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
       const onRoof = roofNavLatched;
 
-      // Stair ramp corridor hysteresis (wider exit buffer prevents pointer flipping near ramp edge)
+      // Stair ramp corridor hysteresis (wider exit buffer prevents pointer flipping near ramp/bridge edge)
       if (!onRoof) {
         stairDescendLatched = false;
         const inAscendEntry =
           px >= STAIR_RAMP.minX - 0.35 &&
           px <= STAIR_RAMP.maxX + 0.5 &&
           pz <= STAIR_RAMP.startZ + 0.45 &&
-          pz >= STAIR_RAMP.endZ - 0.5;
+          pz >= STAIR_RAMP.bridgeMinZ - 0.3;
         const farOutsideAscend =
           px < STAIR_RAMP.minX - 1.15 ||
           px > STAIR_RAMP.maxX + 1.15 ||
           pz > STAIR_RAMP.startZ + 1.35 ||
-          pz < STAIR_RAMP.endZ - 1.1;
+          pz < STAIR_RAMP.bridgeMinZ - 1.1;
         if (!stairAscendLatched && inAscendEntry) stairAscendLatched = true;
         else if (stairAscendLatched && farOutsideAscend) stairAscendLatched = false;
       } else {
         stairAscendLatched = false;
         const inDescendEntry =
-          px >= STAIR_RAMP.minX - 0.35 &&
+          px >= STAIR_RAMP.bridgeMinX - 0.25 &&
           px <= STAIR_RAMP.maxX + 0.6 &&
-          pz >= STAIR_RAMP.endZ - 0.25 &&
+          pz >= STAIR_RAMP.bridgeMinZ - 0.25 &&
           pz <= STAIR_RAMP.startZ + 0.5;
         const backOnRoof =
-          px < STAIR_RAMP.minX - 1.2 ||
-          pz < STAIR_RAMP.endZ - 1.35;
+          px < STAIR_RAMP.bridgeMinX - 1.2 ||
+          pz < STAIR_RAMP.bridgeMinZ - 1.2;
         if (!stairDescendLatched && inDescendEntry) stairDescendLatched = true;
         else if (stairDescendLatched && backOnRoof) stairDescendLatched = false;
       }
@@ -758,9 +758,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       };
 
       const rampX = (STAIR_RAMP.minX + STAIR_RAMP.maxX) * 0.5;
+      const bridgeMidZ = (STAIR_RAMP.bridgeMinZ + STAIR_RAMP.bridgeMaxZ) * 0.5;
 
       const guideToRampUp = () => {
-        const rampZ = stairAscendLatched ? STAIR_RAMP.endZ - 0.45 : STAIR_RAMP.startZ + 0.4;
+        const rampZ = stairAscendLatched ? bridgeMidZ : STAIR_RAMP.startZ + 0.4;
         currentGoalX = rampX;
         currentGoalZ = rampZ;
         currentGoalLabel = stairAscendLatched ? 'Loop de oosttrap op' : 'Oosttrap naar het dak';
@@ -799,7 +800,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // 3. All roof items & roof-level proof collected -> guide to east stair ramp, then forward down to street
       if (onRoof) {
-        const rampZ = stairDescendLatched ? STAIR_RAMP.startZ + 0.9 : STAIR_RAMP.endZ + 0.4;
+        const rampZ = stairDescendLatched ? STAIR_RAMP.startZ + 0.9 : bridgeMidZ;
         currentGoalX = rampX;
         currentGoalZ = rampZ;
         currentGoalLabel = stairDescendLatched ? 'Loop oosttrap af naar straat' : 'Oosttrap naar straat';
@@ -1234,6 +1235,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           x < BUILDING_BOUNDS.maxX + 1 &&
           z > BUILDING_BOUNDS.minZ - 1 &&
           z < BUILDING_BOUNDS.maxZ + 1) ||
+        (x > STAIR_RAMP.minX - 0.8 &&
+          x < STAIR_RAMP.maxX + 0.8 &&
+          z > STAIR_RAMP.bridgeMinZ - 0.8 &&
+          z < STAIR_RAMP.startZ + 0.8) ||
         x < WORLD_LIMITS.minX + 1 ||
         x > WORLD_LIMITS.maxX - 1 ||
         z < WORLD_LIMITS.minZ + 1 ||
@@ -1260,17 +1265,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const updateTrafficCars = (delta: number, elapsed: number) => {
       for (const car of trafficCars) {
-        car.group.position.x += car.direction * car.speed * delta;
-        car.group.position.z = car.laneZ;
-        if (car.group.position.x > WORLD_LIMITS.maxX + 9) {
-          car.group.position.x = WORLD_LIMITS.minX - 9;
-        } else if (car.group.position.x < WORLD_LIMITS.minX - 9) {
-          car.group.position.x = WORLD_LIMITS.maxX + 9;
+        const heroBlocking =
+          drivingCar &&
+          Math.abs(drivingCar.group.position.z - car.laneZ) < 1.8 &&
+          (drivingCar.group.position.x - car.group.position.x) * car.direction > 0 &&
+          Math.abs(drivingCar.group.position.x - car.group.position.x) < 3.6;
+        if (!heroBlocking) {
+          car.group.position.x += car.direction * car.speed * delta;
+          car.group.position.z = car.laneZ;
+          if (car.group.position.x > WORLD_LIMITS.maxX + 9) {
+            car.group.position.x = WORLD_LIMITS.minX - 9;
+          } else if (car.group.position.x < WORLD_LIMITS.minX - 9) {
+            car.group.position.x = WORLD_LIMITS.maxX + 9;
+          }
+          const wheelSpin = (car.speed * delta) / 0.33;
+          car.wheels.forEach((wheel) => {
+            wheel.rotation.z -= wheelSpin;
+          });
         }
-        const wheelSpin = (car.speed * delta) / 0.33;
-        car.wheels.forEach((wheel) => {
-          wheel.rotation.z -= wheelSpin;
-        });
         updateCarEyes(car, elapsed, delta);
       }
     };
@@ -1376,15 +1388,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     bossResultHandlerRef.current = (res: BossResultPayload) => {
       if (res.practice && res.outcome === 'defeat') {
-        score += res.bonusPoints;
         lastEvent = 'Bolsenbroek won het oefengevecht. Verzamel extra voordelen en probeer opnieuw!';
         emitSnapshot(true);
         return;
       }
       if (res.practice && res.outcome === 'victory') {
-        score += res.bonusPoints;
         lastEvent =
-          `Oefengevecht gewonnen! (+${res.bonusPoints} ptn) Verzamel nu alle dak- & 5:126 BW-stukken voor de echte ALV!`;
+          'Oefengevecht gewonnen (0 ptn in oefenmodus)! Verzamel alle dak- & 5:126 BW-stukken voor de echte ALV!';
         emitSnapshot(true);
         return;
       }
@@ -1694,6 +1704,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 greetedResidents.add(winRes.id);
                 score += 15;
                 recordHighScore(false);
+                persistSavegame(true);
                 fx.spawnBurst(
                   winRes.worldAnchor.x,
                   winRes.worldAnchor.y,
@@ -2113,13 +2124,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               z < BUILDING_BOUNDS.maxZ + 1.4) ||
             (x > STAIR_RAMP.minX - 1.5 &&
               x < STAIR_RAMP.maxX + 1.5 &&
-              z > STAIR_RAMP.endZ - 2 &&
+              z > STAIR_RAMP.bridgeMinZ - 2 &&
               z < STAIR_RAMP.startZ + 2) ||
+            Math.hypot(x - ALV_PODIUM_POS[0], z - ALV_PODIUM_POS[2]) < 1.35 ||
             world.cars.some(
               (other) =>
                 other !== car &&
-                other.mode !== 'traffic' &&
-                Math.hypot(x - other.group.position.x, z - other.group.position.z) < 2.5
+                Math.hypot(x - other.group.position.x, z - other.group.position.z) <
+                  (other.mode === 'traffic' ? 2.3 : 2.5)
             );
           if (!carBlocked(nextX, nextZ)) {
             car.group.position.x = nextX;
@@ -2192,6 +2204,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             carBonusEarned = true;
             score += 250;
             recordHighScore();
+            persistSavegame(true);
             lastEvent = 'AUTO-CINEMA! 60 meter leasebak-acteren voltooid. (+250 ptn)';
             gameAudio.playVictory();
             emitSnapshot(true);
@@ -2323,19 +2336,32 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             WORLD_LIMITS.maxZ
           );
 
-          // Prevent courtyard player from walking into solid building walls (if below roof height)
-          const insideFootprint =
-            nextX > BUILDING_BOUNDS.minX - 0.45 &&
-            nextX < BUILDING_BOUNDS.maxX + 0.45 &&
-            nextZ > BUILDING_BOUNDS.minZ - 0.45 &&
-            nextZ < BUILDING_BOUNDS.maxZ + 0.45;
+          // Prevent courtyard player from walking into solid building walls or stair sides, with smooth wall-sliding
+          const canPlayerStepTo = (tx: number, tz: number) => {
+            const insideFootprint =
+              tx > BUILDING_BOUNDS.minX - 0.45 &&
+              tx < BUILDING_BOUNDS.maxX + 0.45 &&
+              tz > BUILDING_BOUNDS.minZ - 0.45 &&
+              tz < BUILDING_BOUNDS.maxZ + 0.45;
+            const targetGround = groundHeightAt(tx, tz);
+            if (
+              insideFootprint &&
+              currentY < BUILDING_BOUNDS.roofY - 0.7 &&
+              targetGround >= BUILDING_BOUNDS.roofY
+            ) {
+              return false;
+            }
+            return targetGround - currentY <= 1.2;
+          };
 
-          const targetGround = groundHeightAt(nextX, nextZ);
-
-          if (!(insideFootprint && currentY < BUILDING_BOUNDS.roofY - 0.7 && targetGround >= BUILDING_BOUNDS.roofY)) {
-            // Also disallow walking into high ramp drop from courtyard side
-            if (targetGround - currentY <= 1.2) {
+          if (canPlayerStepTo(nextX, nextZ)) {
+            world.player.root.position.x = nextX;
+            world.player.root.position.z = nextZ;
+          } else {
+            if (canPlayerStepTo(nextX, prevZ)) {
               world.player.root.position.x = nextX;
+            }
+            if (canPlayerStepTo(world.player.root.position.x, nextZ)) {
               world.player.root.position.z = nextZ;
             }
           }
@@ -2445,6 +2471,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               dashCooldown = 0;
               score += 50;
               recordHighScore(false);
+              persistSavegame(true);
               gameAudio.playCoffeeSip();
               fx.spawnBurst(cup.x, cup.y + 0.3, cup.z, 0xfbbf24, 14, 4.2, 4.0, 0.75);
               popups.spawn(cup.x, cup.y + 1.2, cup.z, 'BAKKIE TROOST +15% · +50!', '#fde047');
@@ -2548,6 +2575,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 h.group.visible = false;
                 score += 50;
                 recordHighScore(false);
+                persistSavegame(true);
                 shakeTrauma = Math.max(shakeTrauma, 0.25);
                 gameAudio.playBossHit();
                 fx.spawnBurst(h.group.position.x, h.group.position.y + 1.0, h.group.position.z, 0xfbbf24, 22, 6.4, 5.2, 0.95);
@@ -2622,6 +2650,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   qualityLabel: getQualityLabel(),
                 });
               } else {
+                persistSavegame(true);
                 emitSnapshot(true);
               }
               break;

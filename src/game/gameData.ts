@@ -46,12 +46,12 @@ export const WORLD_LIMITS = {
   maxZ: 18,
 };
 
-// Ramp connecting courtyard (z = 11.5, y = 0) up to roof edge (z = -1.5, y = 6.4) along east side
+// Ramp connecting courtyard (z = 11.5, y = 0) up to top landing bridge (z = 0.5, y = 6.4) along east side
 export const STAIR_RAMP = {
   minX: 14.2,
   maxX: 17.6,
   startZ: 11.5,
-  endZ: -1.5,
+  endZ: 0.5,
   bridgeMinX: 13.0,
   bridgeMaxX: 17.6,
   bridgeMinZ: -2.5,

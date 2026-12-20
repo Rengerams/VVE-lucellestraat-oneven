@@ -138,6 +138,36 @@ assert(
   'Adaptive laptop performance optimization and rain density scaling are wired'
 );
 
+// 8. Verify every EVIDENCE_DECK_ITEMS and JVB_BINGO_TILES unlockedBy ID exists in WORLD_ITEMS
+const evidenceDeckMatch = bossText.match(/EVIDENCE_DECK_ITEMS:\s*EvidenceCardDef\[\]\s*=\s*\[([\s\S]*?)\];/);
+assert(Boolean(evidenceDeckMatch), 'Found EVIDENCE_DECK_ITEMS definition');
+if (evidenceDeckMatch) {
+  const deckIds = [...evidenceDeckMatch[1].matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
+  assert(deckIds.length === 10, `All 10 evidence cards defined (found ${deckIds.length})`);
+  for (const id of deckIds) {
+    assert(uniqueItemIds.has(id), `Evidence deck card ID exists in WORLD_ITEMS: ${id}`);
+  }
+}
+
+const bingoDataText = read('src/data/bingoData.ts');
+const bingoArrayMatches = [...bingoDataText.matchAll(/unlockedBy:\s*\[([^\]]+)\]/g)];
+const bingoTileIds = bingoArrayMatches.flatMap((m) =>
+  [...m[1].matchAll(/'([^']+)'/g)].map((inner) => inner[1])
+);
+assert(bingoTileIds.length > 0, `Found ${bingoTileIds.length} JVB_BINGO_TILES unlockedBy references`);
+for (const id of bingoTileIds) {
+  assert(uniqueItemIds.has(id), `Bingo tile unlockedBy ID exists in WORLD_ITEMS: ${id}`);
+}
+
+assert(
+  gameData.includes('endZ: 0.5') && gameData.includes('bridgeMaxZ: 0.5'),
+  'STAIR_RAMP.endZ aligns cleanly with STAIR_RAMP.bridgeMaxZ'
+);
+assert(
+  bossText.includes('const reward = practice') && !canvasText.includes('if (res.practice && res.outcome === \'victory\') {\n        score += res.bonusPoints;'),
+  'Practice ALV mode cannot farm bonus points'
+);
+
 if (failed > 0) {
   console.error(`\nSmoke test failed with ${failed} error(s).`);
   process.exit(1);

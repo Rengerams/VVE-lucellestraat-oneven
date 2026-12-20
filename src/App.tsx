@@ -18,6 +18,7 @@ import {
 import { gameAudio, MusicTrackId } from './game/audio';
 import {
   computeAlvPerks,
+  getCampaignProgress,
   loadSavedGame,
   type EndingId,
   type QualityMode,
@@ -797,6 +798,7 @@ export default function App() {
       {showEpicIntro && !dossierOpen && (
         <EpicIntro
           muted={muted}
+          savedGame={savedGame}
           onToggleMute={handleToggleMute}
           onStart={() => {
             gameAudio.playFanfare();
@@ -807,6 +809,11 @@ export default function App() {
             }
             setShowEpicIntro(false);
             setPhase('playing');
+          }}
+          onStartNew={() => {
+            gameAudio.playFanfare();
+            setShowEpicIntro(false);
+            handleRestart();
           }}
           onSkip={() => {
             if (musicOn && !muted) {
@@ -859,15 +866,8 @@ export default function App() {
           onOpenMiniGamePicker={() => setMiniGamePickerOpen(true)}
           onSummonManager={() => setSummonNpcToken((t) => t + 1)}
           onStartBossPractice={() => {
-            const roofDone =
-              WORLD_ITEMS.filter(
-                (i) => i.category === 'dakinspectie' && snapshot.collectedIds.includes(i.id)
-              ).length >= 5;
-            const proofDone =
-              WORLD_ITEMS.filter(
-                (i) => i.category === 'bewijs' && snapshot.collectedIds.includes(i.id)
-              ).length >= 4;
-            handleTriggerBoss(!(roofDone && proofDone));
+            const { readyForAlv } = getCampaignProgress(snapshot.collectedIds);
+            handleTriggerBoss(!readyForAlv);
           }}
           bingoOpen={bingoOpen}
           onBingoOpenChange={setBingoOpen}
@@ -899,7 +899,9 @@ export default function App() {
         >
           <Suspense fallback={null}>
             <BuurtStuntModal
+              key={activeStuntId}
               stuntId={activeStuntId}
+              alreadyCompleted={snapshot.collectedIds.includes(activeStuntId)}
               onComplete={handleStuntComplete}
               onCancel={() => setActiveStuntId(null)}
             />

@@ -197,6 +197,7 @@ const HAGEMAN_FINDINGS: HagemanFinding[] = [
 
 interface BuurtStuntModalProps {
   stuntId: string;
+  alreadyCompleted?: boolean;
   onComplete: (stuntId: string, bonusPoints: number) => void;
   onCancel: () => void;
 }
@@ -219,6 +220,7 @@ const initialGulls = (): GullTarget[] => [
 
 export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   stuntId,
+  alreadyCompleted = false,
   onComplete,
   onCancel,
 }) => {
@@ -455,26 +457,29 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     });
   };
 
-  const handleHagemanAnswer = (optionIdx: number) => {
-    if (wonRef.current) return;
-    const item = HAGEMAN_FINDINGS[hagemanIdx];
-    if (!item) return;
-    if (optionIdx === item.correctIndex) {
-      gameAudio.playDrill();
-      setHagemanFeedback(`✓ ${item.rightNote}`);
-      const next = hagemanIdx + 1;
-      if (next >= HAGEMAN_FINDINGS.length) {
-        finishStunt(220);
+  const handleHagemanAnswer = useCallback(
+    (optionIdx: number) => {
+      if (wonRef.current) return;
+      const item = HAGEMAN_FINDINGS[hagemanIdx];
+      if (!item) return;
+      if (optionIdx === item.correctIndex) {
+        gameAudio.playDrill();
+        setHagemanFeedback(`✓ ${item.rightNote}`);
+        const next = hagemanIdx + 1;
+        if (next >= HAGEMAN_FINDINGS.length) {
+          finishStunt(220);
+        } else {
+          setHagemanIdx(next);
+        }
       } else {
-        setHagemanIdx(next);
+        gameAudio.playBoing();
+        setHagemanFeedback(`✗ ${item.wrongQuip}`);
+        setHagemanShake(true);
+        scheduleTimeout(() => setHagemanShake(false), 260);
       }
-    } else {
-      gameAudio.playBoing();
-      setHagemanFeedback(`✗ ${item.wrongQuip}`);
-      setHagemanShake(true);
-      scheduleTimeout(() => setHagemanShake(false), 260);
-    }
-  };
+    },
+    [finishStunt, hagemanIdx, scheduleTimeout]
+  );
 
   const handleStandAnswer = useCallback(
     (optionIdx: number) => {
@@ -590,10 +595,10 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   }, [
     handleCancelSafe,
     handleDynamoTap,
+    handleHagemanAnswer,
     handleRodNudge,
     handleScrewHit,
     handleStandAnswer,
-    hagemanIdx,
     stuntId,
   ]);
 
@@ -717,7 +722,11 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               disabled={won}
               className="w-full rounded-lg border-2 border-black bg-emerald-500 py-3 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
             >
-              {won ? 'GELUKT! +180 BONUS!' : 'SCHROEF VAST! [SPATIE]'}
+              {won
+                ? alreadyCompleted
+                  ? 'OPNIEUW BEHAALD! (OEFENRONDE)'
+                  : 'GELUKT! +180 BONUS!'
+                : 'SCHROEF VAST! [SPATIE]'}
             </button>
           </div>
         )}
@@ -760,7 +769,11 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               disabled={won}
               className="w-full rounded-lg border-2 border-black bg-amber-400 py-3.5 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
             >
-              {won ? 'LICHT AAN! +180 BONUS!' : 'ZWENGEL AAN! [SPATIE]'}
+              {won
+                ? alreadyCompleted
+                  ? 'LICHT AAN! (OEFENRONDE)'
+                  : 'LICHT AAN! +180 BONUS!'
+                : 'ZWENGEL AAN! [SPATIE]'}
             </button>
           </div>
         )}
@@ -803,7 +816,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               {won && (
                 <div className="absolute inset-0 flex items-center justify-center bg-emerald-600/90 text-center">
                   <p className="text-2xl font-black text-white">
-                    DAK SCHOON! +200 BONUS!
+                    {alreadyCompleted ? 'DAK SCHOON! (OEFENRONDE)' : 'DAK SCHOON! +200 BONUS!'}
                   </p>
                 </div>
               )}
@@ -859,7 +872,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             ) : (
               <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
                 <p className="text-xl font-black text-emerald-200">
-                  DOSSIER 10079 VRIJGESPEELD! +220 BONUS!
+                  {alreadyCompleted
+                    ? 'DOSSIER 10079 GECONTROLEERD! (OEFENRONDE)'
+                    : 'DOSSIER 10079 VRIJGESPEELD! +220 BONUS!'}
                 </p>
                 <p className="text-xs text-slate-200">
                   Hageman (ir. G.W.J. van Drie): geen overdrijving over instorting, maar wél
@@ -923,7 +938,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             ) : (
               <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
                 <p className="text-xl font-black text-emerald-200">
-                  SCHACHT VASTGELEGD! +220 BONUS!
+                  {alreadyCompleted
+                    ? 'SCHACHT GECONTROLEERD! (OEFENRONDE)'
+                    : 'SCHACHT VASTGELEGD! +220 BONUS!'}
                 </p>
                 <p className="text-xs text-slate-200">
                   De eenzame rode baksteen mag met vervroegd pensioen — onafhankelijke toetsing
@@ -976,7 +993,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
               {won && (
                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-emerald-600/90 text-center">
-                  <p className="text-2xl font-black text-white">WATERPAS! +200 BONUS!</p>
+                  <p className="text-2xl font-black text-white">
+                    {alreadyCompleted ? 'WATERPAS! (OEFENRONDE)' : 'WATERPAS! +200 BONUS!'}
+                  </p>
                 </div>
               )}
             </div>
@@ -1056,7 +1075,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               </>
             ) : (
               <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
-                <p className="text-2xl font-black text-emerald-200">BINGO!! +240 BONUS!</p>
+                <p className="text-2xl font-black text-emerald-200">
+                  {alreadyCompleted ? 'BINGO!! (OEFENRONDE)' : 'BINGO!! +240 BONUS!'}
+                </p>
                 <p className="text-xs text-slate-200">
                   Drie officiële VvE-antwoorden op een rij! Antwoord over de lege pagina 4?
                   “Zie de website.”

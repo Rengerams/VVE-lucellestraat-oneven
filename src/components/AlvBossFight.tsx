@@ -116,7 +116,7 @@ const EVIDENCE_DECK_ITEMS: EvidenceCardDef[] = [
   { id: 'story-hageman-2019', title: 'Hageman-rapport 10079', matches: 'hageman' },
   { id: 'dak-gevolgschade', title: 'Schadefoto’s 23-1', matches: 'blanco' },
   { id: 'dak-plooivorming', title: 'TTC Dakinspectie Plooivorming', matches: 'blanco' },
-  { id: 'dak-bitumen', title: 'Doorgeschroefd Kaal Bitumen', matches: 'goedpunt' },
+  { id: 'dak-daktrim', title: 'Verouderde daktrim ("Niet Oke")', matches: 'goedpunt' },
   { id: 'actie-deurdranger', title: 'Deurdranger Hek Nr. 1', matches: 'goedpunt' },
   { id: 'actie-berging', title: '0W Bergingslamp', matches: 'goedpunt' },
 ];
@@ -343,10 +343,11 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         practice,
       });
       setResolvedEnding(ending);
-      const reward =
-        (practice ? 150 : 500) +
-        finalCombo * 25 +
-        (ending === 'geheim' ? 500 : ending === 'goed' ? 250 : 0);
+      const reward = practice
+        ? 0
+        : 500 +
+          finalCombo * 25 +
+          (ending === 'geheim' ? 500 : ending === 'goed' ? 250 : 0);
       setBonusTotal(reward);
       statusRef.current = 'won';
       setStatus('won');
@@ -643,10 +644,9 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                 {practice ? 'Oefen-ALV gewonnen!' : endingDetail.title}
               </p>
               <p className="text-xs text-slate-200 sm:text-sm">
-                +{bonusTotal} bonuspunten
                 {practice
-                  ? ' · Verzamel het volledige dak- en 5:126 BW-dossier voor de echte ALV-uitkomst.'
-                  : ' op zak.'}
+                  ? 'Oefenronde voltooid (0 ptn in oefenmodus) · Verzamel het volledige dak- en 5:126 BW-dossier voor de echte ALV-uitkomst.'
+                  : `+${bonusTotal} bonuspunten op zak.`}
               </p>
               <button
                 type="button"

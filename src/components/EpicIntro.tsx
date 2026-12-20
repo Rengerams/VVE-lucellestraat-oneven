@@ -12,11 +12,14 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { gameAudio } from '../game/audio';
+import type { SavedGameState } from '../game/campaign';
 
 interface EpicIntroProps {
   muted: boolean;
+  savedGame?: SavedGameState | null;
   onToggleMute: () => void;
   onStart: () => void;
+  onStartNew?: () => void;
   onSkip: () => void;
   onOpenDossier: () => void;
 }
@@ -149,8 +152,10 @@ const MARQUEE_QUOTES = [
 
 export const EpicIntro: React.FC<EpicIntroProps> = ({
   muted,
+  savedGame,
   onToggleMute,
   onStart,
+  onStartNew,
   onSkip,
   onOpenDossier,
 }) => {
@@ -711,17 +716,36 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   className="flex w-full items-center justify-center gap-2.5 rounded-xl border-4 border-stone-950 bg-amber-400 px-6 py-4 font-[var(--font-display)] text-lg font-black uppercase tracking-wide text-stone-950 shadow-[6px_6px_0px_#b91c1c] hover:bg-amber-300 sm:text-xl"
                 >
                   <Play className="h-5 w-5 fill-stone-950" aria-hidden="true" />
-                  <span>Start de filmische chaos (+ deuntje)</span>
+                  <span>
+                    {savedGame
+                      ? `Hervat voortgang (${savedGame.collectedIds.length}/27 · ${savedGame.score} ptn)`
+                      : 'Start de filmische chaos (+ deuntje)'}
+                  </span>
                 </motion.button>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={onSkip}
-                    className="rounded-lg border-2 border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/15"
-                  >
-                    Ga naar 3D-overzicht
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={onSkip}
+                      className="rounded-lg border-2 border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/15"
+                    >
+                      Ga naar 3D-overzicht
+                    </button>
+                    {savedGame && onStartNew && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSoundUnlocked(true);
+                          soundUnlockedRef.current = true;
+                          onStartNew();
+                        }}
+                        className="rounded-lg border-2 border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-white/15"
+                      >
+                        Nieuwe ronde
+                      </button>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={onOpenDossier}

@@ -51,6 +51,7 @@ import type { WorldItemPhoto } from '../game/gameData';
 import {
   ALV_PODIUM_POS,
   BUILDING_BOUNDS,
+  STAIR_RAMP,
   WORLD_ITEMS,
   WORLD_LIMITS,
 } from '../game/gameData';
@@ -361,17 +362,19 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
 
           <div className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onOpenMiniGamePicker();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#12161e]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
-            >
-              <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-              <span>Mini-games (7)</span>
-            </button>
+            {snapshot.phase === 'playing' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenMiniGamePicker();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#12161e]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
+              >
+                <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                <span>Mini-games (7)</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -565,8 +568,14 @@ export const GameHud: React.FC<GameHudProps> = ({
 
                     return (
                       <>
-                        {/* Road strip */}
-                        <rect x={0} y={toY(11.8)} width={120} height={10} fill="rgba(148,163,184,0.16)" />
+                        {/* Road strip (z = 9.2..15.0) */}
+                        <rect
+                          x={0}
+                          y={toY(9.2)}
+                          width={120}
+                          height={toY(15.0) - toY(9.2)}
+                          fill="rgba(148,163,184,0.16)"
+                        />
                         {/* Lucellestraat Building / Roof Footprint */}
                         <rect
                           x={bx}
@@ -578,12 +587,19 @@ export const GameHud: React.FC<GameHudProps> = ({
                           stroke={playerOnRoof ? 'rgba(255,255,255,0.45)' : 'rgba(248,113,113,0.45)'}
                           strokeWidth={playerOnRoof ? 0.9 : 1.0}
                         />
-                        {/* East Stair Ramp */}
+                        {/* East Stair Top Bridge + Ramp */}
                         <rect
-                          x={toX(14.2)}
-                          y={toY(-1.5)}
-                          width={toX(17.6) - toX(14.2)}
-                          height={toY(11.5) - toY(-1.5)}
+                          x={toX(STAIR_RAMP.bridgeMinX)}
+                          y={toY(STAIR_RAMP.bridgeMinZ)}
+                          width={toX(STAIR_RAMP.bridgeMaxX) - toX(STAIR_RAMP.bridgeMinX)}
+                          height={toY(STAIR_RAMP.bridgeMaxZ) - toY(STAIR_RAMP.bridgeMinZ)}
+                          fill={needStairs ? 'rgba(251,191,36,0.55)' : 'rgba(245,158,11,0.28)'}
+                        />
+                        <rect
+                          x={toX(STAIR_RAMP.minX)}
+                          y={toY(STAIR_RAMP.endZ)}
+                          width={toX(STAIR_RAMP.maxX) - toX(STAIR_RAMP.minX)}
+                          height={toY(STAIR_RAMP.startZ) - toY(STAIR_RAMP.endZ)}
                           fill={needStairs ? 'rgba(251,191,36,0.65)' : 'rgba(245,158,11,0.28)'}
                           stroke={needStairs ? '#fde047' : 'none'}
                           strokeWidth={0.7}
