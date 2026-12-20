@@ -45,6 +45,12 @@ import type {
   VirtualInputState,
 } from '../game/GameCanvas';
 import type { WorldItemPhoto } from '../game/gameData';
+import {
+  ALV_PODIUM_POS,
+  BUILDING_BOUNDS,
+  WORLD_ITEMS,
+  WORLD_LIMITS,
+} from '../game/gameData';
 
 interface GameHudProps {
   snapshot: GameHudSnapshot;
@@ -492,6 +498,123 @@ export const GameHud: React.FC<GameHudProps> = ({
                 </button>
               </div>
               </>
+            )}
+
+            {/* Compact Live Lucellestraat Mini-Radar (desktop/tablet during gameplay) */}
+            {snapshot.phase === 'playing' && !isShortViewport && !menuOpen && snapshot.playerPos && (
+              <div
+                aria-label="Minikaart Lucellestraat"
+                className="pointer-events-none absolute right-0 top-full mt-2 hidden rounded-lg border border-white/15 bg-[#12161e]/88 p-1.5 text-white shadow-lg sm:block"
+              >
+                <div className="mb-1 flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-slate-400">
+                  <span>Radar 1–35</span>
+                  <span className="text-amber-300">
+                    {WORLD_ITEMS.length - snapshot.collectedIds.length} over
+                  </span>
+                </div>
+                <svg
+                  viewBox="0 0 120 90"
+                  className="h-[74px] w-[104px] rounded bg-black/45"
+                  aria-hidden="true"
+                >
+                  {(() => {
+                    const toX = (wx: number) =>
+                      ((wx - WORLD_LIMITS.minX) / (WORLD_LIMITS.maxX - WORLD_LIMITS.minX)) * 120;
+                    const toY = (wz: number) =>
+                      ((wz - WORLD_LIMITS.minZ) / (WORLD_LIMITS.maxZ - WORLD_LIMITS.minZ)) * 90;
+                    const bx = toX(BUILDING_BOUNDS.minX);
+                    const by = toY(BUILDING_BOUNDS.minZ);
+                    const bw = toX(BUILDING_BOUNDS.maxX) - bx;
+                    const bh = toY(BUILDING_BOUNDS.maxZ) - by;
+                    const alvX = toX(ALV_PODIUM_POS[0]);
+                    const alvY = toY(ALV_PODIUM_POS[2]);
+                    const padX = toX(-13.0);
+                    const padY = toY(8.4);
+                    const px = toX(snapshot.playerPos.x);
+                    const py = toY(snapshot.playerPos.z);
+
+                    return (
+                      <>
+                        {/* Road strip */}
+                        <rect x={0} y={toY(11.8)} width={120} height={10} fill="rgba(148,163,184,0.16)" />
+                        {/* Lucellestraat Roof */}
+                        <rect
+                          x={bx}
+                          y={by}
+                          width={bw}
+                          height={bh}
+                          rx={2}
+                          fill="rgba(51,65,85,0.65)"
+                          stroke="rgba(255,255,255,0.2)"
+                          strokeWidth={0.8}
+                        />
+                        {/* East Stair Ramp */}
+                        <rect
+                          x={toX(14.2)}
+                          y={toY(-1.5)}
+                          width={toX(17.6) - toX(14.2)}
+                          height={toY(11.5) - toY(-1.5)}
+                          fill="rgba(245,158,11,0.28)"
+                        />
+                        {/* Courtyard Bounce Pad */}
+                        <circle cx={padX} cy={padY} r={2.2} fill="#f59e0b" opacity={0.85} />
+                        {/* ALV Table */}
+                        <rect
+                          x={alvX - 2.4}
+                          y={alvY - 2.4}
+                          width={4.8}
+                          height={4.8}
+                          rx={1}
+                          fill={readyForAlv ? '#ef4444' : '#f87171'}
+                          stroke="#ffffff"
+                          strokeWidth={0.6}
+                        />
+                        {/* Remaining Collectibles */}
+                        {WORLD_ITEMS.map((item) => {
+                          if (snapshot.collectedIds.includes(item.id)) return null;
+                          const color =
+                            item.category === 'dakinspectie'
+                              ? '#fbbf24'
+                              : item.category === 'bewijs'
+                              ? '#38bdf8'
+                              : item.category === 'actiepunt'
+                              ? '#34d399'
+                              : '#c084fc';
+                          return (
+                            <circle
+                              key={item.id}
+                              cx={toX(item.position[0])}
+                              cy={toY(item.position[2])}
+                              r={1.75}
+                              fill={color}
+                            />
+                          );
+                        })}
+                        {/* Active Car Mission Target */}
+                        {snapshot.carMission?.active && (
+                          <circle
+                            cx={toX(snapshot.carMission.nextProxyX)}
+                            cy={toY(snapshot.carMission.nextProxyZ)}
+                            r={3.3}
+                            fill="none"
+                            stroke="#fde047"
+                            strokeWidth={1.2}
+                          />
+                        )}
+                        {/* Player Dot */}
+                        <circle
+                          cx={px}
+                          cy={py}
+                          r={3.0}
+                          fill={driving ? '#ef4444' : '#ffffff'}
+                          stroke="#0f172a"
+                          strokeWidth={1}
+                        />
+                      </>
+                    );
+                  })()}
+                </svg>
+              </div>
             )}
           </div>
         </div>

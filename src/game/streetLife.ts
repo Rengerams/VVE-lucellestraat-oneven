@@ -22,9 +22,21 @@ export interface WindowResidentActor {
   nextSpeakTimer: number;
 }
 
+export interface CoffeePickupActor {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  mesh: THREE.Group;
+  cooldown: number;
+}
+
 export interface StreetLifeController {
   windowResidents: WindowResidentActor[];
   clickables: THREE.Object3D[];
+  bouncePad: { x: number; z: number; radius: number; pulse: () => void };
+  coffeePickups: CoffeePickupActor[];
+  leakCoords: ReadonlyArray<{ x: number; baseY: number; z: number }>;
   update: (
     delta: number,
     elapsed: number,
@@ -637,6 +649,103 @@ export function buildStreetLife(
     };
   });
 
+  // 6. Courtyard Roof-Bounce Pad ("Noodreparatie-Veer") & 3 Respawning Espresso Boosts
+  const padGroup = new THREE.Group();
+  const padBaseGeo = new THREE.CylinderGeometry(1.1, 1.25, 0.16, 18);
+  const padTopGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.1, 18);
+  const padRingGeo = new THREE.RingGeometry(1.15, 1.38, 24);
+  const padBaseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.6 });
+  const padTopMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xd97706,
+    emissiveIntensity: 0.55,
+    roughness: 0.3,
+  });
+  const padRingMat = new THREE.MeshBasicMaterial({
+    color: 0xfde047,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.72,
+  });
+  disposables.push(padBaseGeo, padTopGeo, padRingGeo, padBaseMat, padTopMat, padRingMat);
+
+  const padBase = new THREE.Mesh(padBaseGeo, padBaseMat);
+  padBase.position.y = 0.08;
+  const padTop = new THREE.Mesh(padTopGeo, padTopMat);
+  padTop.position.y = 0.2;
+  const padRing = new THREE.Mesh(padRingGeo, padRingMat);
+  padRing.rotation.x = -Math.PI / 2;
+  padRing.position.y = 0.03;
+  padGroup.add(padBase, padTop, padRing);
+  const PAD_X = -13.0;
+  const PAD_Z = 8.4;
+  padGroup.position.set(PAD_X, 0, PAD_Z);
+  scene.add(padGroup);
+
+  let padSquash = 0;
+  const bouncePad = {
+    x: PAD_X,
+    z: PAD_Z,
+    radius: 1.25,
+    pulse: () => {
+      padSquash = 1.0;
+    },
+  };
+
+  // 3 Respawning Espresso Boosts ("Bakkie Troost")
+  const mugBodyGeo = new THREE.CylinderGeometry(0.22, 0.18, 0.34, 12);
+  const mugRimGeo = new THREE.TorusGeometry(0.2, 0.03, 6, 12);
+  const mugHaloGeo = new THREE.RingGeometry(0.35, 0.48, 18);
+  const mugMat = new THREE.MeshStandardMaterial({
+    color: 0xfef3c7,
+    emissive: 0xb45309,
+    emissiveIntensity: 0.45,
+    roughness: 0.3,
+  });
+  const coffeeTopMat = new THREE.MeshStandardMaterial({
+    color: 0x3b1e0a,
+    roughness: 0.2,
+  });
+  const mugHaloMat = new THREE.MeshBasicMaterial({
+    color: 0xfbbf24,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.65,
+  });
+  disposables.push(mugBodyGeo, mugRimGeo, mugHaloGeo, mugMat, coffeeTopMat, mugHaloMat);
+
+  const coffeeSpots = [
+    { id: 'coffee-roof', x: 0.2, y: BUILDING_BOUNDS.roofY + 0.55, z: -0.4 },
+    { id: 'coffee-west', x: -6.8, y: 0.55, z: 9.6 },
+    { id: 'coffee-east', x: 7.4, y: 0.55, z: 13.4 },
+  ];
+
+  const coffeePickups: CoffeePickupActor[] = coffeeSpots.map((spot) => {
+    const group = new THREE.Group();
+    const mug = new THREE.Mesh(mugBodyGeo, mugMat);
+    mug.castShadow = true;
+    const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 10), coffeeTopMat);
+    coffee.position.y = 0.16;
+    disposables.push(coffee.geometry);
+    const handle = new THREE.Mesh(mugRimGeo, mugMat);
+    handle.scale.set(0.55, 0.65, 1);
+    handle.position.set(0.22, 0.02, 0);
+    const halo = new THREE.Mesh(mugHaloGeo, mugHaloMat);
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.y = -0.38;
+    group.add(mug, coffee, handle, halo);
+    group.position.set(spot.x, spot.y, spot.z);
+    scene.add(group);
+    return {
+      id: spot.id,
+      x: spot.x,
+      y: spot.y,
+      z: spot.z,
+      mesh: group,
+      cooldown: 0,
+    };
+  });
+
   let leakFactor = 0;
   let lampGlow = 0.2;
 
@@ -657,6 +766,23 @@ export function buildStreetLife(
   };
 
   const update: StreetLifeController['update'] = (delta, elapsed, state) => {
+    // Bounce pad idle pulse & squash recovery
+    padSquash = THREE.MathUtils.damp(padSquash, 0, 8, delta);
+    padTop.position.y = 0.2 + Math.sin(elapsed * 3.2) * 0.03 + padSquash * 0.22;
+    padRing.scale.setScalar(1 + Math.sin(elapsed * 3.6) * 0.06);
+
+    // Respawning espresso boosts
+    coffeePickups.forEach((cup, ci) => {
+      if (cup.cooldown > 0) {
+        cup.cooldown = Math.max(0, cup.cooldown - delta);
+        cup.mesh.visible = cup.cooldown <= 0;
+      } else {
+        cup.mesh.visible = true;
+        cup.mesh.rotation.y = elapsed * 2.2 + ci;
+        cup.mesh.position.y = cup.y + Math.sin(elapsed * 3.4 + ci) * 0.14;
+      }
+    });
+
     // Update Amsterdam streetlamps & subtle twilight/rain warm glow
     const targetGlow = state.isEveningOrRain ? 1.85 : 0.22;
     lampGlow = THREE.MathUtils.damp(lampGlow, targetGlow, 3.2, delta);
@@ -723,5 +849,13 @@ export function buildStreetLife(
     });
   };
 
-  return { windowResidents, clickables, update, pickQuote };
+  return {
+    windowResidents,
+    clickables,
+    bouncePad,
+    coffeePickups,
+    leakCoords,
+    update,
+    pickQuote,
+  };
 }

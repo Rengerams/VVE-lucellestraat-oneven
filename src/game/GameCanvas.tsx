@@ -160,6 +160,7 @@ export interface GameHudSnapshot {
   carMission: CarMissionStateSnapshot | null;
   carMissionWon: boolean;
   endingId: EndingId | null;
+  playerPos?: { x: number; z: number; yaw: number };
 }
 
 export interface VirtualInputState {
@@ -525,6 +526,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let walkCycle = 0;
     let invulnerableTimer = 0;
     let stuntCooldown = 0;
+    let bounceCooldown = 0;
+    let puddleSplashCooldown = 0;
+    const hazardStunTimers = new Map<string, number>();
+    const greetedResidents = new Set<string>();
     const suppressedStuntIds = new Set<string>();
 
     let combo = 0;
@@ -827,6 +832,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         carMission: drivingCar || carMissionSnap.active ? carMissionSnap : null,
         carMissionWon,
         endingId,
+        playerPos: {
+          x: px,
+          z: pz,
+          yaw: drivingCar ? drivingCar.group.rotation.y : world.player.root.rotation.y,
+        },
       });
     };
 
@@ -1381,6 +1391,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       elapsedSeconds = 0;
       invulnerableTimer = 0;
       stuntCooldown = 0;
+      bounceCooldown = 0;
+      puddleSplashCooldown = 0;
+      hazardStunTimers.clear();
+      greetedResidents.clear();
+      world.hazards.forEach((h) => {
+        h.group.visible = true;
+      });
+      world.streetLife.coffeePickups.forEach((cup) => {
+        cup.cooldown = 0;
+        cup.mesh.visible = true;
+      });
       suppressedStuntIds.clear();
       velocityY = 0;
       knockbackVx = 0;
@@ -1480,6 +1501,28 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               });
               winRes.activeQuote = q;
               winRes.quoteTimer = 5.4;
+              if (!greetedResidents.has(winRes.id)) {
+                greetedResidents.add(winRes.id);
+                score += 15;
+                recordHighScore(false);
+                fx.spawnBurst(
+                  winRes.worldAnchor.x,
+                  winRes.worldAnchor.y,
+                  winRes.worldAnchor.z,
+                  0x34d399,
+                  10,
+                  3.5,
+                  3.2,
+                  0.7
+                );
+                popups.spawn(
+                  winRes.worldAnchor.x,
+                  winRes.worldAnchor.y + 0.7,
+                  winRes.worldAnchor.z,
+                  'BUURTSTEUN +15!',
+                  '#6ee7b7'
+                );
+              }
               gameAudio.playWackyPop(true);
               lastEvent = `${winRes.name}: “${q}”`;
               emitSnapshot(true);
@@ -1664,8 +1707,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       updateTrafficCars(delta, elapsed);
       if (heroCar) updateCarEyes(heroCar, elapsed, delta);
 
-      // Update hazards patrol & player collision
+      // Update hazards patrol & stun recovery
       world.hazards.forEach((h) => {
+        const stunRem = hazardStunTimers.get(h.config.id) ?? 0;
+        if (stunRem > 0) {
+          const nextStun = Math.max(0, stunRem - delta);
+          hazardStunTimers.set(h.config.id, nextStun);
+          h.group.visible = nextStun <= 0;
+        } else {
+          h.group.visible = true;
+        }
         const angle = elapsed * h.config.speed + h.phase;
         h.group.position.x = h.basePos.x + Math.cos(angle) * h.config.patrolRadius;
         h.group.position.z = h.basePos.z + Math.sin(angle) * (h.config.patrolRadius * 0.65);
@@ -2146,6 +2197,73 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
         wasGrounded = isGrounded;
 
+        if (bounceCooldown > 0) bounceCooldown = Math.max(0, bounceCooldown - delta);
+        if (puddleSplashCooldown > 0) puddleSplashCooldown = Math.max(0, puddleSplashCooldown - delta);
+
+        // Courtyard Bounce Pad ("Noodreparatie-Veer") -> launch straight onto the roof!
+        if (!drivingCar && bounceCooldown <= 0) {
+          const pad = world.streetLife.bouncePad;
+          const bDist = Math.hypot(world.player.root.position.x - pad.x, world.player.root.position.z - pad.z);
+          if (bDist < pad.radius && world.player.root.position.y < 1.2) {
+            bounceCooldown = 0.9;
+            velocityY = 19.6;
+            knockbackVz = Math.min(knockbackVz, -2.6);
+            isGrounded = false;
+            coyoteTimer = 0;
+            pad.pulse();
+            gameAudio.playBoing();
+            shakeTrauma = Math.max(shakeTrauma, 0.2);
+            fx.spawnBurst(pad.x, 0.35, pad.z, 0xfbbf24, 16, 4.8, 5.2, 0.85);
+            popups.spawn(pad.x, 1.8, pad.z, 'BOING! NAAR HET DAK!', '#fde047');
+            lastEvent = 'Noodreparatie-veer gelanceerd! Direct door naar het dak van Lucellestraat 1–35.';
+            emitSnapshot(true);
+          }
+        }
+
+        // Respawning Espresso Boosts ("Bakkie Troost") -> +15% Geduld, +50 ptn & instant Dash!
+        if (!drivingCar) {
+          for (const cup of world.streetLife.coffeePickups) {
+            if (cup.cooldown > 0) continue;
+            const cDist = Math.hypot(
+              world.player.root.position.x - cup.x,
+              world.player.root.position.z - cup.z
+            );
+            const yDiff = Math.abs(world.player.root.position.y + 0.6 - cup.y);
+            if (cDist < 1.35 && yDiff < 1.6) {
+              cup.cooldown = 28;
+              cup.mesh.visible = false;
+              health = Math.min(100, health + 15);
+              dashCooldown = 0;
+              score += 50;
+              recordHighScore(false);
+              gameAudio.playCoffeeSip();
+              fx.spawnBurst(cup.x, cup.y + 0.3, cup.z, 0xfbbf24, 14, 4.2, 4.0, 0.75);
+              popups.spawn(cup.x, cup.y + 1.2, cup.z, 'BAKKIE TROOST +15% · +50!', '#fde047');
+              lastEvent = 'Bakkie Troost gepakt! +15% Geduld, +50 ptn en Koffie-Dash direct weer vol!';
+              emitSnapshot(true);
+              break;
+            }
+          }
+        }
+
+        // Rain Leak Puddle Splashes when mood === 'regen'
+        if (!drivingCar && moodRef.current === 'regen' && puddleSplashCooldown <= 0 && isGrounded) {
+          for (const leak of world.streetLife.leakCoords) {
+            const pDist = Math.hypot(
+              world.player.root.position.x - leak.x,
+              world.player.root.position.z - leak.z
+            );
+            const yMatch = Math.abs(world.player.root.position.y - leak.baseY) < 0.75;
+            if (pDist < 1.15 && yMatch) {
+              puddleSplashCooldown = 1.6;
+              gameAudio.playSplash();
+              fx.spawnBurst(leak.x, leak.baseY + 0.15, leak.z, 0x38bdf8, 12, 3.6, 3.8, 0.7);
+              popups.spawn(leak.x, leak.baseY + 1.4, leak.z, 'PLONS! DAKLEKKAGE!', '#7dd3fc');
+              break;
+            }
+          }
+        }
+
         // Auto-collect on close touch (stunt items won't auto-reopen until player steps > 2.3m away!)
         if (!drivingCar) {
           for (const c of world.collectibles) {
@@ -2159,12 +2277,28 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
         }
 
-        if (!drivingCar && invulnerableTimer <= 0) {
+        if (!drivingCar) {
           for (const h of world.hazards) {
+            if ((hazardStunTimers.get(h.config.id) ?? 0) > 0) continue;
             const dx = h.group.position.x - world.player.root.position.x;
             const dy = h.group.position.y - world.player.root.position.y;
             const dz = h.group.position.z - world.player.root.position.z;
-            if (Math.hypot(dx, dy, dz) < 1.15) {
+            if (Math.hypot(dx, dy, dz) < 1.25) {
+              // Koffie-Dash Counter: smash through Loze Beloftes / Lekkages while dashing!
+              if (dashTimer > 0) {
+                hazardStunTimers.set(h.config.id, 4.5);
+                h.group.visible = false;
+                score += 50;
+                recordHighScore(false);
+                shakeTrauma = Math.max(shakeTrauma, 0.25);
+                gameAudio.playBossHit();
+                fx.spawnBurst(h.group.position.x, h.group.position.y + 1.0, h.group.position.z, 0xfbbf24, 22, 6.4, 5.2, 0.95);
+                popups.spawn(h.group.position.x, h.group.position.y + 2.0, h.group.position.z, 'ONTKRACHT +50!', '#fde047');
+                lastEvent = `Koffie-Dash counter! "${h.config.label}" 4,5s uitgeschakeld (+50 ptn)!`;
+                emitSnapshot(true);
+                break;
+              }
+              if (invulnerableTimer > 0) continue;
               health = Math.max(0, health - h.config.damage);
               invulnerableTimer = 1.4;
               combo = 0;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { NoticeFields } from '../types/dossier';
 import {
   addWorkingDays,
@@ -16,6 +17,29 @@ interface TimelineCalendarProps {
 
 export const TimelineCalendar: React.FC<TimelineCalendarProps> = ({ fields, onUpdateField }) => {
   const [copiedKey, setCopiedKey] = useState<'rappel' | 'tweede-alv' | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const containerVariants = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: prefersReducedMotion ? 0 : 0.08,
+        delayChildren: prefersReducedMotion ? 0 : 0.04,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: prefersReducedMotion ? 0 : 0.38,
+        ease: [0.22, 1, 0.36, 1] as const,
+      },
+    },
+  };
 
   const responseDeadline = addWorkingDays(fields.sendDate, 5);
   const art5130 = computeArt5130Deadline(fields.alvDate);
@@ -175,10 +199,16 @@ ${fields.senderUnit}`;
       </section>
 
       {/* Chronological Timeline */}
-      <section className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+      <motion.section
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white"
+      >
         {milestones.map((m) => (
-          <div
+          <motion.div
             key={m.index}
+            variants={itemVariants}
             className="grid grid-cols-1 gap-4 p-6 md:grid-cols-12 md:items-start"
           >
             <div className="md:col-span-3 space-y-1">
@@ -201,9 +231,9 @@ ${fields.senderUnit}`;
               </div>
               <p className="text-sm leading-relaxed text-stone-600">{m.detail}</p>
             </div>
-          </div>
+          </motion.div>
         ))}
-      </section>
+      </motion.section>
 
       {/* Escalation Drafts */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
