@@ -104,6 +104,29 @@ const BINGO_LINES = [
   [2, 4, 6],
 ];
 
+const CENTER_OPPOSITE_PAIRS: [number, number][] = [
+  [0, 8],
+  [1, 7],
+  [2, 6],
+  [3, 5],
+];
+
+function buildShuffledBingoPrompts(): { prompt: string; targetId: number }[] {
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    const copy = [...BINGO_PROMPTS];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    const firstTwo = new Set([copy[0].targetId, copy[1].targetId]);
+    const instantCenterWin = CENTER_OPPOSITE_PAIRS.some(
+      ([a, b]) => firstTwo.has(a) && firstTwo.has(b)
+    );
+    if (!instantCenterWin) return copy;
+  }
+  return [...BINGO_PROMPTS];
+}
+
 const ROD_EVENTS = [
   'Voorbijrijdende bakfiets over de drempel!',
   'Geheimzinnig binnenmuurtje beweegt mee…',
@@ -238,12 +261,21 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   const rodHoldRef = useRef(0);
 
   // --- Stunt 7: JVB Antwoord-Bingo ---
+  const [bingoPrompts, setBingoPrompts] = useState(buildShuffledBingoPrompts);
   const [bingoMarks, setBingoMarks] = useState<number[]>([4]); // Center free square
   const [bingoPromptIdx, setBingoPromptIdx] = useState(0);
   const [bingoFeedback, setBingoFeedback] = useState(
     'Klik het juiste JVB-antwoord! Scoor 3 op een rij voor BINGO!'
   );
   const [bingoShake, setBingoShake] = useState(false);
+
+  useEffect(() => {
+    if (stuntId === 'stunt-pet-en-website') {
+      setBingoPrompts(buildShuffledBingoPrompts());
+      setBingoMarks([4]);
+      setBingoPromptIdx(0);
+    }
+  }, [stuntId]);
 
   const [won, setWon] = useState(false);
   const wonRef = useRef(false);
@@ -477,7 +509,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   const handleBingoClick = useCallback(
     (squareId: number) => {
       if (wonRef.current || bingoMarks.includes(squareId)) return;
-      const current = BINGO_PROMPTS[bingoPromptIdx];
+      const current = bingoPrompts[bingoPromptIdx];
       if (!current) return;
       if (squareId === current.targetId) {
         gameAudio.playDrill();
@@ -489,11 +521,11 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
           finishStunt(240);
           return;
         }
-        // Advance to next unhit prompt
-        const nextIdx = BINGO_PROMPTS.findIndex(
+        // Advance to next unhit prompt in the shuffled queue
+        const nextIdx = bingoPrompts.findIndex(
           (p, i) => i > bingoPromptIdx && !nextMarks.includes(p.targetId)
         );
-        const fallbackIdx = BINGO_PROMPTS.findIndex((p) => !nextMarks.includes(p.targetId));
+        const fallbackIdx = bingoPrompts.findIndex((p) => !nextMarks.includes(p.targetId));
         setBingoPromptIdx(nextIdx >= 0 ? nextIdx : Math.max(0, fallbackIdx));
         setBingoFeedback('✓ Raak! Volgende bewonersvraag…');
       } else {
@@ -503,7 +535,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         scheduleTimeout(() => setBingoShake(false), 260);
       }
     },
-    [bingoMarks, bingoPromptIdx, finishStunt, scheduleTimeout]
+    [bingoMarks, bingoPromptIdx, bingoPrompts, finishStunt, scheduleTimeout]
   );
 
   // Keyboard shortcuts
@@ -616,9 +648,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         };
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-2 sm:p-4">
       <div
-        className={`max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-5 sm:p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
+        className={`max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-4 sm:p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
           screwShake || hagemanShake || standShake || bingoShake ? 'translate-x-1.5 -rotate-1' : ''
         }`}
       >
@@ -996,7 +1028,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                     Inkomende bewonersvraag:
                   </p>
                   <p className="mt-1 text-sm font-bold text-white">
-                    {BINGO_PROMPTS[bingoPromptIdx]?.prompt}
+                    {bingoPrompts[bingoPromptIdx]?.prompt}
                   </p>
                 </div>
 

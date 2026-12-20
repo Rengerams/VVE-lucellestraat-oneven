@@ -16,6 +16,7 @@ import {
   TEXT_IMPROVEMENTS,
 } from './data/dossierData';
 import { gameAudio, MusicTrackId } from './game/audio';
+import { computeAlvPerks, type EndingId } from './game/campaign';
 import type {
   BossResultPayload,
   CameraPreset,
@@ -316,6 +317,9 @@ export default function App() {
     isNewRecord: false,
     nearCar: null,
     drivingCar: null,
+    carMission: null,
+    carMissionWon: false,
+    endingId: null,
   });
 
   const virtualInputRef = useRef<VirtualInputState>({ moveX: 0, moveY: 0, sprint: false });
@@ -323,6 +327,7 @@ export default function App() {
     jump: false,
     interact: false,
     dashOrHorn: false,
+    startCarMission: false,
   });
 
   const handleCycleMood = useCallback(() => {
@@ -418,7 +423,7 @@ export default function App() {
   }, [musicOn, muted]);
 
   const handleBossVictory = useCallback(
-    (bonusPoints: number) => {
+    (bonusPoints: number, endingId: EndingId) => {
       const practice = bossState.practice;
       setBossState({ open: false, practice: false });
       restoreTrackAfterBoss();
@@ -426,6 +431,7 @@ export default function App() {
         outcome: 'victory',
         bonusPoints,
         practice,
+        endingId,
         token: (prev?.token ?? 0) + 1,
       }));
     },
@@ -440,6 +446,7 @@ export default function App() {
       outcome: 'defeat',
       bonusPoints: 0,
       practice,
+      endingId: 'slecht',
       token: (prev?.token ?? 0) + 1,
     }));
   }, [bossState.practice, restoreTrackAfterBoss]);
@@ -632,7 +639,7 @@ export default function App() {
   );
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#7bb2e8]">
+    <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#7bb2e8]">
       {gmpQuotaExceeded && dossierOpen && activeTab === 'kaart' && (
         <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
           <span>
@@ -685,7 +692,14 @@ export default function App() {
             cinematicMode={cinematicMode}
             resetToken={resetToken}
             summonNpcToken={summonNpcToken}
-            overlayActive={!!activeStuntId || bossState.open || dossierOpen || showEpicIntro}
+            overlayActive={
+              !!activeStuntId ||
+              bossState.open ||
+              dossierOpen ||
+              showEpicIntro ||
+              miniGamePickerOpen ||
+              !!lightboxPhoto
+            }
             completeStuntItem={completeStuntItem}
             bossResult={bossResult}
             onTriggerStunt={handleTriggerStunt}
@@ -824,6 +838,8 @@ export default function App() {
           <Suspense fallback={null}>
             <AlvBossFight
               practice={bossState.practice}
+              perks={computeAlvPerks(snapshot.collectedIds, snapshot.carMissionWon)}
+              collectedIds={snapshot.collectedIds}
               onVictory={handleBossVictory}
               onDefeat={handleBossDefeat}
               onClose={() => {

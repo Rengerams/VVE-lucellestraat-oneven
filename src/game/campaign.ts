@@ -2,6 +2,8 @@ import { WORLD_ITEMS } from './gameData';
 import type { QuestCategory } from './gameData';
 import type { GamePhase } from './GameCanvas';
 
+export type EndingId = 'slecht' | 'normaal' | 'goed' | 'geheim';
+
 export interface CategoryProgress {
   collected: number;
   total: number;
@@ -13,6 +15,110 @@ export interface CampaignProgress {
   action: CategoryProgress;
   story: CategoryProgress;
   readyForAlv: boolean;
+}
+
+export interface AlvPerks {
+  hageman: boolean; // story-hageman-2019 -> Extra krachtige tegenaanval
+  deurdranger: boolean; // actie-deurdranger -> Extra steun van bewoners
+  berging: boolean; // actie-berging -> Meer geduld (125% start/max)
+  schadefotos: boolean; // dak-gevolgschade -> Eén aanval automatisch weerleggen
+  spookvolmacht: boolean; // bw-volmacht -> Quorum-bluf direct verzwakken
+  leasebakMission: boolean; // Operatie Spookvolmacht voltooid -> extra verzwakking & geheim-einde sleutel
+}
+
+export interface EndingDetails {
+  id: EndingId;
+  kicker: string;
+  title: string;
+  epilogue: string;
+  accent: 'red' | 'sky' | 'emerald' | 'amber';
+}
+
+export const ENDING_DETAILS: Record<EndingId, EndingDetails> = {
+  slecht: {
+    id: 'slecht',
+    kicker: 'SLECHT EINDE · VERZOEKEN VERWORPEN',
+    title: 'Doorgeschoven naar 2028',
+    epilogue:
+      'Bolsenbroek slaat het rode stempel dwars door het dossier. Je verzoek belandt bij de Duurzaamheidscommissie van 2028, pagina 4 blijft maagdelijk wit en de daktrim blijft officieel “Niet Oke”.',
+    accent: 'red',
+  },
+  normaal: {
+    id: 'normaal',
+    kicker: 'NORMAAL EINDE · STATUTAIR PRECEDENT',
+    title: 'Een Tweede ALV Wordt Afgedwongen!',
+    epilogue:
+      'Net als in november 2019 stort het kaartenhuis zonder tijdige volmacht in. Jansen VvE Beheer moet een rechtsgeldige Tweede ALV uitschrijven met gecontroleerde presentielijst — al is de € 4.906,36 schadevergoeding nog onderwerp van debat.',
+    accent: 'sky',
+  },
+  goed: {
+    id: 'goed',
+    kicker: 'GOED EINDE · VOLLE OVERWINNING',
+    title: 'Schadevergoeding (€ 4.906,36) Vrijgegeven!',
+    epilogue:
+      'Met alle 8 echte schadefoto’s van 23-1, Hageman 10079 en sluitend 5:126 BW-bewijs geeft de vergadering de € 4.906,36 Lengkeek-uitkering direct vrij, start onafhankelijk onderzoek én herstelt de standleidingen volgens offerte.',
+    accent: 'emerald',
+  },
+  geheim: {
+    id: 'geheim',
+    kicker: 'GEHEIM EINDE · DE NIEUWE EINDBAAS',
+    title: 'Je Wordt Zelf VvE-Beheerder!',
+    epilogue:
+      'Bolsenbroek geeft het stokje verslagen aan jou over! Drie weken later betrap je jezelf in clubhuis Blauw Wit op een verdacht bekende zin: “Dat staat op de website, en laten we dat doorschuiven naar de commissie van 2028…”',
+    accent: 'amber',
+  },
+};
+
+export function computeAlvPerks(
+  collectedIds: readonly string[],
+  leasebakMissionWon = false
+): AlvPerks {
+  const set = new Set(collectedIds);
+  return {
+    hageman: set.has('story-hageman-2019'),
+    deurdranger: set.has('actie-deurdranger'),
+    berging: set.has('actie-berging'),
+    schadefotos: set.has('dak-gevolgschade'),
+    spookvolmacht: set.has('bw-volmacht'),
+    leasebakMission: leasebakMissionWon,
+  };
+}
+
+export function resolveEnding(params: {
+  won: boolean;
+  perks: AlvPerks;
+  collectedIds: readonly string[];
+  bossPlayerHp: number;
+}): EndingId {
+  const { won, perks, collectedIds, bossPlayerHp } = params;
+  if (!won) return 'slecht';
+
+  const perkCount = [
+    perks.hageman,
+    perks.deurdranger,
+    perks.berging,
+    perks.schadefotos,
+    perks.spookvolmacht,
+  ].filter(Boolean).length;
+
+  const progress = getCampaignProgress(collectedIds);
+  const fullEvidence = progress.readyForAlv || (perks.schadefotos && perks.spookvolmacht);
+
+  // Geheim einde: alle 5 ALV-voordelen + Operatie Spookvolmacht (of alle 12+ Kroniek-verhalen),
+  // óf ongeschonden gewonnen (100%+ Geduld) met minstens 4 voordelen + Leasebak-missie.
+  if (
+    (perkCount === 5 && (perks.leasebakMission || progress.story.collected >= progress.story.total - 2)) ||
+    (perkCount >= 4 && perks.leasebakMission && bossPlayerHp >= 100)
+  ) {
+    return 'geheim';
+  }
+
+  // Goed einde: stevige voorbereiding (minstens 3 voordelen of volledig dossier + gevolgschade/spookvolmacht)
+  if (perkCount >= 3 && fullEvidence) {
+    return 'goed';
+  }
+
+  return 'normaal';
 }
 
 export interface ActCue {

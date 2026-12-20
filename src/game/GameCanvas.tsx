@@ -13,6 +13,8 @@ import {
 } from './gameData';
 import { buildLucellestraatWorld, groundHeightAt } from './worldBuilder';
 import type { CarActor } from './carFactory';
+import type { CarMissionStateSnapshot } from './carMission';
+import type { EndingId } from './campaign';
 
 export type CameraPreset = 'chase' | 'roof' | 'home' | 'alv';
 export type GamePhase = 'intro' | 'playing' | 'victory' | 'defeat';
@@ -155,6 +157,9 @@ export interface GameHudSnapshot {
   isNewRecord: boolean;
   nearCar: NearbyCarPrompt | null;
   drivingCar: DrivingCarSnapshot | null;
+  carMission: CarMissionStateSnapshot | null;
+  carMissionWon: boolean;
+  endingId: EndingId | null;
 }
 
 export interface VirtualInputState {
@@ -167,6 +172,7 @@ export interface GameActionQueue {
   jump: boolean;
   interact: boolean;
   dashOrHorn: boolean;
+  startCarMission?: boolean;
 }
 
 export const STUNT_ITEM_IDS = new Set([
@@ -187,6 +193,7 @@ export interface CompleteStuntPayload {
 
 export interface BossResultPayload {
   outcome: 'victory' | 'defeat';
+  endingId: EndingId;
   bonusPoints: number;
   practice: boolean;
   token: number;
@@ -437,6 +444,55 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         bubbleLayer.appendChild(el);
         bubbleEls.set(npc.config.id, { root: el, text: textSpan });
       });
+
+      world.streetLife.windowResidents.forEach((res) => {
+        const el = document.createElement('div');
+        el.style.position = 'absolute';
+        el.style.left = '0px';
+        el.style.top = '0px';
+        el.style.display = 'none';
+        el.style.maxWidth = '220px';
+        el.style.border = '2.5px solid #0f172a';
+        el.style.backgroundColor = '#eff6ff';
+        el.style.color = '#0f172a';
+        el.style.borderRadius = '10px';
+        el.style.padding = '5px 8px';
+        el.style.boxShadow = '3px 3px 0px #000000';
+        el.style.pointerEvents = 'none';
+        el.style.willChange = 'transform';
+
+        const nameBadge = document.createElement('div');
+        nameBadge.textContent = `${res.name}`;
+        nameBadge.style.fontSize = '9px';
+        nameBadge.style.fontWeight = '800';
+        nameBadge.style.textTransform = 'uppercase';
+        nameBadge.style.letterSpacing = '0.04em';
+        nameBadge.style.color = res.badgeColor;
+        nameBadge.style.marginBottom = '1px';
+
+        const textSpan = document.createElement('span');
+        textSpan.style.display = 'block';
+        textSpan.style.fontSize = '11px';
+        textSpan.style.fontWeight = '700';
+        textSpan.style.lineHeight = '1.22';
+
+        const tail = document.createElement('div');
+        tail.style.position = 'absolute';
+        tail.style.left = '50%';
+        tail.style.bottom = '-7px';
+        tail.style.width = '10px';
+        tail.style.height = '10px';
+        tail.style.backgroundColor = '#eff6ff';
+        tail.style.borderRight = '2.5px solid #0f172a';
+        tail.style.borderBottom = '2.5px solid #0f172a';
+        tail.style.transform = 'translateX(-50%) rotate(45deg)';
+
+        el.appendChild(nameBadge);
+        el.appendChild(textSpan);
+        el.appendChild(tail);
+        bubbleLayer.appendChild(el);
+        bubbleEls.set(res.id, { root: el, text: textSpan });
+      });
     }
 
     const popups = createFloatingPopups(bubbleLayer, 14);
@@ -506,32 +562,75 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       : null;
     let drivingCar: CarActor | null = null;
     let carSpeed = 0;
+    let actualCarSpeed = 0;
     let carDistance = 0;
     let carBonusEarned = false;
+    let carMissionWon = false;
+    let endingId: EndingId | null = null;
     const HERO_CAR_REACH = 3.3;
 
     const computeNextGoal = (px: number, py: number, pz: number) => {
-      // 1. Nearest uncollected roof inspection defect
-      let bestRoof: (typeof world.collectibles)[number] | null = null;
-      let bestRoofDist = Infinity;
-      for (const c of world.collectibles) {
-        if (c.collected || c.config.category !== 'dakinspectie') continue;
-        const d = Math.hypot(c.group.position.x - px, c.group.position.z - pz);
-        if (d < bestRoofDist) {
-          bestRoofDist = d;
-          bestRoof = c;
+      const onRoof = py > 2.4;
+      const isRoofLevelItem = (c: (typeof world.collectibles)[number]) =>
+        c.config.position[1] >= BUILDING_BOUNDS.roofY - 1.2;
+
+      const findNearest = (
+        predicate: (c: (typeof world.collectibles)[number]) => boolean
+      ) => {
+        let best: (typeof world.collectibles)[number] | null = null;
+        let bestDist = Infinity;
+        for (const c of world.collectibles) {
+          if (c.collected || !predicate(c)) continue;
+          const d = Math.hypot(c.group.position.x - px, c.group.position.z - pz);
+          if (d < bestDist) {
+            bestDist = d;
+            best = c;
+          }
         }
-      }
-      if (bestRoof) {
-        currentGoalX = bestRoof.group.position.x;
-        currentGoalZ = bestRoof.group.position.z;
-        currentGoalLabel = bestRoof.config.title;
-        currentGoalDist = Math.round(bestRoofDist);
+        return best ? { item: best, dist: bestDist } : null;
+      };
+
+      const guideToRampUp = () => {
+        const rampX = (STAIR_RAMP.minX + STAIR_RAMP.maxX) * 0.5;
+        const rampZ = STAIR_RAMP.startZ;
+        currentGoalX = rampX;
+        currentGoalZ = rampZ;
+        currentGoalLabel = 'Oosttrap naar het dak';
+        currentGoalDist = Math.round(Math.hypot(rampX - px, rampZ - pz));
+      };
+
+      // 1. Nearest uncollected roof inspection defect
+      const nextRoofDefect = findNearest((c) => c.config.category === 'dakinspectie');
+      if (nextRoofDefect) {
+        if (!onRoof) {
+          guideToRampUp();
+          return;
+        }
+        currentGoalX = nextRoofDefect.item.group.position.x;
+        currentGoalZ = nextRoofDefect.item.group.position.z;
+        currentGoalLabel = nextRoofDefect.item.config.title;
+        currentGoalDist = Math.round(nextRoofDefect.dist);
         return;
       }
 
-      // 2. If all roof items done and player is still on roof, guide to east stair ramp!
-      if (py > 2.4) {
+      // 2. Remaining 5:126 BW proof items located on the roof (never send player downstairs early!)
+      const nextRoofProof = findNearest(
+        (c) => c.config.category === 'bewijs' && isRoofLevelItem(c)
+      );
+      if (nextRoofProof) {
+        if (!onRoof) {
+          guideToRampUp();
+          return;
+        }
+        currentGoalX = nextRoofProof.item.group.position.x;
+        currentGoalZ = nextRoofProof.item.group.position.z;
+        currentGoalLabel = nextRoofProof.item.config.title;
+        currentGoalDist = Math.round(nextRoofProof.dist);
+        return;
+      }
+
+      // 3. All roof items & roof-level proof collected -> if still on roof, guide to east stair ramp down
+      if (onRoof) {
         const rampX = (STAIR_RAMP.minX + STAIR_RAMP.maxX) * 0.5;
         const rampZ = STAIR_RAMP.endZ + 0.6;
         currentGoalX = rampX;
@@ -541,26 +640,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         return;
       }
 
-      // 3. Nearest uncollected 5:126 BW proof item
-      let bestProof: (typeof world.collectibles)[number] | null = null;
-      let bestProofDist = Infinity;
-      for (const c of world.collectibles) {
-        if (c.collected || c.config.category !== 'bewijs') continue;
-        const d = Math.hypot(c.group.position.x - px, c.group.position.z - pz);
-        if (d < bestProofDist) {
-          bestProofDist = d;
-          bestProof = c;
-        }
-      }
-      if (bestProof) {
-        currentGoalX = bestProof.group.position.x;
-        currentGoalZ = bestProof.group.position.z;
-        currentGoalLabel = bestProof.config.title;
-        currentGoalDist = Math.round(bestProofDist);
+      // 4. Nearest uncollected courtyard 5:126 BW proof item
+      const nextGroundProof = findNearest(
+        (c) => c.config.category === 'bewijs' && !isRoofLevelItem(c)
+      );
+      if (nextGroundProof) {
+        currentGoalX = nextGroundProof.item.group.position.x;
+        currentGoalZ = nextGroundProof.item.group.position.z;
+        currentGoalLabel = nextGroundProof.item.config.title;
+        currentGoalDist = Math.round(nextGroundProof.dist);
         return;
       }
 
-      // 4. All core pieces collected -> ALV Boss Battle!
+      // 5. All core pieces collected -> ALV Boss Battle!
       currentGoalX = ALV_PODIUM_POS[0];
       currentGoalZ = ALV_PODIUM_POS[2];
       currentGoalLabel = 'ALV-Eindbaas!';
@@ -678,10 +770,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const px = world.player.root.position.x;
       const py = world.player.root.position.y;
       const pz = world.player.root.position.z;
+      const carMissionSnap = world.carMission.getSnapshot();
 
       if (drivingCar) {
-        currentGoalLabel = 'Auto-Cinema joyride';
-        currentGoalDist = Math.max(0, Math.ceil(60 - carDistance));
+        if (carMissionSnap.active) {
+          currentGoalX = carMissionSnap.nextProxyX;
+          currentGoalZ = carMissionSnap.nextProxyZ;
+          currentGoalLabel = `Volmacht ${carMissionSnap.collectedCount}/3 (${carMissionSnap.timeLeft}s)`;
+          currentGoalDist = Math.round(
+            Math.hypot(carMissionSnap.nextProxyX - px, carMissionSnap.nextProxyZ - pz)
+          );
+        } else {
+          currentGoalLabel = carMissionWon ? 'Operatie Spookvolmacht voltooid!' : 'Leasebak [M] Operatie Spookvolmacht';
+          currentGoalDist = carMissionWon ? 0 : Math.max(0, Math.ceil(60 - carDistance));
+        }
       } else {
         computeNextGoal(px, py, pz);
       }
@@ -720,8 +822,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         isNewRecord,
         nearCar,
         drivingCar: drivingCar
-          ? { name: drivingCar.name, speedKph: Math.round(Math.abs(carSpeed) * 3.6) }
+          ? { name: drivingCar.name, speedKph: Math.round(actualCarSpeed * 3.6) }
           : null,
+        carMission: drivingCar || carMissionSnap.active ? carMissionSnap : null,
+        carMissionWon,
+        endingId,
       });
     };
 
@@ -854,6 +959,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (drivingCar || phaseRef.current !== 'playing' || overlayActiveRef.current) return;
       drivingCar = car;
       carSpeed = 0;
+      actualCarSpeed = 0;
       invulnerableTimer = 0;
       knockbackVx = 0;
       knockbackVz = 0;
@@ -866,8 +972,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       world.player.root.visible = false;
       gameAudio.startEngine();
       gameAudio.updateEngine(0.12, 1);
+      lastEvent = carMissionWon
+        ? 'AUTO-CINEMA: De Rode Leasebak brult wakker! Rijden met W/A/S/D, claxon [F], uitstappen [E].'
+        : 'AUTO-CINEMA: Rijden [WASD] · Druk [M] om Operatie Spookvolmacht (90s) te starten!';
+      emitSnapshot(true);
+    };
+
+    const startCarMissionRun = () => {
+      if (phaseRef.current !== 'playing' || overlayActiveRef.current || !drivingCar) return;
+      const cur = world.carMission.getSnapshot();
+      if (cur.active) return;
+      world.carMission.start();
+      gameAudio.playVictory();
       lastEvent =
-        'AUTO-CINEMA: De Rode Leasebak brult wakker. Rijden met W/A/S/D, claxonneren met F, uitstappen met E.';
+        'OPERATIE SPOOKVOLMACHT GESTART (90s)! Verzamel 3 volmachten en ontwijk bakfietsen & meeuwen!';
       emitSnapshot(true);
     };
 
@@ -876,6 +994,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const car = drivingCar;
       drivingCar = null;
       carSpeed = 0;
+      actualCarSpeed = 0;
       gameAudio.stopEngine();
       const yaw = car.group.rotation.y;
       const rightX = Math.sin(yaw);
@@ -1027,16 +1146,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     bossResultHandlerRef.current = (res: BossResultPayload) => {
-      if (res.practice) {
+      if (res.practice && res.outcome === 'defeat') {
+        score += res.bonusPoints;
+        lastEvent = 'Bolsenbroek won het oefengevecht. Verzamel extra voordelen en probeer opnieuw!';
+        emitSnapshot(true);
+        return;
+      }
+      if (res.practice && res.outcome === 'victory' && res.endingId !== 'geheim') {
         score += res.bonusPoints;
         lastEvent =
-          res.outcome === 'victory'
-            ? `Oefengevecht gewonnen! (+${res.bonusPoints} ptn) Verzamel nu alle stukken voor de echte ALV!`
-            : 'Bolsenbroek won het oefengevecht. Probeer het later nog eens!';
+          `Oefengevecht gewonnen! (+${res.bonusPoints} ptn) Verzamel nu alle stukken voor de echte ALV!`;
         emitSnapshot(true);
         return;
       }
       if (res.outcome === 'victory') {
+        endingId = res.endingId;
         score += res.bonusPoints;
         recordHighScore(true);
         fx.spawnBurst(
@@ -1050,7 +1174,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           1.25
         );
         lastEvent =
-          'Quorum-bluff ontmaskerd! Bolsenbroek & Soomers mogen net als in 2019 een echte Tweede ALV uitschrijven.';
+          res.endingId === 'geheim'
+            ? 'GEHEIM EINDE! Jij bent nu zelf VvE-beheerder — "Staat op de website!"'
+            : res.endingId === 'goed'
+            ? 'GOED EINDE! Schadevergoeding € 4.906,36 vrijgegeven en Quorum-bluf ontmaskerd!'
+            : 'Quorum-bluf ontmaskerd! Bolsenbroek & Soomers mogen een echte Tweede ALV uitschrijven.';
         onSnapshotRef.current({
           health,
           score,
@@ -1058,7 +1186,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           nearbyItem: null,
           latestCollected: null,
           nearAlvPodium: true,
-          nextGoalLabel: 'Tweede ALV afgedwongen!',
+          nextGoalLabel: res.endingId === 'geheim' ? 'Nieuwe VvE-Beheerder!' : 'Tweede ALV afgedwongen!',
           nextGoalDist: 0,
           lastEvent,
           phase: 'victory',
@@ -1074,8 +1202,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           isNewRecord,
           nearCar: null,
           drivingCar: null,
+          carMission: null,
+          carMissionWon,
+          endingId,
         });
       } else {
+        endingId = 'slecht';
         health = 0;
         recordHighScore(false);
         onSnapshotRef.current({
@@ -1087,7 +1219,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           nearAlvPodium: true,
           nextGoalLabel: 'ALV-Eindbaas!',
           nextGoalDist: 0,
-          lastEvent: 'Weggestempeld op de ALV! Even opnieuw moed verzamelen.',
+          lastEvent: 'Weggestempeld op de ALV! Verzoek doorgeschoven naar 2028.',
           phase: 'defeat',
           elapsedSeconds,
           contextLost,
@@ -1101,6 +1233,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           isNewRecord,
           nearCar: null,
           drivingCar: null,
+          carMission: null,
+          carMissionWon,
+          endingId,
         });
       }
     };
@@ -1144,6 +1279,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           if (onTriggerBossRef.current) {
             onTriggerBossRef.current(false);
           } else {
+            endingId = 'normaal';
             score += 500;
             recordHighScore(true);
             gameAudio.playVictory();
@@ -1157,7 +1293,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               nextGoalLabel: 'Tweede ALV afgedwongen!',
               nextGoalDist: 0,
               lastEvent:
-                'Quorum-bluff ontmaskerd! Bolsenbroek & Soomers mogen net als in 2019 een echte Tweede ALV uitschrijven.',
+                'Quorum-bluf ontmaskerd! Bolsenbroek & Soomers mogen net als in 2019 een echte Tweede ALV uitschrijven.',
               phase: 'victory',
               elapsedSeconds,
               contextLost,
@@ -1171,6 +1307,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               isNewRecord,
               nearCar: null,
               drivingCar: null,
+              carMission: null,
+              carMissionWon,
+              endingId,
             });
           }
         } else {
@@ -1186,9 +1325,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         gameAudio.stopEngine();
         drivingCar = null;
       }
+      world.carMission.reset();
       carSpeed = 0;
+      actualCarSpeed = 0;
       carDistance = 0;
       carBonusEarned = false;
+      carMissionWon = false;
+      endingId = null;
       if (heroCar && heroCarStart) {
         heroCar.group.position.set(heroCarStart.x, 0, heroCarStart.z);
         heroCar.group.rotation.y = heroCarStart.yaw;
@@ -1244,6 +1387,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         e.preventDefault();
         if (!e.repeat) triggerDashOrHorn();
       }
+      if (e.code === 'KeyM' && phaseRef.current === 'playing') {
+        e.preventDefault();
+        if (!e.repeat) startCarMissionRun();
+      }
       if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
         tryInteract();
       }
@@ -1275,13 +1422,31 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const onPointerUp = (e: PointerEvent) => {
       if (isDragging && !dragMoved && !drivingCar && phaseRef.current === 'playing' && !overlayActiveRef.current) {
-        // Click raycast to collect nearby item or poke NPC
+        // Click raycast to collect nearby item or poke NPC / window resident
         const rect = renderer.domElement.getBoundingClientRect();
         _mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         _mouseNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(_mouseNdc, camera);
         const hits = raycaster.intersectObjects(world.clickables, false);
         if (hits.length > 0) {
+          const winId = hits[0].object.userData.windowResidentId as string | undefined;
+          if (winId) {
+            const winRes = world.streetLife.windowResidents.find((r) => r.id === winId);
+            if (winRes) {
+              const q = world.streetLife.pickQuote(winRes, {
+                isRaining: moodRef.current === 'regen',
+                progressCount: collectedSet.size,
+                isDriving: !!drivingCar,
+              });
+              winRes.activeQuote = q;
+              winRes.quoteTimer = 5.4;
+              gameAudio.playWackyPop(true);
+              lastEvent = `${winRes.name}: “${q}”`;
+              emitSnapshot(true);
+              isDragging = false;
+              return;
+            }
+          }
           const npcId = hits[0].object.userData.npcId as string | undefined;
           if (npcId) {
             const npc = world.npcs.find((n) => n.config.id === npcId);
@@ -1410,18 +1575,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       rain.setVisible(moodRef.current === 'regen');
       rain.update(delta, world.player.root.position.x, world.player.root.position.z);
 
-      // Virtual touch triggers
-      if (actionQueueRef.current.jump) {
+      // Virtual touch triggers (ignore and discard while any modal/overlay is active)
+      if (overlayActiveRef.current) {
         actionQueueRef.current.jump = false;
-        if (!drivingCar) jumpBufferTimer = 0.14;
-      }
-      if (actionQueueRef.current.dashOrHorn) {
         actionQueueRef.current.dashOrHorn = false;
-        triggerDashOrHorn();
-      }
-      if (actionQueueRef.current.interact) {
         actionQueueRef.current.interact = false;
-        tryInteract();
+        actionQueueRef.current.startCarMission = false;
+      } else {
+        if (actionQueueRef.current.jump) {
+          actionQueueRef.current.jump = false;
+          if (!drivingCar) jumpBufferTimer = 0.14;
+        }
+        if (actionQueueRef.current.dashOrHorn) {
+          actionQueueRef.current.dashOrHorn = false;
+          triggerDashOrHorn();
+        }
+        if (actionQueueRef.current.interact) {
+          actionQueueRef.current.interact = false;
+          tryInteract();
+        }
+        if (actionQueueRef.current.startCarMission) {
+          actionQueueRef.current.startCarMission = false;
+          startCarMissionRun();
+        }
       }
 
       // Animate collectibles & ALV podium pulse
@@ -1652,15 +1828,30 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             shakeTrauma = Math.max(shakeTrauma, 0.32);
           }
 
-          // Only count actual travel, even when the car is pinned against a wall.
+          // Only count actual travel, even when the car is pinned against a wall or world boundary.
           const travelled = Math.hypot(car.group.position.x - currentX, car.group.position.z - currentZ);
+          const realSpeed = delta > 0.0005 ? travelled / delta : 0;
+          if (travelled < speedAmount * delta * 0.45) {
+            carSpeed = Math.sign(carSpeed) * Math.min(speedAmount, realSpeed);
+            if (realSpeed < 0.14) {
+              carSpeed = 0;
+            }
+          }
+          actualCarSpeed = THREE.MathUtils.damp(
+            actualCarSpeed,
+            realSpeed < 0.14 ? 0 : realSpeed,
+            18,
+            delta
+          );
+          if (actualCarSpeed < 0.08) actualCarSpeed = 0;
+
           world.player.root.position.copy(car.group.position);
-          const wheelSpin = (Math.sign(carSpeed) * travelled) / 0.34;
+          const wheelSpin = (Math.sign(carSpeed || throttle) * travelled) / 0.34;
           car.wheels.forEach((wheel) => {
             wheel.rotation.z -= wheelSpin;
           });
           if (car.underglowMat) {
-            car.underglowMat.opacity = 0.28 + Math.min(1, speedAmount / 15) * 0.32;
+            car.underglowMat.opacity = 0.28 + Math.min(1, actualCarSpeed / 15) * 0.32;
           }
           carDistance += travelled;
           if (!carBonusEarned && carDistance >= 60) {
@@ -1671,7 +1862,80 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             gameAudio.playVictory();
             emitSnapshot(true);
           }
-          gameAudio.updateEngine(Math.min(1, speedAmount / 15.5), throttle);
+          gameAudio.updateEngine(Math.min(1, actualCarSpeed / 15.5), actualCarSpeed > 0.2 ? throttle : 0);
+
+          world.carMission.update(
+            delta,
+            elapsed,
+            car.group.position.x,
+            car.group.position.z,
+            true,
+            {
+              onCollectProxy: (label, doneCount, total, isAllDone) => {
+                score += isAllDone ? 450 : 120;
+                recordHighScore(false);
+                gameAudio.playVictory();
+                fx.spawnBurst(
+                  car.group.position.x,
+                  car.group.position.y + 1.2,
+                  car.group.position.z,
+                  0xfbbf24,
+                  isAllDone ? 30 : 16,
+                  6.2,
+                  5.2,
+                  1.0
+                );
+                popups.spawn(
+                  car.group.position.x,
+                  car.group.position.y + 2.4,
+                  car.group.position.z,
+                  isAllDone ? 'SPOOKVOLMACHT COMPLEET +450!' : `${doneCount}/${total} VOLMACHT!`,
+                  '#fde047'
+                );
+                if (isAllDone) {
+                  carMissionWon = true;
+                  lastEvent =
+                    'OPERATIE SPOOKVOLMACHT VOLTOOID (+450 ptn)! Quorum-bluf verzwakt bij de ALV!';
+                } else {
+                  lastEvent = `${label} onderschept (${doneCount}/${total})!`;
+                }
+                emitSnapshot(true);
+              },
+              onObstacleHit: (_kind, label, ox, oz) => {
+                carSpeed *= -0.35;
+                actualCarSpeed = 0;
+                shakeTrauma = Math.max(shakeTrauma, 0.45);
+                gameAudio.playHit();
+                popups.spawn(ox, 2.0, oz, label.split('!')[0].toUpperCase(), '#f87171');
+                lastEvent = `BOTSING: ${label}`;
+                emitSnapshot(true);
+              },
+              onTimeout: () => {
+                gameAudio.playRecordScratch();
+                lastEvent =
+                  'Tijd op! De ALV-voorzitter sloot de deuren. Druk [M] in de leasebak om opnieuw te proberen!';
+                emitSnapshot(true);
+              },
+            }
+          );
+        } else if (world.carMission.getSnapshot().active) {
+          world.carMission.update(
+            delta,
+            elapsed,
+            world.player.root.position.x,
+            world.player.root.position.z,
+            false,
+            {
+              onCollectProxy: () => {},
+              onObstacleHit: () => {},
+              onTimeout: () => {
+                gameAudio.playRecordScratch();
+                lastEvent =
+                  'Operatie Spookvolmacht verlopen! Stap in de leasebak en druk [M] voor een nieuwe poging.';
+                emitSnapshot(true);
+              },
+            }
+          );
         }
 
         const inputFwd = drivingCar
@@ -1884,6 +2148,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   isNewRecord,
                   nearCar: null,
                   drivingCar: null,
+                  carMission: null,
+                  carMissionWon,
+                  endingId: 'slecht',
                 });
               } else {
                 emitSnapshot(true);
@@ -1908,18 +2175,36 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         world.player.root.visible = !drivingCar;
       }
 
-      // Floating 3D Golden Compass Arrow above player pointing at next goal
+      // Street Life: rain puddles/leaks, dynamic scaffolding stages & window-leaning residents
+      world.streetLife.update(delta, elapsed, {
+        isRaining: moodRef.current === 'regen',
+        progressCount: collectedSet.size,
+        isDriving: !!drivingCar,
+        playerX: world.player.root.position.x,
+        playerZ: world.player.root.position.z,
+      });
+
+      // Floating 3D Golden Compass Arrow above player or car when Spookvolmacht mission active
+      const activeCarMission = world.carMission.getSnapshot().active;
       const showArrow =
-        phaseRef.current === 'playing' && !overlayActiveRef.current && !drivingCar;
+        phaseRef.current === 'playing' &&
+        !overlayActiveRef.current &&
+        (!drivingCar || activeCarMission);
       world.compassArrow.visible = showArrow;
       if (showArrow) {
         const px = world.player.root.position.x;
         const py = world.player.root.position.y;
         const pz = world.player.root.position.z;
-        computeNextGoal(px, py, pz);
+        if (drivingCar && activeCarMission) {
+          const ms = world.carMission.getSnapshot();
+          currentGoalX = ms.nextProxyX;
+          currentGoalZ = ms.nextProxyZ;
+        } else {
+          computeNextGoal(px, py, pz);
+        }
         world.compassArrow.position.set(
           px,
-          py + 2.65 + Math.sin(elapsed * 4.2) * 0.1,
+          py + (drivingCar ? 2.4 : 2.65) + Math.sin(elapsed * 4.2) * 0.1,
           pz
         );
         const targetYaw = Math.atan2(currentGoalX - px, currentGoalZ - pz);
@@ -1974,13 +2259,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       camera.position.y = THREE.MathUtils.damp(camera.position.y, _camDesiredPos.y, 7, delta);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, _camDesiredPos.z, 7, delta);
 
-      const targetFov = drivingCar
-        ? 58 + Math.min(1, Math.abs(carSpeed) / 15) * 5
+      const baseFov = drivingCar
+        ? 58 + Math.min(1, actualCarSpeed / 15) * 5
         : dashTimer > 0
         ? 60
         : cinematicModeRef.current && phaseRef.current === 'playing'
         ? 46
         : 52;
+      const portraitBoost =
+        camera.aspect < 1 ? Math.min(18, (1 - camera.aspect) * 28) : 0;
+      const targetFov = baseFov + portraitBoost;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, drivingCar ? 4 : 10, delta);
         camera.updateProjectionMatrix();
@@ -2016,6 +2304,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           npc.group.position.z
         );
         _projPos.copy(_npcHeadPos).project(camera);
+        if (_projPos.z > 1 || _projPos.z < -1) {
+          b.root.style.display = 'none';
+          return;
+        }
+        const sx = (_projPos.x * 0.5 + 0.5) * vw;
+        const sy = (-_projPos.y * 0.5 + 0.5) * vh;
+        if (sx < -120 || sx > vw + 120 || sy < -80 || sy > vh + 80) {
+          b.root.style.display = 'none';
+          return;
+        }
+        b.root.style.display = 'block';
+        b.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+      });
+
+      world.streetLife.windowResidents.forEach((res) => {
+        const b = bubbleEls.get(res.id);
+        if (!b) return;
+        if (!res.activeQuote) {
+          b.root.style.display = 'none';
+          return;
+        }
+        b.text.textContent = `“${res.activeQuote}”`;
+        _projPos.copy(res.worldAnchor).project(camera);
         if (_projPos.z > 1 || _projPos.z < -1) {
           b.root.style.display = 'none';
           return;

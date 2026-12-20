@@ -1,10 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ShieldAlert, Sparkles, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Shield, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { gameAudio } from '../game/audio';
+import { AlvPerks, ENDING_DETAILS, EndingId, resolveEnding } from '../game/campaign';
 
 interface AlvBossFightProps {
   practice: boolean;
-  onVictory: (bonusPoints: number) => void;
+  perks: AlvPerks;
+  collectedIds: readonly string[];
+  onVictory: (bonusPoints: number, endingId: EndingId) => void;
   onDefeat: () => void;
   onClose: () => void;
 }
@@ -101,28 +104,41 @@ const CONFETTI_COLORS = ['#fde047', '#f87171', '#34d399', '#60a5fa', '#c084fc', 
 
 export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   practice,
+  perks,
+  collectedIds,
   onVictory,
   onDefeat,
   onClose,
 }) => {
-  const [bossHp, setBossHp] = useState(100);
-  const [playerHp, setPlayerHp] = useState(100);
+  const startingBossHp = useMemo(() => {
+    if (perks.spookvolmacht && perks.leasebakMission) return 55;
+    if (perks.spookvolmacht || perks.leasebakMission) return 75;
+    return 100;
+  }, [perks.leasebakMission, perks.spookvolmacht]);
+
+  const startingPlayerHp = perks.berging ? 125 : 100;
+
+  const [bossHp, setBossHp] = useState(startingBossHp);
+  const [playerHp, setPlayerHp] = useState(startingPlayerHp);
+  const [autoShieldReady, setAutoShieldReady] = useState(perks.schadefotos);
   const [combo, setCombo] = useState(0);
   const [attack, setAttack] = useState<BossAttack | null>(null);
   const [timeLeftPct, setTimeLeftPct] = useState(100);
   const [feedback, setFeedback] = useState(
-    'Bolsenbroek & Soomers pakken de stempel! Klik of druk [1–5] om terug te slaan.'
+    'Bekijk je actieve dossiervoordelen en druk op Start om de ALV-confrontatie te openen.'
   );
   const [shake, setShake] = useState(false);
-  const [status, setStatus] = useState<'fighting' | 'won' | 'lost'>('fighting');
+  const [status, setStatus] = useState<'ready' | 'fighting' | 'won' | 'lost'>('ready');
+  const [resolvedEnding, setResolvedEnding] = useState<EndingId>('normaal');
   const [bonusTotal, setBonusTotal] = useState(0);
 
   const attackIdRef = useRef(0);
   const attackStartRef = useRef(0);
   const attackRef = useRef<BossAttack | null>(null);
-  const statusRef = useRef<'fighting' | 'won' | 'lost'>('fighting');
-  const bossHpRef = useRef(100);
-  const playerHpRef = useRef(100);
+  const statusRef = useRef<'ready' | 'fighting' | 'won' | 'lost'>('ready');
+  const bossHpRef = useRef(startingBossHp);
+  const playerHpRef = useRef(startingPlayerHp);
+  const shieldRef = useRef(perks.schadefotos);
   const comboRef = useRef(0);
   const timersRef = useRef<number[]>([]);
   const mountedRef = useRef(true);
@@ -157,7 +173,23 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   statusRef.current = status;
   bossHpRef.current = bossHp;
   playerHpRef.current = playerHp;
+  shieldRef.current = autoShieldReady;
   comboRef.current = combo;
+
+  const perkBadges = [
+    { key: 'hageman', active: perks.hageman, label: 'Hageman 2019: Krachtiger tegenaanval' },
+    { key: 'deurdranger', active: perks.deurdranger, label: 'Deurdranger: Steun van bewoners' },
+    { key: 'berging', active: perks.berging, label: 'Bergingslamp: 125% Geduld' },
+    { key: 'schadefotos', active: perks.schadefotos, label: 'Schadefoto’s 23-1: 1× Auto-parry' },
+    {
+      key: 'spookvolmacht',
+      active: perks.spookvolmacht || perks.leasebakMission,
+      label:
+        perks.spookvolmacht && perks.leasebakMission
+          ? 'Spookvolmacht + Leasebak: Bluf op 55%'
+          : 'Spookvolmacht: Bluf op 75%',
+    },
+  ];
 
   const spawnNextAttack = useCallback((currentBossHp: number) => {
     if (!mountedRef.current || statusRef.current !== 'fighting') return;
@@ -181,14 +213,36 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
     }
   }, []);
 
-  // Kick off first attack
-  useEffect(() => {
-    scheduleTimeout(() => spawnNextAttack(100), 420);
-  }, [scheduleTimeout, spawnNextAttack]);
+  const startFight = useCallback(() => {
+    if (!mountedRef.current || statusRef.current !== 'ready') return;
+    statusRef.current = 'fighting';
+    setStatus('fighting');
+    setFeedback(
+      startingBossHp < 100
+        ? `Spookvolmacht ontmaskerd! Bolsenbroek start met slechts ${startingBossHp}% Quorum-bluf!`
+        : 'Bolsenbroek & Soomers pakken de stempel! Klik of druk [1–5] om terug te slaan.'
+    );
+    scheduleTimeout(() => spawnNextAttack(startingBossHp), 320);
+  }, [scheduleTimeout, spawnNextAttack, startingBossHp]);
 
   const applyPlayerDamage = useCallback(
     (msg: string) => {
       if (!mountedRef.current || statusRef.current !== 'fighting') return;
+
+      // Schadefoto's 23-1 perk: automatically block/parry 1 incoming attack!
+      if (shieldRef.current) {
+        shieldRef.current = false;
+        setAutoShieldReady(false);
+        gameAudio.playBossHit();
+        setShake(true);
+        scheduleTimeout(() => setShake(false), 200);
+        setFeedback('FOTO-SCHILD 23-1! De echte foto’s weerleggen Bolsenbroeks aanval automatisch!');
+        attackRef.current = null;
+        setAttack(null);
+        scheduleTimeout(() => spawnNextAttack(bossHpRef.current), 520);
+        return;
+      }
+
       gameAudio.playHit();
       setCombo(0);
       setShake(true);
@@ -197,10 +251,11 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
       const nextHp = Math.max(0, playerHpRef.current - 20);
       setPlayerHp(nextHp);
       if (nextHp <= 0) {
+        setResolvedEnding('slecht');
         statusRef.current = 'lost';
         setStatus('lost');
         gameAudio.playRecordScratch();
-        scheduleTimeout(() => onDefeat(), 1400);
+        scheduleTimeout(() => onDefeat(), 1700);
       } else {
         attackRef.current = null;
         setAttack(null);
@@ -233,30 +288,51 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
       if (chosen === cur.kind) {
         const nextCombo = comboRef.current + 1;
         setCombo(nextCombo);
-        const dmg = nextCombo >= 3 ? 25 : 20;
+
+        let dmg = nextCombo >= 3 ? 25 : 20;
+        if (perks.hageman) dmg += cur.kind === 'hageman' ? 14 : 8;
+        if (perks.deurdranger) dmg += 5;
+
         const nextBossHp = Math.max(0, bossHpRef.current - dmg);
         setBossHp(nextBossHp);
+
+        if (perks.deurdranger && nextCombo >= 2 && playerHpRef.current < startingPlayerHp) {
+          setPlayerHp((hp) => Math.min(startingPlayerHp, hp + 5));
+        }
+
         gameAudio.playBossHit();
         setShake(true);
         scheduleTimeout(() => setShake(false), 200);
         setFeedback(
-          nextCombo >= 3
+          perks.deurdranger && nextCombo >= 2
+            ? `BEWONERSSTEUN ×${nextCombo}! De zaal juicht (+5% geduld, -${dmg}% bluf)!`
+            : perks.hageman && cur.kind === 'hageman'
+            ? `HAGEMAN-KRACHTSLAG! Dossier 10079 slaat in (-${dmg}% bluf)!`
+            : nextCombo >= 3
             ? `COMBO ×${nextCombo}! Soomers schrijft koortsachtig mee (-${dmg}% bluf)!`
             : cur.kind === 'blanco'
-            ? 'BINGO! De foto’s van het plafondgat leggen de zaal stil (-20% bluf)!'
-            : cur.kind === 'hageman'
-            ? 'RAAK! Hageman 2019 (Dossier 10079): corrosie van de stalen liggers (-20% bluf)!'
+            ? `BINGO! De foto’s van 23-1 leggen de zaal stil (-${dmg}% bluf)!`
             : `Raak! Bolsenbroek verslikt zich in zijn koffie (-${dmg}% bluf)!`
         );
         attackRef.current = null;
         setAttack(null);
         if (nextBossHp <= 0) {
-          const reward = (practice ? 150 : 500) + nextCombo * 25;
+          const ending = resolveEnding({
+            won: true,
+            perks,
+            collectedIds,
+            bossPlayerHp: playerHpRef.current,
+          });
+          setResolvedEnding(ending);
+          const reward =
+            (practice ? 150 : 500) +
+            nextCombo * 25 +
+            (ending === 'geheim' ? 500 : ending === 'goed' ? 250 : 0);
           setBonusTotal(reward);
           statusRef.current = 'won';
           setStatus('won');
           gameAudio.playFanfare();
-          scheduleTimeout(() => onVictory(reward), 1900);
+          scheduleTimeout(() => onVictory(reward, ending), 2200);
         } else {
           scheduleTimeout(() => spawnNextAttack(nextBossHp), 430);
         }
@@ -264,13 +340,27 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         applyPlayerDamage('Verkeerde reactie! Bolsenbroek grijnst en pakt de stempel.');
       }
     },
-    [applyPlayerDamage, onVictory, practice, scheduleTimeout, spawnNextAttack]
+    [
+      applyPlayerDamage,
+      collectedIds,
+      onVictory,
+      perks,
+      practice,
+      scheduleTimeout,
+      spawnNextAttack,
+      startingPlayerHp,
+    ]
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         handleCloseSafe();
+        return;
+      }
+      if (statusRef.current === 'ready' && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        startFight();
         return;
       }
       if (e.key === '1') handleAction('verworpen');
@@ -281,12 +371,14 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleAction, handleCloseSafe]);
+  }, [handleAction, handleCloseSafe, startFight]);
+
+  const endingDetail = ENDING_DETAILS[resolvedEnding];
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-2 sm:p-4">
       <div
-        className={`relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border-4 border-amber-400 bg-[#141722] p-5 sm:p-6 text-white shadow-[10px_10px_0px_#000] transition-transform ${
+        className={`relative flex max-h-[95dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border-4 border-amber-400 bg-[#141722] p-3 sm:p-5 text-white shadow-[10px_10px_0px_#000] transition-transform ${
           shake ? 'translate-x-1.5 -rotate-1' : ''
         }`}
       >
@@ -309,14 +401,14 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         )}
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/15 pb-3">
-          <div className="flex items-center gap-2.5">
-            <ShieldAlert className="h-6 w-6 text-red-400" aria-hidden="true" />
-            <div>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/15 pb-2 sm:pb-3">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="h-5 w-5 shrink-0 text-red-400 sm:h-6 sm:w-6" aria-hidden="true" />
+            <div className="min-w-0">
               <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
                 {practice ? 'OEFENCONFRONTATIE · ALV 9 DEC 2026' : 'EINDBAASGEVECHT · ALV 9 DEC 2026'}
               </p>
-              <h2 className="font-[var(--font-display)] text-xl font-black leading-tight">
+              <h2 className="truncate font-[var(--font-display)] text-base font-black leading-tight sm:text-xl">
                 Geert Bolsenbroek &amp; T. Soomers vs. Renger (23-1)
               </h2>
             </div>
@@ -324,21 +416,21 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
           <button
             type="button"
             onClick={handleCloseSafe}
-            className="inline-flex items-center gap-1 rounded border border-white/25 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-white/25 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Stop</span>
           </button>
         </div>
 
-        {/* HP Bars */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border-2 border-red-500/60 bg-red-950/30 p-3">
-            <div className="flex justify-between font-mono text-xs font-bold">
-              <span className="text-red-300">QUORUM-BLUF (JVB)</span>
+        {/* HP Bars (side-by-side even on compact screens so controls stay visible) */}
+        <div className="mt-2 grid shrink-0 grid-cols-2 gap-2 sm:mt-3 sm:gap-3">
+          <div className="rounded-lg border-2 border-red-500/60 bg-red-950/30 p-2 sm:p-2.5">
+            <div className="flex justify-between font-mono text-[11px] font-bold sm:text-xs">
+              <span className="truncate text-red-300">QUORUM-BLUF</span>
               <span>{bossHp}%</span>
             </div>
-            <div className="mt-1.5 h-4 overflow-hidden rounded-full border border-red-300/40 bg-black">
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-red-300/40 bg-black sm:h-3.5">
               <div
                 className="h-full bg-red-500 transition-all duration-200"
                 style={{ width: `${bossHp}%` }}
@@ -346,61 +438,98 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
             </div>
           </div>
 
-          <div className="rounded-lg border-2 border-emerald-500/60 bg-emerald-950/30 p-3">
-            <div className="flex justify-between font-mono text-xs font-bold">
-              <span className="text-emerald-300">
-                JOUW GEDULD {combo >= 2 ? `· COMBO ×${combo}` : ''}
+          <div className="rounded-lg border-2 border-emerald-500/60 bg-emerald-950/30 p-2 sm:p-2.5">
+            <div className="flex items-center justify-between font-mono text-[11px] font-bold sm:text-xs">
+              <span className="inline-flex items-center gap-1 truncate text-emerald-300">
+                <span>GEDULD {combo >= 2 ? `· ×${combo}` : ''}</span>
+                {autoShieldReady && (
+                  <Shield className="h-3.5 w-3.5 text-sky-300" aria-label="Foto-schild actief" />
+                )}
               </span>
               <span>{playerHp}%</span>
             </div>
-            <div className="mt-1.5 h-4 overflow-hidden rounded-full border border-emerald-300/40 bg-black">
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-emerald-300/40 bg-black sm:h-3.5">
               <div
                 className="h-full bg-emerald-400 transition-all duration-200"
-                style={{ width: `${playerHp}%` }}
+                style={{ width: `${Math.min(100, Math.round((playerHp / startingPlayerHp) * 100))}%` }}
               />
             </div>
           </div>
         </div>
 
         {/* Battle Arena Strip */}
-        <div className="mt-4 flex min-h-[168px] flex-col items-center justify-center rounded-xl border-2 border-white/15 bg-gradient-to-b from-slate-900 to-[#1b2234] p-4 text-center">
-          {status === 'won' ? (
-            <div className="space-y-2">
-              <Sparkles className="mx-auto h-10 w-10 text-amber-300" aria-hidden="true" />
-              <p className="font-[var(--font-display)] text-2xl font-black text-emerald-300">
-                TWEEDE ALV AFGEDWONGEN!
+        <div className="mt-2 flex min-h-[110px] flex-1 flex-col items-center justify-center overflow-y-auto rounded-xl border-2 border-white/15 bg-gradient-to-b from-slate-900 to-[#1b2234] p-3 text-center sm:mt-3 sm:min-h-[152px] sm:p-4">
+          {status === 'ready' ? (
+            <div className="w-full space-y-2.5">
+              <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
+                Kies bij elke smoes de passende reactie <strong className="text-amber-300">[1–5]</strong>.
               </p>
-              <p className="text-sm text-slate-200">
-                Quorum-bluf doorgeprikt! +{bonusTotal} bonuspunten op zak.
+              <div className="mx-auto grid max-w-lg grid-cols-1 gap-1 text-left text-[11px] sm:grid-cols-2">
+                {perkBadges.map((b) => (
+                  <div
+                    key={b.key}
+                    className={`rounded border px-2 py-1 font-mono ${
+                      b.active
+                        ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
+                        : 'border-white/10 bg-white/5 text-slate-400'
+                    }`}
+                  >
+                    {b.active ? '✓ ' : '○ '}
+                    {b.label}
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={startFight}
+                className="rounded-lg border-2 border-black bg-amber-400 px-5 py-2 text-sm font-black uppercase tracking-wide text-black shadow-[3px_3px_0px_#000] transition-transform hover:bg-amber-300 active:translate-x-0.5 active:translate-y-0.5"
+              >
+                Start ALV-confrontatie [Spatie]
+              </button>
+            </div>
+          ) : status === 'won' ? (
+            <div className="space-y-1.5">
+              <Sparkles className="mx-auto h-8 w-8 text-amber-300 sm:h-10 sm:w-10" aria-hidden="true" />
+              <p className="font-mono text-[11px] font-bold text-amber-300">
+                {endingDetail.kicker}
+              </p>
+              <p className="font-[var(--font-display)] text-lg font-black text-emerald-300 sm:text-2xl">
+                {endingDetail.title}
+              </p>
+              <p className="text-xs text-slate-200 sm:text-sm">
+                +{bonusTotal} bonuspunten op zak.
               </p>
             </div>
           ) : status === 'lost' ? (
-            <div className="space-y-2">
-              <p className="font-[var(--font-display)] text-2xl font-black text-red-400">
-                WEGGESTEMPELD!
+            <div className="space-y-1.5">
+              <p className="font-mono text-[11px] font-bold text-red-300">
+                {ENDING_DETAILS.slecht.kicker}
               </p>
-              <p className="text-sm text-slate-200">
-                “Volgend jaar beter, Renger! En vergeet de foto’s niet!”
+              <p className="font-[var(--font-display)] text-xl font-black text-red-400 sm:text-2xl">
+                {ENDING_DETAILS.slecht.title}
+              </p>
+              <p className="text-xs text-slate-200 sm:text-sm">
+                “Volgend jaar — of in 2028 — beter, Renger!”
               </p>
             </div>
           ) : attack ? (
-            <div className="w-full space-y-3">
+            <div className="w-full space-y-2">
               <div className="flex items-center justify-center gap-3">
                 {attack.kind === 'blanco' && (
                   <img
                     src="/assets/aistudio/IMG_0271_3ad549ca.JPG"
                     alt="Gapend plafondgat Lucellestraat 23-1"
-                    className="h-16 w-20 rounded border-2 border-white object-cover shadow-[3px_3px_0px_#000]"
+                    className="h-12 w-16 rounded border-2 border-white object-cover shadow-[3px_3px_0px_#000] sm:h-16 sm:w-20"
                   />
                 )}
                 <div
-                  className={`inline-block -rotate-2 rounded-lg border-4 px-5 py-2 text-2xl font-black tracking-wide shadow-[5px_5px_0px_#000] ${attack.badgeColor}`}
+                  className={`inline-block -rotate-2 rounded-lg border-4 px-3.5 py-1.5 text-lg font-black tracking-wide shadow-[4px_4px_0px_#000] sm:px-5 sm:py-2 sm:text-2xl ${attack.badgeColor}`}
                 >
                   {attack.headline}
                 </div>
               </div>
-              <p className="text-sm italic text-slate-200">{attack.quip}</p>
-              <div className="mx-auto h-2.5 w-full max-w-md overflow-hidden rounded-full bg-black/70">
+              <p className="text-xs italic text-slate-200 sm:text-sm">{attack.quip}</p>
+              <div className="mx-auto h-2 w-full max-w-md overflow-hidden rounded-full bg-black/70 sm:h-2.5">
                 <div
                   className={`h-full transition-all duration-75 ${
                     timeLeftPct < 30 ? 'bg-red-500' : 'bg-amber-400'
@@ -410,31 +539,33 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               </div>
             </div>
           ) : (
-            <p className="font-mono text-sm font-bold text-amber-200">
+            <p className="font-mono text-xs font-bold text-amber-200 sm:text-sm">
               Bolsenbroek grijpt een nieuwe stempel...
             </p>
           )}
         </div>
 
-        <p className="mt-3 text-center text-xs font-semibold text-amber-200">{feedback}</p>
+        {/* Pinned Footer: Feedback + 5 Reaction Buttons */}
+        <div className="mt-2 shrink-0 space-y-2 sm:mt-3">
+          <p className="text-center text-xs font-semibold text-amber-200">{feedback}</p>
 
-        {/* 5 Reaction Buttons */}
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {ACTIONS.map((act) => (
-            <button
-              key={act.kind}
-              type="button"
-              onClick={() => handleAction(act.kind)}
-              disabled={status !== 'fighting'}
-              className={`rounded-lg border-2 p-2.5 text-left shadow-[3px_3px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 ${act.style}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-black opacity-80">[{act.keyLabel}]</span>
-              </div>
-              <p className="mt-0.5 text-xs font-black leading-tight">{act.label}</p>
-              <p className="text-[11px] font-semibold opacity-85">{act.sub}</p>
-            </button>
-          ))}
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5 sm:gap-2">
+            {ACTIONS.map((act) => (
+              <button
+                key={act.kind}
+                type="button"
+                onClick={() => handleAction(act.kind)}
+                disabled={status !== 'fighting'}
+                className={`rounded-lg border-2 p-2 text-left shadow-[3px_3px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 sm:p-2.5 ${act.style}`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-black opacity-80">[{act.keyLabel}]</span>
+                </div>
+                <p className="mt-0.5 text-xs font-black leading-tight">{act.label}</p>
+                <p className="text-[11px] font-semibold opacity-85">{act.sub}</p>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>

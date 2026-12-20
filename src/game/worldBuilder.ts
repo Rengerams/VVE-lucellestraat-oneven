@@ -23,6 +23,8 @@ import {
 } from './textures';
 import { createCinematicCar } from './carFactory';
 import type { CarActor } from './carFactory';
+import { buildCarMission, CarMissionController } from './carMission';
+import { buildStreetLife, StreetLifeController } from './streetLife';
 
 export interface PlayerRig {
   root: THREE.Group;
@@ -62,6 +64,8 @@ export interface WorldContext {
   gateDoorCloser: THREE.Group;
   bergingBoxes: THREE.Group;
   bergingLampBulbMat: THREE.MeshStandardMaterial;
+  streetLife: StreetLifeController;
+  carMission: CarMissionController;
   clickables: THREE.Object3D[];
   disposables: Array<{ dispose: () => void }>;
 }
@@ -1089,6 +1093,9 @@ function createStorySceneryProps(
     '/assets/aistudio/IMG_0281_12e81c02.JPG',
     '/assets/aistudio/IMG_0280_6e55636d.JPG',
     '/assets/aistudio/IMG_0284_2938464f.JPG',
+    '/assets/aistudio/IMG_6829_296e93d1.JPG',
+    '/assets/aistudio/IMG_6834_4deccd60.JPG',
+    '/assets/aistudio/IMG_6831_cc59f23c.JPG',
   ];
   const photoMats = damagePhotoPaths.map((path) => {
     const tex = texLoader.load(path);
@@ -1098,13 +1105,13 @@ function createStorySceneryProps(
     return mat;
   });
 
-  const boardBackGeo = new THREE.BoxGeometry(3.35, 1.98, 0.1);
-  const photoPlaneGeo = new THREE.PlaneGeometry(0.68, 0.88);
-  const headerBoardGeo = new THREE.BoxGeometry(3.35, 0.34, 0.12);
+  const boardBackGeo = new THREE.BoxGeometry(3.85, 2.05, 0.1);
+  const photoPlaneGeo = new THREE.PlaneGeometry(0.68, 0.84);
+  const headerBoardGeo = new THREE.BoxGeometry(3.85, 0.34, 0.12);
   const legPostGeo = new THREE.BoxGeometry(0.1, 1.45, 0.1);
   const headerTex = createSignTexture(
     '23-1: "GEEN GEBREKEN OP DIT MOMENT"',
-    'NOTULEN 9 DEC 2026 VS. 5 FOTO’S (18 DEC)',
+    'NOTULEN 9 DEC 2026 VS. 8 FOTO’S (18 DEC)',
     '#7f1d1d'
   );
   const headerMat = new THREE.MeshStandardMaterial({ map: headerTex, roughness: 0.48 });
@@ -1112,7 +1119,7 @@ function createStorySceneryProps(
 
   const createPhotoBoard = () => {
     const grp = new THREE.Group();
-    [-1.4, 1.4].forEach((lx) => {
+    [-1.65, 1.65].forEach((lx) => {
       const leg = new THREE.Mesh(legPostGeo, stoneMat);
       leg.position.set(lx, 0.72, 0);
       leg.castShadow = true;
@@ -1124,15 +1131,18 @@ function createStorySceneryProps(
     grp.add(back);
 
     const header = new THREE.Mesh(headerBoardGeo, headerMat);
-    header.position.set(0, 2.86, 0.01);
+    header.position.set(0, 2.9, 0.01);
     grp.add(header);
 
     const photoLayout: [number, number][] = [
-      [-0.86, 2.19],
-      [0, 2.19],
-      [0.86, 2.19],
-      [-0.45, 1.25],
-      [0.45, 1.25],
+      [-1.32, 2.22],
+      [-0.44, 2.22],
+      [0.44, 2.22],
+      [1.32, 2.22],
+      [-1.32, 1.24],
+      [-0.44, 1.24],
+      [0.44, 1.24],
+      [1.32, 1.24],
     ];
     photoLayout.forEach(([px, py], i) => {
       const p = new THREE.Mesh(photoPlaneGeo, photoMats[i]);
@@ -2196,6 +2206,28 @@ export function buildLucellestraatWorld(
     }
   });
 
+  const streetLife = buildStreetLife(
+    scene,
+    {
+      brickMat,
+      souterrainBrickMat,
+      plinthMat,
+      overstekMat,
+      roofMat,
+      frameMat,
+      windowGlassMat,
+      sillMat,
+      aluminumMat,
+      darkMetalMat,
+      concreteMat,
+      hedgeMat,
+    },
+    disposables
+  );
+  clickables.push(...streetLife.clickables);
+
+  const carMission = buildCarMission(scene, disposables);
+
   // 11. Floating 3D Golden Compass Arrow above player pointing toward next key goal!
   const compassArrow = new THREE.Group();
   const arrowMat = new THREE.MeshStandardMaterial({
@@ -2231,6 +2263,8 @@ export function buildLucellestraatWorld(
     gateDoorCloser,
     bergingBoxes,
     bergingLampBulbMat,
+    streetLife,
+    carMission,
     clickables,
     disposables,
   };
