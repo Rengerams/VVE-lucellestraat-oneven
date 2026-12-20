@@ -380,12 +380,15 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 transition={{ type: 'spring', stiffness: 260, damping: 18 }}
                 className="text-center"
               >
-                <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-red-400">
-                  ★ EEN WAARGEBEURD AMSTERDAMS MEESTERWERK · DIRECTORS CUT ★
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.26em] text-red-400">
+                  ★ LUCELLESTRAAT EDITION ★
                 </p>
                 <h1 className="mt-1 font-[var(--font-display)] text-4xl font-black uppercase tracking-tight text-amber-300 drop-shadow-[4px_4px_0px_#b91c1c] sm:text-6xl">
-                  DE VvE-KLUCHT: 23-1
+                  GRAND THEFT ONDERHOUD
                 </h1>
+                <p className="mt-2 text-sm font-semibold italic text-amber-100/90 sm:text-base">
+                  Alles is mogelijk. Mits goedgekeurd door de ALV.
+                </p>
               </motion.div>
 
               {/* Polaroid bouncing stack */}
@@ -470,18 +473,22 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             {/* Header Bar */}
             <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-4 pt-4 pb-2 sm:px-6">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-red-400 sm:text-xs">
-                  Jansen VvE Beheer presenteert (onvrijwillig):
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-red-400 sm:text-xs">
+                  LUCELLESTRAAT EDITION
                 </p>
-                <h1 className="truncate font-[var(--font-display)] text-2xl font-black uppercase tracking-tight text-amber-300 drop-shadow-[3px_3px_0px_#b91c1c] sm:text-4xl">
-                  DE VvE-KLUCHT: 23-1
+                <h1 className="truncate font-[var(--font-display)] text-xl font-black uppercase tracking-tight text-amber-300 drop-shadow-[3px_3px_0px_#b91c1c] sm:text-3xl lg:text-4xl">
+                  GRAND THEFT ONDERHOUD
                 </h1>
+                <p className="truncate text-[11px] font-medium italic text-amber-100/90 sm:text-xs">
+                  Alles is mogelijk. Mits goedgekeurd door de ALV.
+                </p>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
                   onClick={handleToggleIntroMusic}
+                  title="Alleen achtergrondmuziek aan/uit"
                   className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 text-xs font-bold transition-colors ${
                     introMusicOn && !muted
                       ? 'border-amber-400 bg-amber-400 text-stone-950 hover:bg-amber-300'
@@ -517,8 +524,9 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 <button
                   type="button"
                   onClick={onToggleMute}
+                  title={muted ? 'Alle geluiden aanzetten' : 'Alle geluiden dempen (muziek + effecten)'}
                   className="inline-flex items-center gap-1.5 rounded-lg border-2 border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
-                  aria-label={muted ? 'Geluid aanzetten' : 'Geluid dempen'}
+                  aria-label={muted ? 'Alles aanzetten' : 'Alles dempen'}
                 >
                   {muted ? (
                     <VolumeX className="h-3.5 w-3.5 text-red-300" aria-hidden="true" />
@@ -718,9 +726,9 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 >
                   <Play className="h-5 w-5 fill-stone-950" aria-hidden="true" />
                   <span>
-                    {savedGame
+                    {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0)
                       ? `Hervat voortgang (${savedGame.collectedIds.length}/${WORLD_ITEMS.length} · ${savedGame.score} ptn)`
-                      : 'Start de filmische chaos (+ deuntje)'}
+                      : 'Start de filmische chaos (+ muziek)'}
                   </span>
                 </motion.button>
 
@@ -733,7 +741,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                     >
                       Ga naar 3D-overzicht
                     </button>
-                    {savedGame && onStartNew && (
+                    {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0) && onStartNew && (
                       <button
                         type="button"
                         onClick={() => {

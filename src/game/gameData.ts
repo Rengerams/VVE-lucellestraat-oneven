@@ -242,7 +242,7 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     actionLabel: 'Schakel AA-batterijlamp aan',
   },
 
-  // 8 Chronologische Kroniek-verhalen (2016–2026) uit alle 24 PDF-bestanden!
+  // 16 Chronologische Kroniek-verhalen (2016–2026) uit het VvE-dossier
   {
     id: 'story-vanmoof-2025',
     code: 'KRONIEK 2025',

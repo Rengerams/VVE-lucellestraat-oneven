@@ -394,7 +394,15 @@ export default function App() {
   };
 
   const handleRestart = () => {
-    if (savedGame && !window.confirm('Weet je zeker dat je de opgeslagen voortgang wilt wissen en een nieuwe ronde wilt starten?')) {
+    const persisted = savedGame ?? loadSavedGame();
+    const hasProgress =
+      !!(persisted && (persisted.collectedIds.length > 0 || persisted.score > 0)) ||
+      snapshot.collectedIds.length > 0 ||
+      snapshot.score > 0;
+    if (
+      hasProgress &&
+      !window.confirm('Weet je zeker dat je de opgeslagen voortgang wilt wissen en een nieuwe ronde wilt starten?')
+    ) {
       return false;
     }
     clearSavedGame();

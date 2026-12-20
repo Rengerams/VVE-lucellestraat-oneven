@@ -234,7 +234,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
   // --- Stunt 2: Berging 0W AA-battery dynamo ---
   const [charge, setCharge] = useState(8);
+  const chargeRef = useRef(8);
   const [taps, setTaps] = useState(0);
+  chargeRef.current = charge;
 
   // --- Stunt 3: Meeuwen van de schotel verjagen ---
   const [gulls, setGulls] = useState<GullTarget[]>(initialGulls);
@@ -433,16 +435,17 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
   const handleDynamoTap = useCallback(() => {
     if (wonRef.current) return;
-    gameAudio.playTick(500 + charge * 4);
+    gameAudio.playTick(500 + chargeRef.current * 4);
     setTaps((t) => t + 1);
     setCharge((prev) => {
       const next = Math.min(100, prev + 11.5);
+      chargeRef.current = next;
       if (next >= 100) {
         finishStunt(180);
       }
       return next;
     });
-  }, [charge, finishStunt]);
+  }, [finishStunt]);
 
   const handleShooGull = (gullId: number) => {
     if (wonRef.current) return;
@@ -551,6 +554,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         return;
       }
       if (stuntId === 'story-hageman-2019') {
+        if (e.repeat) return;
         if (e.key === '1') {
           e.preventDefault();
           handleHagemanAnswer(0);
@@ -561,6 +565,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         return;
       }
       if (stuntId === 'stunt-standleiding-baksteen') {
+        if (e.repeat) return;
         if (e.key === '1') {
           e.preventDefault();
           handleStandAnswer(0);
@@ -581,6 +586,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         return;
       }
       if (e.code === 'Space' || e.code === 'Enter') {
+        if (e.repeat) return;
         if (stuntId === 'actie-deurdranger') {
           e.preventDefault();
           handleScrewHit();

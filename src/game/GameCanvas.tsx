@@ -16,6 +16,7 @@ import type { CarActor } from './carFactory';
 import type { CarMissionStateSnapshot } from './carMission';
 import {
   clearSavedGame,
+  getCampaignProgress,
   loadSavedGame,
   saveSavedGame,
   type EndingId,
@@ -341,6 +342,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     let cachedViewportW = container.clientWidth || window.innerWidth;
     let cachedViewportH = container.clientHeight || window.innerHeight;
+    let cachedDpr = 1;
     const initialLowSpec = isSoftwareGl || qualityModeRef.current === 'bespaar';
 
     // 2. Renderer setup
@@ -354,10 +356,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       ? CINEMATIC_SUN
       : MOOD_PRESETS[moodRef.current];
     renderer.toneMappingExposure = initialMood.exposure;
-    renderer.setPixelRatio(initialLowSpec ? 1 : Math.min(window.devicePixelRatio, 1.5));
     renderer.shadowMap.enabled = !initialLowSpec;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setSize(cachedViewportW, cachedViewportH);
+    renderer.domElement.style.position = 'absolute';
+    renderer.domElement.style.inset = '0';
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
 
     container.appendChild(renderer.domElement);
 
@@ -591,6 +596,27 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let fpsAccum = 0;
     let fpsFrames = 0;
     let lastAppliedQualitySig = '';
+    const syncCanvasSize = (force = false) => {
+      const nextW = Math.max(1, container.clientWidth || window.innerWidth);
+      const nextH = Math.max(1, container.clientHeight || window.innerHeight);
+      const mode = qualityModeRef.current;
+      const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
+      const maxDpr = mode === 'hoog' ? 1.85 : 1.45;
+      const nextDpr = desiredLow ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr);
+      if (!force && nextW === cachedViewportW && nextH === cachedViewportH && nextDpr === cachedDpr) {
+        return;
+      }
+      cachedViewportW = nextW;
+      cachedViewportH = nextH;
+      cachedDpr = nextDpr;
+      renderer.setPixelRatio(nextDpr);
+      renderer.setSize(nextW, nextH, false);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, nextW, nextH);
+      camera.aspect = nextW / nextH;
+      camera.updateProjectionMatrix();
+    };
+
     const applyQualityProfile = (force = false) => {
       const mode = qualityModeRef.current;
       const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
@@ -598,11 +624,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (!force && sig === lastAppliedQualitySig) return;
       lastAppliedQualitySig = sig;
       effectiveLowSpec = desiredLow;
-      const maxDpr = mode === 'hoog' ? 1.85 : 1.45;
-      renderer.setPixelRatio(desiredLow ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.shadowMap.enabled = !desiredLow;
       keyLight.castShadow = !desiredLow;
       rain.setDensityRatio(desiredLow ? 0.42 : 1.0);
+      syncCanvasSize(true);
     };
     applyQualityProfile(true);
 
@@ -1239,6 +1264,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           x < STAIR_RAMP.maxX + 0.8 &&
           z > STAIR_RAMP.bridgeMinZ - 0.8 &&
           z < STAIR_RAMP.startZ + 0.8) ||
+        Math.hypot(x - ALV_PODIUM_POS[0], z - ALV_PODIUM_POS[2]) < 1.6 ||
+        trafficCars.some(
+          (t) =>
+            Math.abs(x - t.group.position.x) < 2.4 &&
+            Math.abs(z - t.group.position.z) < 1.5
+        ) ||
         x < WORLD_LIMITS.minX + 1 ||
         x > WORLD_LIMITS.maxX - 1 ||
         z < WORLD_LIMITS.minZ + 1 ||
@@ -1267,7 +1298,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const updateTrafficCars = (delta: number, elapsed: number) => {
       const playerY = world.player.root.position.y;
+      const canHonkNow = phaseRef.current === 'playing' && !overlayActiveRef.current;
       for (const car of trafficCars) {
+        const curCd = carHonkCooldowns.get(car.id) ?? 0;
+        const nextCd = Math.max(0, curCd - delta);
+        carHonkCooldowns.set(car.id, nextCd);
+
         const drivingY = drivingCar ? drivingCar.group.position.y : playerY;
         const heroBlocking =
           (drivingCar &&
@@ -1280,19 +1316,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             (world.player.root.position.x - car.group.position.x) * car.direction > 0 &&
             Math.abs(world.player.root.position.x - car.group.position.x) < 3.8);
 
-        if (heroBlocking) {
-          const curCd = carHonkCooldowns.get(car.id) || 0;
-          const nextCd = Math.max(0, curCd - delta);
-          carHonkCooldowns.set(car.id, nextCd);
-
-          if (nextCd <= 0) {
-            const randomCooldown = 3 + Math.random() * 5;
-            carHonkCooldowns.set(car.id, randomCooldown);
-            gameAudio.playCarHorn();
-            popups.spawn(car.group.position.x, car.group.position.y + 1.2, car.group.position.z, 'TOET! DOORWERKEN!', '#f87171');
-            lastEvent = `${car.name} claxonneert: “Hé, je blokkeert de straat!”`;
-            emitSnapshot(true);
-          }
+        if (heroBlocking && canHonkNow && nextCd <= 0) {
+          const randomCooldown = 3 + Math.random() * 5;
+          carHonkCooldowns.set(car.id, randomCooldown);
+          gameAudio.playCarHorn();
+          popups.spawn(car.group.position.x, car.group.position.y + 1.2, car.group.position.z, 'TOET! DOORWERKEN!', '#f87171');
+          lastEvent = `${car.name} claxonneert: “Hé, je blokkeert de straat!”`;
+          emitSnapshot(true);
         }
 
         if (!heroBlocking) {
@@ -1536,14 +1566,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ALV_PODIUM_POS[2] + 1.4 - pz
       );
       if (distPodium < 3.3) {
-        const proofCount = world.collectibles.filter(
-          (c) => c.config.category === 'bewijs' && c.collected
-        ).length;
-        const roofCount = world.collectibles.filter(
-          (c) => c.config.category === 'dakinspectie' && c.collected
-        ).length;
-
-        if (proofCount >= 4 && roofCount >= 5) {
+        const progress = getCampaignProgress(Array.from(collectedSet));
+        if (progress.readyForAlv) {
           if (onTriggerBossRef.current) {
             onTriggerBossRef.current(false);
           } else {
@@ -1578,10 +1602,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               carMission: null,
               carMissionWon,
               endingId,
+              qualityLabel: getQualityLabel(),
             });
           }
         } else {
-          lastEvent = `Nog ${roofCount}/5 dakgebreken en ${proofCount}/4 5:126 BW-stukken! (Of klik "Oefen ALV-Baas" voor een directe confrontatie!)`;
+          lastEvent = `Nog ${progress.roof.collected}/${progress.roof.total} dakgebreken en ${progress.proof.collected}/${progress.proof.total} 5:126 BW-stukken! (Of open Menu → Oefen ALV-Eindbaas.)`;
           gameAudio.playHit();
           emitSnapshot(true);
         }
@@ -1618,6 +1643,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       bounceCooldown = 0;
       puddleSplashCooldown = 0;
       hazardStunTimers.clear();
+      carHonkCooldowns.clear();
       greetedResidents.clear();
       world.hazards.forEach((h) => {
         h.group.visible = true;
@@ -1787,12 +1813,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     const onResize = () => {
-      cachedViewportW = container.clientWidth || window.innerWidth;
-      cachedViewportH = container.clientHeight || window.innerHeight;
-      camera.aspect = cachedViewportW / cachedViewportH;
-      camera.updateProjectionMatrix();
-      renderer.setSize(cachedViewportW, cachedViewportH);
+      syncCanvasSize(false);
     };
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            syncCanvasSize(false);
+          })
+        : null;
+    resizeObserver?.observe(container);
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -1802,6 +1832,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const onContextRestored = () => {
       contextLost = false;
+      syncCanvasSize(true);
       emitSnapshot(true);
     };
 
@@ -1812,6 +1843,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     window.addEventListener('pointerup', onPointerUp);
     renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
@@ -1852,6 +1884,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
+
+      // Keep canvas buffer & viewport locked to actual container size (fixes iframe/DPR desync)
+      syncCanvasSize(false);
 
       // Adaptive performance profiler for laptops
       applyQualityProfile(false);
@@ -2892,6 +2927,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       window.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      resizeObserver?.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
 
@@ -2911,8 +2948,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   }, [actionQueueRef, virtualInputRef]);
 
   return (
-    <div className="relative h-full w-full">
-      <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+    <div className="absolute inset-0 h-full w-full overflow-hidden">
+      <div
+        ref={mountRef}
+        className="absolute inset-0 h-full w-full overflow-hidden cursor-grab active:cursor-grabbing"
+      />
       <div ref={bubbleLayerRef} className="pointer-events-none absolute inset-0 overflow-hidden" />
     </div>
   );

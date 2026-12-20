@@ -358,14 +358,14 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   );
 
   const handlePlayEvidenceCard = useCallback(() => {
-    if (!mountedRef.current || statusRef.current !== 'fighting') return;
+    if (!mountedRef.current || statusRef.current !== 'fighting' || !attackRef.current) return;
     const usedSet = new Set(usedCardIdsRef.current);
     if (usedSet.size >= maxEvidenceSlams) return;
     const available = ownedEvidenceCards.filter((c) => !usedSet.has(c.id));
     if (available.length === 0) return;
 
     const cur = attackRef.current;
-    const matching = cur ? available.find((c) => c.matches === cur.kind) : undefined;
+    const matching = available.find((c) => c.matches === cur.kind);
     const chosenCard = matching ?? available[0];
 
     const nextUsed = [...usedCardIdsRef.current, chosenCard.id];
@@ -465,6 +465,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         handleCloseSafe();
         return;
       }
+      if (e.repeat) return;
       if (statusRef.current === 'ready' && (e.code === 'Space' || e.code === 'Enter')) {
         e.preventDefault();
         startFight();
@@ -608,6 +609,9 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                   </>
                 )}
               </p>
+              <p className="text-[11px] text-slate-400">
+                Let op: hoe minder Quorum-bluf Bolsenbroek overhoudt, hoe sneller hij slaat.
+              </p>
               <div className="mx-auto grid max-w-lg grid-cols-1 gap-1 text-left text-[11px] sm:grid-cols-2">
                 {perkBadges.map((b) => (
                   <div
@@ -724,7 +728,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                 <button
                   type="button"
                   onClick={handlePlayEvidenceCard}
-                  disabled={status !== 'fighting' || remaining <= 0}
+                  disabled={status !== 'fighting' || remaining <= 0 || !attack}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border-2 border-sky-300 bg-sky-500 px-2.5 py-1 text-[11px] font-black text-slate-950 shadow-[2px_2px_0px_#000] transition-colors hover:bg-sky-400 disabled:opacity-40"
                   title={nextCard ? `Zet bewijsstuk in: ${nextCard.title}` : 'Geen ongebruikt bewijsstuk over'}
                 >
