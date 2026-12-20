@@ -1,14 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, X } from 'lucide-react';
-import { AlvBossFight } from './components/AlvBossFight';
-import { BuurtStuntModal } from './components/BuurtStuntModal';
 import { CinematicOverlay } from './components/CinematicOverlay';
-import { DocumentsTracker } from './components/DocumentsTracker';
 import { EpicIntro } from './components/EpicIntro';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHud } from './components/GameHud';
-import { NoticeWorkspace } from './components/NoticeWorkspace';
-import { QuorumCalculator } from './components/QuorumCalculator';
-import { TimelineCalendar } from './components/TimelineCalendar';
 import { VVE_ARCHIVE_TIMELINE } from './data/archiveStories';
 import {
   INITIAL_CORRESPONDENCE_LOG,
@@ -18,15 +13,41 @@ import {
   TEXT_IMPROVEMENTS,
 } from './data/dossierData';
 import { gameAudio, MusicTrackId } from './game/audio';
-import {
+import type {
   BossResultPayload,
   CameraPreset,
   CompleteStuntPayload,
-  GameCanvas,
+  GameActionQueue,
   GameHudSnapshot,
+  GameMood,
   VirtualInputState,
 } from './game/GameCanvas';
 import { WORLD_ITEMS } from './game/gameData';
+
+const GameCanvas = lazy(() =>
+  import('./game/GameCanvas').then((m) => ({ default: m.GameCanvas }))
+);
+const LucellestraatMap = lazy(() =>
+  import('./components/LucellestraatMap').then((m) => ({ default: m.LucellestraatMap }))
+);
+const AlvBossFight = lazy(() =>
+  import('./components/AlvBossFight').then((m) => ({ default: m.AlvBossFight }))
+);
+const BuurtStuntModal = lazy(() =>
+  import('./components/BuurtStuntModal').then((m) => ({ default: m.BuurtStuntModal }))
+);
+const NoticeWorkspace = lazy(() =>
+  import('./components/NoticeWorkspace').then((m) => ({ default: m.NoticeWorkspace }))
+);
+const DocumentsTracker = lazy(() =>
+  import('./components/DocumentsTracker').then((m) => ({ default: m.DocumentsTracker }))
+);
+const TimelineCalendar = lazy(() =>
+  import('./components/TimelineCalendar').then((m) => ({ default: m.TimelineCalendar }))
+);
+const QuorumCalculator = lazy(() =>
+  import('./components/QuorumCalculator').then((m) => ({ default: m.QuorumCalculator }))
+);
 import {
   CorrespondenceLogEntry,
   NoticeFields,
@@ -79,7 +100,21 @@ const ATTACHED_PDFS = [
     docNr: 'R.A. Vegting · € 4.906,36, bouwkundig onderzoek & standleidingen',
     path: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
     summary:
-      'Formeel verzoek tot drie afzonderlijke besluitpunten voor de ALV van 9 december 2026.',
+      'Formeel verzoek tot drie afzonderlijke besluitpunten (in de mail alle drie genummerd "1."): Lengkeek-uitkering € 4.906,36, onafhankelijk onderzoek gebreken/vocht en onafhankelijke toetsing standleidingen-offerte vs. uitvoering.',
+  },
+  {
+    title: 'Ingekomen Stuk 3H — Verduurzaming op eigen kosten (16 nov 2026)',
+    docNr: 'Luke Schut & Hidde Uittenbosch · Vloerisolatie & HR++ glas',
+    path: '/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf',
+    summary:
+      'Verzoek tot toestemming voor vloerisolatie boven de onverwarmde bergingen (cellulose/glaswol) en HR++-beglazing met behoud van kunststof kozijnen (verwijzend naar nr. 33HS in 2024).',
+  },
+  {
+    title: 'Ingekomen Stuk 13-1 — Ventilatie badkamer & toilet (27 nov 2026)',
+    docNr: 'Niko Kettunen & Vilma Heimonen · De Goede Bouw (incl. tekening)',
+    path: '/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf',
+    summary:
+      'Verzoek om toestemming in één keer voor beide opties: (1) aansluiten op bestaand ventilatiekanaal (evt. dakuitmonding openen), of (2) eigen kanaal Ø 150 mm via slaapkamer & CV naar het balkon met RVS gevelkap.',
   },
   {
     title: 'Notulen & Besluitenlijst ALV (9 dec 2026)',
@@ -201,6 +236,7 @@ export default function App() {
   // 3D Game State
   const [phase, setPhase] = useState<'intro' | 'playing' | 'victory' | 'defeat'>('intro');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('chase');
+  const [mood, setMood] = useState<GameMood>('zon');
   const [resetToken, setResetToken] = useState(0);
   const [summonNpcToken, setSummonNpcToken] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -237,15 +273,28 @@ export default function App() {
     phase: 'intro',
     elapsedSeconds: 0,
     contextLost: false,
+    combo: 0,
+    comboRatio: 0,
+    maxCombo: 0,
+    dashReady: true,
+    dashCooldownRatio: 1,
+    bestScore: 0,
+    bestTimeSeconds: null,
+    isNewRecord: false,
     nearCar: null,
     drivingCar: null,
   });
 
   const virtualInputRef = useRef<VirtualInputState>({ moveX: 0, moveY: 0, sprint: false });
-  const actionQueueRef = useRef<{ jump: boolean; interact: boolean }>({
+  const actionQueueRef = useRef<GameActionQueue>({
     jump: false,
     interact: false,
+    dashOrHorn: false,
   });
+
+  const handleCycleMood = useCallback(() => {
+    setMood((prev) => (prev === 'zon' ? 'schemer' : prev === 'schemer' ? 'regen' : 'zon'));
+  }, []);
 
   const handleSnapshot = useCallback((next: GameHudSnapshot) => {
     setSnapshot(next);
@@ -363,7 +412,14 @@ export default function App() {
   }, [bossState.practice, restoreTrackAfterBoss]);
 
   // Legal Dossier State (persisted in localStorage)
-  const [activeTab, setActiveTab] = useState<ViewTab | 'kroniek' | 'bronnen'>('brief');
+  const [activeTab, setActiveTab] = useState<ViewTab | 'kroniek' | 'kaart' | 'bronnen'>('brief');
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuota = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuota);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
+  }, []);
   const [fields, setFields] = useState<NoticeFields>(initial.fields);
   const [appliedFixIds, setAppliedFixIds] = useState<string[]>(initial.appliedFixIds);
   const [documents, setDocuments] = useState<RequestedDocument[]>(initial.documents);
@@ -474,12 +530,13 @@ export default function App() {
     setLogs((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const navItems: { id: ViewTab | 'kroniek' | 'bronnen'; label: string }[] = [
+  const navItems: { id: ViewTab | 'kroniek' | 'kaart' | 'bronnen'; label: string }[] = [
     { id: 'brief', label: 'Brief & Tekst' },
     { id: 'stukken', label: 'Stukken (5:126 BW)' },
     { id: 'termijnen', label: 'Termijnen' },
     { id: 'quorum', label: 'Stemtelling & Quorum' },
     { id: 'kroniek', label: 'Kroniek (2016–2026)' },
+    { id: 'kaart', label: 'Kaart' },
     { id: 'bronnen', label: "Bronstukken (PDF's)" },
   ];
 
@@ -490,22 +547,61 @@ export default function App() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#7bb2e8]">
+      {gmpQuotaExceeded && (
+        <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-amber-950 underline hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
       {/* Isolated Full-Viewport 3D WebGL Canvas */}
-      <GameCanvas
-        phase={phase}
-        cameraPreset={cameraPreset}
-        cinematicMode={cinematicMode}
-        resetToken={resetToken}
-        summonNpcToken={summonNpcToken}
-        overlayActive={!!activeStuntId || bossState.open || dossierOpen || showEpicIntro}
-        completeStuntItem={completeStuntItem}
-        bossResult={bossResult}
-        onTriggerStunt={handleTriggerStunt}
-        onTriggerBoss={handleTriggerBoss}
-        virtualInputRef={virtualInputRef}
-        actionQueueRef={actionQueueRef}
-        onSnapshot={handleSnapshot}
-      />
+      <ErrorBoundary
+        fullScreen
+        title="3D-wereld kon niet worden geladen"
+        description="WebGL is niet beschikbaar of liep vast. Je kunt het VvE-dossier direct blijven gebruiken."
+        retryLabel="3D opnieuw laden"
+        secondaryActionLabel="Open VvE Dossier"
+        onSecondaryAction={() => {
+          setShowEpicIntro(false);
+          setDossierOpen(true);
+        }}
+      >
+        <Suspense
+          fallback={
+            <div className="flex h-full w-full items-center justify-center bg-[#7bb2e8] text-white">
+              <p className="rounded-lg bg-slate-900/40 px-4 py-2 text-sm font-medium backdrop-blur-sm">
+                3D-wereld laden…
+              </p>
+            </div>
+          }
+        >
+          <GameCanvas
+            phase={phase}
+            cameraPreset={cameraPreset}
+            mood={mood}
+            cinematicMode={cinematicMode}
+            resetToken={resetToken}
+            summonNpcToken={summonNpcToken}
+            overlayActive={!!activeStuntId || bossState.open || dossierOpen || showEpicIntro}
+            completeStuntItem={completeStuntItem}
+            bossResult={bossResult}
+            onTriggerStunt={handleTriggerStunt}
+            onTriggerBoss={handleTriggerBoss}
+            virtualInputRef={virtualInputRef}
+            actionQueueRef={actionQueueRef}
+            onSnapshot={handleSnapshot}
+          />
+        </Suspense>
+      </ErrorBoundary>
 
       <CinematicOverlay
         enabled={cinematicMode && !showEpicIntro && !dossierOpen}
@@ -548,6 +644,7 @@ export default function App() {
         <GameHud
           snapshot={snapshot}
           cameraPreset={cameraPreset}
+          mood={mood}
           muted={muted}
           musicOn={musicOn}
           musicTrack={musicTrack}
@@ -556,12 +653,17 @@ export default function App() {
           onStartGame={handleStartGame}
           onRestart={handleRestart}
           onChangeCamera={setCameraPreset}
+          onCycleMood={handleCycleMood}
           onToggleMute={handleToggleMute}
           onToggleMusic={handleToggleMusic}
           onCycleTrack={handleCycleTrack}
           onOpenDossier={() => setDossierOpen(true)}
           onOpenKroniek={() => {
             setActiveTab('kroniek');
+            setDossierOpen(true);
+          }}
+          onOpenMap={() => {
+            setActiveTab('kaart');
             setDossierOpen(true);
           }}
           onSummonManager={() => setSummonNpcToken((t) => t + 1)}
@@ -583,24 +685,45 @@ export default function App() {
 
       {/* Interactive Buurt-Stunt Minigame Modal */}
       {activeStuntId && !dossierOpen && (
-        <BuurtStuntModal
-          stuntId={activeStuntId}
-          onComplete={handleStuntComplete}
-          onCancel={() => setActiveStuntId(null)}
-        />
+        <ErrorBoundary
+          title="Buurt-stunt kon niet worden geopend"
+          description="Sluit dit venster om verder te spelen."
+          secondaryActionLabel="Sluiten"
+          onSecondaryAction={() => setActiveStuntId(null)}
+        >
+          <Suspense fallback={null}>
+            <BuurtStuntModal
+              stuntId={activeStuntId}
+              onComplete={handleStuntComplete}
+              onCancel={() => setActiveStuntId(null)}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {/* ALV Eindbaasgevecht Modal */}
       {bossState.open && !dossierOpen && (
-        <AlvBossFight
-          practice={bossState.practice}
-          onVictory={handleBossVictory}
-          onDefeat={handleBossDefeat}
-          onClose={() => {
+        <ErrorBoundary
+          title="ALV-confrontatie kon niet worden geladen"
+          description="Sluit dit venster om terug te keren naar de Lucellestraat."
+          secondaryActionLabel="Sluiten"
+          onSecondaryAction={() => {
             setBossState({ open: false, practice: false });
             restoreTrackAfterBoss();
           }}
-        />
+        >
+          <Suspense fallback={null}>
+            <AlvBossFight
+              practice={bossState.practice}
+              onVictory={handleBossVictory}
+              onDefeat={handleBossDefeat}
+              onClose={() => {
+                setBossState({ open: false, practice: false });
+                restoreTrackAfterBoss();
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {/* Slide-Over Legal Dossier & Source PDFs Drawer */}
@@ -679,35 +802,48 @@ export default function App() {
           </header>
 
           <main className="mx-auto max-w-[1200px] px-6 py-8">
-            {activeTab === 'brief' && (
-              <NoticeWorkspace
-                fields={effectiveFields}
-                appliedFixIds={appliedFixIds}
-                onToggleFix={handleToggleFix}
-                onApplyAllFixes={handleApplyAllFixes}
-                onUpdateField={handleUpdateField}
-                onResetDefaults={handleResetDefaults}
-                composedText={composedText}
-              />
-            )}
+            <ErrorBoundary
+              title="Dossieronderdeel kon niet worden geladen"
+              description="Probeer het onderdeel opnieuw te openen of kies een ander tabblad."
+            >
+              <Suspense
+                fallback={
+                  <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+                    Onderdeel laden…
+                  </div>
+                }
+              >
+                {activeTab === 'brief' && (
+                  <NoticeWorkspace
+                    fields={effectiveFields}
+                    appliedFixIds={appliedFixIds}
+                    onToggleFix={handleToggleFix}
+                    onApplyAllFixes={handleApplyAllFixes}
+                    onUpdateField={handleUpdateField}
+                    onResetDefaults={handleResetDefaults}
+                    composedText={composedText}
+                  />
+                )}
 
-            {activeTab === 'stukken' && (
-              <DocumentsTracker
-                documents={documents}
-                onUpdateDocument={handleUpdateDocument}
-                logs={logs}
-                onAddLog={handleAddLog}
-                onDeleteLog={handleDeleteLog}
-              />
-            )}
+                {activeTab === 'stukken' && (
+                  <DocumentsTracker
+                    documents={documents}
+                    onUpdateDocument={handleUpdateDocument}
+                    logs={logs}
+                    onAddLog={handleAddLog}
+                    onDeleteLog={handleDeleteLog}
+                  />
+                )}
 
-            {activeTab === 'termijnen' && (
-              <TimelineCalendar fields={effectiveFields} onUpdateField={handleUpdateField} />
-            )}
+                {activeTab === 'termijnen' && (
+                  <TimelineCalendar fields={effectiveFields} onUpdateField={handleUpdateField} />
+                )}
 
-            {activeTab === 'quorum' && (
-              <QuorumCalculator calc={quorumCalc} onChange={setQuorumCalc} />
-            )}
+                {activeTab === 'quorum' && (
+                  <QuorumCalculator calc={quorumCalc} onChange={setQuorumCalc} />
+                )}
+              </Suspense>
+            </ErrorBoundary>
 
             {activeTab === 'kroniek' && (
               <div className="space-y-8">
@@ -820,16 +956,22 @@ export default function App() {
                       Schadefoto&rsquo;s 23-1 vs. Notulen &ldquo;op dit moment geen gebreken&rdquo;
                     </h3>
                     <span className="font-mono text-xs text-stone-500">
-                      ALV 9 dec 2026 · € 4.906,36 dossier
+                      ALV 9 dec 2026 · Foto’s 18 dec 2026 · € 4.906,36 dossier
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {[
                       {
                         src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
                         title: 'Gapend gat in rietplafond',
                         caption:
                           'Opengebroken rietplafond en zichtbare balklaag direct boven de CV-ketel — tijdelijk "gerepareerd" met een losse plank en tape.',
+                      },
+                      {
+                        src: '/assets/aistudio/IMG_0274_991e35ab.JPG',
+                        title: 'Overzicht CV-ruimte & plafondgat',
+                        caption:
+                          'Totaalbeeld van de CV-kast bij 23-1: opengebroken houten plafond, afgeplakte ketel, losse plank, expansievat en verwijderde aftimmering.',
                       },
                       {
                         src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
@@ -842,6 +984,30 @@ export default function App() {
                         title: 'Losgekomen pleisterlaag',
                         caption:
                           'Close-up van de opengebarsten wandlaag — kennelijk wat de notulen bedoelden met "welke er op dit moment niet zijn".',
+                      },
+                      {
+                        src: '/assets/aistudio/IMG_0284_2938464f.JPG',
+                        title: 'Gescheurde dagkant & blote mortel',
+                        caption:
+                          'Volledige lengte langs het kunststof kozijn: afgebroken stucrand, zichtbaar metselwerk/mortel en loslatende verf op de aangrenzende wand.',
+                      },
+                      {
+                        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+                        title: 'Open standleiding-schacht & rode baksteen',
+                        caption:
+                          'Oude gietijzeren standleiding, groene schuimflarden, oranje vochtplekken bij het plafond en één losse rode baksteen als “herstelwerk”.',
+                      },
+                      {
+                        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
+                        title: 'Kaal beton & oranje strip boven kozijn',
+                        caption:
+                          'Gestripte betonstrook met houten klosjes, zichtbare oranje latei en de zwarte gordijnroede boven het kunststof kozijn bij 23-1.',
+                      },
+                      {
+                        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+                        title: 'Vochtsporen & scheur in raamhoek',
+                        caption:
+                          'Verkleuring, afgebladderde verf en gescheurd houtwerk in de hoek bij de gordijnrail.',
                       },
                     ].map((photo) => (
                       <figure
@@ -972,6 +1138,23 @@ export default function App() {
               </div>
             )}
 
+            {activeTab === 'kaart' && (
+              <ErrorBoundary
+                title="Google Maps kon niet worden geladen"
+                description="Controleer of VITE_GOOGLE_MAPS_API_KEY en het quotum actief zijn."
+              >
+                <Suspense
+                  fallback={
+                    <div className="flex h-[520px] items-center justify-center rounded-lg border border-stone-200 bg-white text-sm text-stone-500">
+                      Kaart laden…
+                    </div>
+                  }
+                >
+                  <LucellestraatMap onQuotaExceeded={() => setGmpQuotaExceeded(true)} />
+                </Suspense>
+              </ErrorBoundary>
+            )}
+
             {activeTab === 'bronnen' && (
               <div className="space-y-6">
                 <div>
@@ -1034,26 +1217,61 @@ export default function App() {
                   </a>
                 </div>
 
+                <div className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
+                  <img
+                    src="/assets/aistudio/Ingekomen_stuk_13-1_Foto_6510ea8c.png"
+                    alt="Technische bijlage ventilatiekanaal badkamer Lucellestraat 13-1 (De Goede Bouwgroep)"
+                    className="h-32 w-full rounded border border-stone-200 object-contain bg-stone-50 sm:w-52 shrink-0"
+                  />
+                  <div className="space-y-1.5 flex-1">
+                    <p className="font-mono text-xs text-stone-500">
+                      Technische tekening · Lucellestraat 13-1 · DGB / De Goede Bouwgroep
+                    </p>
+                    <h3 className="text-base font-semibold text-stone-900">
+                      Voorgesteld tracé ventilatiekanaal (optie 2 via balkon)
+                    </h3>
+                    <p className="text-xs leading-relaxed text-stone-600">
+                      Spiralietbuis Ø 150 mm (alternatief plat instortkanaal 170 × 80 mm) vanuit de
+                      badkamer (2,4 m²) door plafond/wand langs slaapkamer &amp; CV naar het balkon,
+                      met terugslagkleppen en RVS gevelkap met klep (Ø 150 mm).
+                    </p>
+                  </div>
+                  <a
+                    href="/assets/aistudio/Ingekomen_stuk_13-1_Foto_6510ea8c.png"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open tekening</span>
+                  </a>
+                </div>
+
                 <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
                   <div className="space-y-1">
                     <p className="font-mono text-xs text-stone-500">
-                      Foto’s (3) · Lucellestraat 23-1 · Schadebewijs ex ALV 9 dec 2026
+                      Foto’s (8) · Lucellestraat 23-1 · Schadebewijs ex ALV 9 dec 2026
                     </p>
                     <h3 className="text-base font-semibold text-stone-900">
-                      Binnenschade: open rietplafond boven CV-ketel &amp; diepe muurscheuren
+                      Binnenschade: rietplafond, muurscheuren, standleiding-schacht &amp; kozijnen
                     </h3>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {[
                       { src: '/assets/aistudio/IMG_0271_3ad549ca.JPG', label: 'IMG_0271 · Plafondgat & CV-ketel' },
+                      { src: '/assets/aistudio/IMG_0274_991e35ab.JPG', label: 'IMG_0274 · Overzicht CV-ruimte' },
                       { src: '/assets/aistudio/IMG_0281_12e81c02.JPG', label: 'IMG_0281 · Scheur naast kozijn' },
                       { src: '/assets/aistudio/IMG_0280_6e55636d.JPG', label: 'IMG_0280 · Close-up pleisterlaag' },
+                      { src: '/assets/aistudio/IMG_0284_2938464f.JPG', label: 'IMG_0284 · Dagkant & blote mortel' },
+                      { src: '/assets/aistudio/IMG_6829_296e93d1.JPG', label: 'IMG_6829 · Schacht & rode baksteen' },
+                      { src: '/assets/aistudio/IMG_6834_4deccd60.JPG', label: 'IMG_6834 · Beton & gordijnroede' },
+                      { src: '/assets/aistudio/IMG_6831_cc59f23c.JPG', label: 'IMG_6831 · Vocht in raamhoek' },
                     ].map((img) => (
                       <figure key={img.src} className="overflow-hidden rounded border border-stone-200">
                         <img
                           src={img.src}
                           alt={img.label}
-                          className="h-44 w-full object-cover bg-stone-900"
+                          className="h-48 w-full object-cover bg-stone-900"
                         />
                         <figcaption className="bg-stone-50 px-3 py-1.5 font-mono text-[11px] text-stone-600">
                           {img.label}

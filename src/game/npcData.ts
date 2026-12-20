@@ -175,7 +175,7 @@ export const WORLD_NPCS: NpcDefinition[] = [
       'Bladzijde 4 van de notulen? Die is bewust minimalistisch leeg!',
       'Uw verzoek? Binnen 2 jaar herstel met voor- en nafoto’s, graag!',
       'Excuseer ons voor Justen. Vanaf vandaag pakken we écht alles op!',
-      'De bijdragen gaan pet 1 januari 2027 in. Geen typefout, is beleid!',
+      'De bijdragen gaan “pet” 1 januari 2027 in. Geen typefout, is beleid!',
     ],
     popup: true,
     headHeight: 2.38,

@@ -197,6 +197,19 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
     pdfPath: '/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf',
   },
   {
+    id: 'ingekomen-3h-2026-11',
+    date: '16 nov 2026',
+    title: 'Ingekomen stuk 3H — Vloerisolatie & HR++ glas (eigen kosten)',
+    quorumVotes: '—',
+    quorumPercent: '—',
+    chairAndScribe: 'Luke Schut & Hidde Uittenbosch (3H)',
+    highlights: [
+      'Verzoek tot vloerisolatie boven de onverwarmde bergingen (cellulose of glaswol) en vervanging dubbel glas door HR++ met behoud van kunststof kozijnen.',
+      'Verwijst naar het vergelijkbare verzoek van nr. 33HS in 2024; uitvoering op eigen kosten door erkende partijen zonder gevelwijziging.',
+    ],
+    pdfPath: '/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf',
+  },
+  {
     id: 'ingekomen-2026-11',
     date: '16 nov 2026',
     title: 'Agenderingsverzoek 23-1 — Renger Vegting',
@@ -204,11 +217,25 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
     quorumPercent: '—',
     chairAndScribe: 'E-mail aan Jansen VvE Beheer',
     highlights: [
-      'Eis tot 3 afzonderlijke besluitpunten: (1) Lengkeek-uitkering € 4.906,36 (€ 4.513,88 herstel + € 392,48 kosten).',
-      '(2) Onafhankelijk bouwkundig onderzoek naar resterende gebreken & vochtproblemen.',
-      '(3) Onafhankelijke deskundige toetst afwijkingen tussen offerte en uitvoering standleidingen.',
+      'Eis tot 3 afzonderlijke besluitpunten (in de mail alle drie genummerd "1."): Lengkeek-uitkering € 4.906,36 (€ 4.513,88 herstel + € 392,48 kosten).',
+      'Onafhankelijk bouwkundig onderzoek naar resterende gebreken & vochtproblemen.',
+      'Onafhankelijke deskundige toetst afwijkingen tussen offerte en uitvoering standleidingen.',
     ],
     pdfPath: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
+  },
+  {
+    id: 'ingekomen-13-1-2026-11',
+    date: '27 nov 2026',
+    title: 'Ingekomen stuk 13-1 — Ventilatie badkamer & toilet (2 opties)',
+    quorumVotes: '—',
+    quorumPercent: '—',
+    chairAndScribe: 'Niko Kettunen & Vilma Heimonen (13-1) · De Goede Bouw',
+    highlights: [
+      'Vraagt toestemming voor beide opties in één stemming om vocht en schimmel te voorkomen.',
+      'Optie 1: bestaand ventilatiekanaal (evt. uitmonding op het dak vrijmaken/heropenen).',
+      'Optie 2 (bijlage tekening De Goede Bouwgroep): eigen kanaal Ø 150 mm (of 170 × 80 mm) via slaapkamer & CV naar het balkon met terugslagkleppen en RVS gevelkap.',
+    ],
+    pdfPath: '/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf',
   },
   {
     id: 'alv-2026-12',

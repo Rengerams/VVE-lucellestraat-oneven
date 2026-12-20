@@ -55,6 +55,8 @@ export interface WorldContext {
   hazards: HazardActor[];
   npcs: NpcActor[];
   cars: CarActor[];
+  cinematicSky: THREE.CanvasTexture;
+  sunSprite: THREE.Sprite;
   podiumRing: THREE.Mesh;
   quorumBeam: THREE.Mesh;
   gateDoorCloser: THREE.Group;
@@ -388,7 +390,7 @@ function createAlvPodium(
   const paperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   const stampMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
   const nameLTex = createSignTexture('G. BOLSENBROEK', '"STEL MIJ BESCHIKBAAR"', '#1e3a8a');
-  const nameRTex = createSignTexture('T. SOOMERS', 'NOTULIST (OOK BLZ. 4!)', '#334155');
+  const nameRTex = createSignTexture('T. SOOMERS', 'NOTULIST (BLZ. 4 IS LEEG!)', '#334155');
   const nameLMat = new THREE.MeshStandardMaterial({ map: nameLTex, roughness: 0.45 });
   const nameRMat = new THREE.MeshStandardMaterial({ map: nameRTex, roughness: 0.45 });
   disposables.push(
@@ -575,6 +577,198 @@ function createCollectibleMesh(
     seal.rotation.x = Math.PI / 2;
     seal.position.set(0.12, -0.15, 0.04);
     holder.add(folder, sheet, seal);
+  } else if (item.id === 'story-hageman-2019') {
+    // Steel I-beam + bolted zinc cathodic protection (KB) patch + blueprint roll
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.45,
+      metalness: 0.78,
+    });
+    const rustMat = new THREE.MeshStandardMaterial({
+      color: 0x9a3412,
+      roughness: 0.85,
+      metalness: 0.25,
+    });
+    const zincMat = new THREE.MeshStandardMaterial({
+      color: 0xd1d5db,
+      roughness: 0.22,
+      metalness: 0.9,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.22,
+    });
+    const flangeGeo = new THREE.BoxGeometry(0.92, 0.1, 0.34);
+    const webGeo = new THREE.BoxGeometry(0.92, 0.42, 0.09);
+    const rustGeo = new THREE.BoxGeometry(0.28, 0.44, 0.12);
+    const zincGeo = new THREE.BoxGeometry(0.28, 0.2, 0.16);
+    const rollGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.62, 16);
+    disposables.push(steelMat, rustMat, zincMat, flangeGeo, webGeo, rustGeo, zincGeo, rollGeo);
+
+    const topFlange = new THREE.Mesh(flangeGeo, steelMat);
+    topFlange.position.y = 0.22;
+    topFlange.castShadow = true;
+    const botFlange = new THREE.Mesh(flangeGeo, steelMat);
+    botFlange.position.y = -0.22;
+    botFlange.castShadow = true;
+    const web = new THREE.Mesh(webGeo, steelMat);
+    web.castShadow = true;
+    const rustPatch = new THREE.Mesh(rustGeo, rustMat);
+    rustPatch.position.set(-0.22, 0, 0.01);
+    const zincPatch = new THREE.Mesh(zincGeo, zincMat);
+    zincPatch.position.set(0.2, 0, 0.04);
+    const blueprintRoll = new THREE.Mesh(rollGeo, trimMat);
+    blueprintRoll.rotation.z = Math.PI / 2.2;
+    blueprintRoll.position.set(0, 0.46, 0.05);
+    const ribbon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.095, 0.095, 0.08, 12),
+      goldMat
+    );
+    disposables.push(ribbon.geometry);
+    ribbon.rotation.z = Math.PI / 2.2;
+    ribbon.position.set(0, 0.46, 0.05);
+    holder.add(topFlange, botFlange, web, rustPatch, zincPatch, blueprintRoll, ribbon);
+  } else if (item.id === 'stunt-standleiding-baksteen') {
+    // Open wall cutaway with cast-iron riser pipe, cinder backing, green foam & ONE heroic red brick
+    const blockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.52, metalness: 0.72 });
+    const copperMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.4, metalness: 0.8 });
+    const brickMat = new THREE.MeshStandardMaterial({
+      color: 0xc2410c,
+      roughness: 0.8,
+      emissive: 0x9a3412,
+      emissiveIntensity: 0.25,
+    });
+    const foamMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.9 });
+    const wallGeo = new THREE.BoxGeometry(0.86, 0.88, 0.14);
+    const riserGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.98, 12);
+    const collarGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.1, 12);
+    const thinPipeGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.92, 8);
+    const brickGeo = new THREE.BoxGeometry(0.24, 0.13, 0.22);
+    const foamGeo = new THREE.SphereGeometry(0.085, 8, 8);
+    disposables.push(
+      blockMat,
+      pipeMat,
+      copperMat,
+      brickMat,
+      foamMat,
+      wallGeo,
+      riserGeo,
+      collarGeo,
+      thinPipeGeo,
+      brickGeo,
+      foamGeo
+    );
+
+    const wall = new THREE.Mesh(wallGeo, blockMat);
+    wall.castShadow = true;
+    const riser = new THREE.Mesh(riserGeo, pipeMat);
+    riser.position.set(-0.24, 0.02, 0.08);
+    riser.castShadow = true;
+    const collar = new THREE.Mesh(collarGeo, pipeMat);
+    collar.position.set(-0.24, 0.05, 0.08);
+    const thinPipe = new THREE.Mesh(thinPipeGeo, copperMat);
+    thinPipe.position.set(0.08, 0.0, 0.1);
+    const redBrick = new THREE.Mesh(brickGeo, brickMat);
+    redBrick.position.set(0.27, -0.08, 0.12);
+    redBrick.rotation.set(0.08, -0.14, 0.12);
+    redBrick.castShadow = true;
+    const foam = new THREE.Mesh(foamGeo, foamMat);
+    foam.position.set(-0.1, -0.26, 0.12);
+    holder.add(wall, riser, collar, thinPipe, redBrick, foam);
+  } else if (item.id === 'stunt-gordijnrail-23-1') {
+    // Window frame top with exposed orange lintel & crooked black curtain rod hanging on one bracket
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.94 });
+    const lintelMat = new THREE.MeshStandardMaterial({
+      color: 0xea580c,
+      roughness: 0.65,
+      emissive: 0xc2410c,
+      emissiveIntensity: 0.18,
+    });
+    const rodMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.78 });
+    const topGeo = new THREE.BoxGeometry(1.06, 0.32, 0.14);
+    const lintelGeo = new THREE.BoxGeometry(1.08, 0.09, 0.17);
+    const sashGeo = new THREE.BoxGeometry(1.06, 0.18, 0.16);
+    const rodGeo = new THREE.CylinderGeometry(0.032, 0.032, 1.24, 10);
+    const bracketGeo = new THREE.BoxGeometry(0.05, 0.18, 0.18);
+    const wedgeGeo = new THREE.BoxGeometry(0.08, 0.1, 0.1);
+    disposables.push(
+      frameMat,
+      concreteMat,
+      lintelMat,
+      rodMat,
+      topGeo,
+      lintelGeo,
+      sashGeo,
+      rodGeo,
+      bracketGeo,
+      wedgeGeo
+    );
+
+    const concrete = new THREE.Mesh(topGeo, concreteMat);
+    concrete.position.y = 0.14;
+    concrete.castShadow = true;
+    const lintel = new THREE.Mesh(lintelGeo, lintelMat);
+    lintel.position.set(0, -0.04, 0.01);
+    const sash = new THREE.Mesh(sashGeo, frameMat);
+    sash.position.set(0, -0.18, 0.01);
+    const wedgeL = new THREE.Mesh(wedgeGeo, trimMat);
+    wedgeL.position.set(-0.28, 0.02, 0.09);
+    const wedgeR = new THREE.Mesh(wedgeGeo, trimMat);
+    wedgeR.position.set(0.32, 0.02, 0.09);
+    const bracket = new THREE.Mesh(bracketGeo, rodMat);
+    bracket.position.set(0, 0.16, 0.14);
+    const rod = new THREE.Mesh(rodGeo, rodMat);
+    rod.position.set(0, 0.22, 0.22);
+    rod.rotation.z = Math.PI / 2 - 0.18;
+    rod.castShadow = true;
+    holder.add(concrete, lintel, sash, wedgeL, wedgeR, bracket, rod);
+  } else if (item.id === 'stunt-pet-en-website') {
+    // 3x3 ALV Bingo Board topped with a crooked "PET" baseball cap
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.55 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.65 });
+    const hitMat = new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0xef4444,
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+    });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55 });
+    const frameGeo = new THREE.BoxGeometry(0.84, 0.84, 0.1);
+    const faceGeo = new THREE.BoxGeometry(0.74, 0.74, 0.12);
+    const cellGeo = new THREE.BoxGeometry(0.18, 0.18, 0.14);
+    const capCrownGeo = new THREE.SphereGeometry(0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const capBrimGeo = new THREE.BoxGeometry(0.28, 0.04, 0.26);
+    disposables.push(
+      boardMat,
+      frameMat,
+      hitMat,
+      capMat,
+      frameGeo,
+      faceGeo,
+      cellGeo,
+      capCrownGeo,
+      capBrimGeo
+    );
+
+    const boardFrame = new THREE.Mesh(frameGeo, frameMat);
+    boardFrame.castShadow = true;
+    const face = new THREE.Mesh(faceGeo, boardMat);
+    holder.add(boardFrame, face);
+    [-0.22, 0, 0.22].forEach((cx, xi) => {
+      [-0.22, 0, 0.22].forEach((cy, yi) => {
+        const isDiag = xi === yi;
+        const cell = new THREE.Mesh(cellGeo, isDiag ? hitMat : coreMat);
+        cell.position.set(cx, cy, 0.015);
+        holder.add(cell);
+      });
+    });
+    const capCrown = new THREE.Mesh(capCrownGeo, capMat);
+    capCrown.position.set(0.05, 0.42, 0);
+    capCrown.rotation.z = -0.22;
+    const capBrim = new THREE.Mesh(capBrimGeo, capMat);
+    capBrim.position.set(0.16, 0.42, 0.12);
+    capBrim.rotation.z = -0.22;
+    holder.add(capCrown, capBrim);
   } else if (item.category === 'verhaal') {
     // Archival Open Chronicle Book + Gold Spine + Halo
     const coverGeo = new THREE.BoxGeometry(0.7, 0.56, 0.12);
@@ -720,7 +914,7 @@ function createStorySceneryProps(
   scene.add(vanMoofGroup);
 
   // 2. Rooftop Van Leeuwen Dakrapport Stand (2024 vs 2026)
-  const standTex = createSignTexture('2024: DAK OK -> 2026: EUR 75K', 'VAN LEEUWEN NIET MEER BIJ JVB', '#451a03');
+  const standTex = createSignTexture('2024: DAK OK → 2026: € 75K', 'VAN LEEUWEN NIET MEER BIJ JVB', '#451a03');
   const standBoardMat = new THREE.MeshStandardMaterial({ map: standTex, roughness: 0.5 });
   const standLegGeo = new THREE.BoxGeometry(0.1, 1.05, 0.1);
   const standBoardGeo = new THREE.BoxGeometry(1.7, 0.65, 0.08);
@@ -891,8 +1085,10 @@ function createStorySceneryProps(
   const texLoader = new THREE.TextureLoader();
   const damagePhotoPaths = [
     '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+    '/assets/aistudio/IMG_0274_991e35ab.JPG',
     '/assets/aistudio/IMG_0281_12e81c02.JPG',
     '/assets/aistudio/IMG_0280_6e55636d.JPG',
+    '/assets/aistudio/IMG_0284_2938464f.JPG',
   ];
   const photoMats = damagePhotoPaths.map((path) => {
     const tex = texLoader.load(path);
@@ -902,13 +1098,13 @@ function createStorySceneryProps(
     return mat;
   });
 
-  const boardBackGeo = new THREE.BoxGeometry(3.35, 1.55, 0.1);
-  const photoPlaneGeo = new THREE.PlaneGeometry(0.95, 1.24);
+  const boardBackGeo = new THREE.BoxGeometry(3.35, 1.98, 0.1);
+  const photoPlaneGeo = new THREE.PlaneGeometry(0.68, 0.88);
   const headerBoardGeo = new THREE.BoxGeometry(3.35, 0.34, 0.12);
   const legPostGeo = new THREE.BoxGeometry(0.1, 1.45, 0.1);
   const headerTex = createSignTexture(
     '23-1: "GEEN GEBREKEN OP DIT MOMENT"',
-    'NOTULEN 9 DEC 2026 VS. WERKELIJKHEID',
+    'NOTULEN 9 DEC 2026 VS. 5 FOTO’S (18 DEC)',
     '#7f1d1d'
   );
   const headerMat = new THREE.MeshStandardMaterial({ map: headerTex, roughness: 0.48 });
@@ -923,17 +1119,24 @@ function createStorySceneryProps(
       grp.add(leg);
     });
     const back = new THREE.Mesh(boardBackGeo, woodMat);
-    back.position.set(0, 1.65, 0);
+    back.position.set(0, 1.72, 0);
     back.castShadow = true;
     grp.add(back);
 
     const header = new THREE.Mesh(headerBoardGeo, headerMat);
-    header.position.set(0, 2.58, 0.01);
+    header.position.set(0, 2.86, 0.01);
     grp.add(header);
 
-    [-1.05, 0, 1.05].forEach((px, i) => {
+    const photoLayout: [number, number][] = [
+      [-0.86, 2.19],
+      [0, 2.19],
+      [0.86, 2.19],
+      [-0.45, 1.25],
+      [0.45, 1.25],
+    ];
+    photoLayout.forEach(([px, py], i) => {
       const p = new THREE.Mesh(photoPlaneGeo, photoMats[i]);
-      p.position.set(px, 1.65, 0.06);
+      p.position.set(px, py, 0.06);
       grp.add(p);
     });
     return grp;
@@ -1113,8 +1316,8 @@ function createStorySceneryProps(
 
   // 11. "Duurzaamheidscommissie" Deflection Sign & "pet 1 jan 2027" Plaque beside ALV Podium
   const alvMetaTex = createSignTexture(
-    'VRAGEN? -> DUURZAAMHEIDSCOMMISSIE',
-    'NOTULEN: "PET 1 JANUARI 2027" · 31-1: OK!',
+    'VRAGEN? → DUURZAAMHEIDSCOMMISSIE',
+    'NOTULEN: "PET" [sic] 1 JAN 2027 · 31-1: OK!',
     '#3f6212'
   );
   const alvMetaMat = new THREE.MeshStandardMaterial({ map: alvMetaTex, roughness: 0.45 });
@@ -1242,8 +1445,8 @@ export function buildLucellestraatWorld(
   const roadTex = createRoadKlinkerTexture(maxAniso);
   const shadowTex = createContactShadowTexture();
   const buildingSignTex = createSignTexture(
-    'LUCELLESTRAAT 1 - 35',
-    'VvE AMSTERDAM WEST · 1957'
+    'LUCELLESTRAAT 1 – 35',
+    'VvE AMSTERDAM WEST · 1939'
   );
   const alvSignTex = createSignTexture(
     'ALV 9 DEC 2026 · "ALLES GOED!"',
@@ -1252,7 +1455,6 @@ export function buildLucellestraatWorld(
   );
   const skyTex = createCinematicSkyTexture();
   const sunGlowTex = createSunGlowTexture();
-  scene.background = skyTex;
   const sunMat = new THREE.SpriteMaterial({
     map: sunGlowTex,
     color: 0xffe2b0,
@@ -2022,6 +2224,8 @@ export function buildLucellestraatWorld(
     hazards,
     npcs,
     cars,
+    cinematicSky: skyTex,
+    sunSprite,
     podiumRing,
     quorumBeam,
     gateDoorCloser,
