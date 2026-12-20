@@ -13,6 +13,90 @@
   }
 }
 
+/* Cinematic director presentation layer (rendered below the HUD). */
+.cinematic-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: clamp(34px, 6.5vh, 82px);
+  background: #050505;
+  box-shadow: 0 0 28px rgba(0, 0, 0, 0.65);
+}
+
+.cinematic-bar-top {
+  top: 0;
+}
+
+.cinematic-bar-bottom {
+  bottom: 0;
+}
+
+.cinematic-grade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 196, 120, 0.06), rgba(8, 20, 40, 0.13));
+  mix-blend-mode: soft-light;
+}
+
+.cinematic-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.39) 100%);
+}
+
+.cinematic-grain {
+  position: absolute;
+  inset: -20%;
+  opacity: 0.075;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  animation: cinematic-grain 0.7s steps(2) infinite;
+}
+
+@keyframes cinematic-grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-2%, 1.5%);
+  }
+  50% {
+    transform: translate(1.5%, -1%);
+  }
+  75% {
+    transform: translate(-1%, 2%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.cinematic-title-card {
+  animation: cinematic-title 3.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes cinematic-title {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(-50% + 26px)) scale(0.96);
+    filter: blur(4px);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+    filter: blur(0);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.01);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-50% - 14px)) scale(1.02);
+  }
+}
+
 @media print {
   body {
     background: #ffffff !important;

@@ -197,6 +197,65 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
+ * Warm, cinematic Amsterdam sky for the 3D scene background.
+ */
+export function createCinematicSkyTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(1024, 512);
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, '#163b75');
+  sky.addColorStop(0.32, '#4c7fbd');
+  sky.addColorStop(0.49, '#d9ccb6');
+  sky.addColorStop(0.53, '#f3c98f');
+  sky.addColorStop(0.62, '#b9744e');
+  sky.addColorStop(1, '#4d3630');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Soft painterly cloud banks, mostly around the warm horizon.
+  for (let i = 0; i < 18; i++) {
+    const cx = (i * 197 + 80) % 1024;
+    const cy = 130 + ((i * 61) % 140);
+    const rx = 70 + ((i * 37) % 120);
+    const ry = 18 + ((i * 13) % 26);
+    const cloud = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+    cloud.addColorStop(0, 'rgba(255, 243, 224, 0.32)');
+    cloud.addColorStop(0.55, 'rgba(255, 229, 202, 0.14)');
+    cloud.addColorStop(1, 'rgba(255, 229, 202, 0)');
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    ctx.translate(-cx, -cy);
+    ctx.fillStyle = cloud;
+    ctx.fillRect(cx - rx, cy - rx, rx * 2, rx * 2);
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  return tex;
+}
+
+/**
+ * Additive radial glow for the low sun sprite.
+ */
+export function createSunGlowTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 256);
+  const glow = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  glow.addColorStop(0, 'rgba(255, 247, 224, 1)');
+  glow.addColorStop(0.06, 'rgba(255, 236, 184, 0.92)');
+  glow.addColorStop(0.22, 'rgba(255, 190, 112, 0.4)');
+  glow.addColorStop(0.55, 'rgba(255, 160, 90, 0.11)');
+  glow.addColorStop(1, 'rgba(255, 140, 70, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
  * Crisp sign texture for the Lucellestraat 1-35 facade & ALV table banner
  */
 export function createSignTexture(title: string, subtitle: string, bg = '#1e3a8a'): THREE.CanvasTexture {

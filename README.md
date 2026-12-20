@@ -47,6 +47,12 @@ Verken het dak en de binnentuin van Lucellestraat 1–35 in **Zon**, **Schemer**
 
 Inclusief **Koffie-Dash (`F`)**, combo-multiplier (`x1–x5`), coyote time, jump buffer en lokale highscores (`localStorage`).
 
+### Auto-Cinema in de Lucellestraat
+
+Op de stoep staat **De Rode Leasebak**. Stap in met `E`, stuur tussen de geparkeerde auto's door en verdien één keer per ronde **250 punten** na 60 gereden meter. Claxonneren mag zonder voorafgaand ALV-besluit.
+
+Met **Regisseur aan/uit** wissel je tussen de normale weergave en een filmbeeld met titelkaarten. De game onthoudt die keuze in je browser. Met de muziekknop kies je onder meer het nummer **Leasebak**.
+
 ---
 
 ## Juridische & Technische Suite
@@ -67,8 +73,11 @@ Inclusief **Koffie-Dash (`F`)**, combo-multiplier (`x1–x5`), coyote time, jump
 | Lopen | `WASD` of pijltjestoetsen |
 | Springen | `Spatie` |
 | Sprinten | `Shift` |
-| Koffie-Dash | `F` |
-| Interactie / Mini-game starten | `E` |
+| Koffie-Dash te voet / claxonneren in de auto | `F` |
+| Interactie, minigame starten of in- en uitstappen | `E` |
+| Rijden en sturen | `WASD`, pijltjestoetsen of de knoppen op het scherm |
+| Camera draaien of zoomen | Slepen of scrollen |
+| Bedieningspaneel tonen of verbergen | `H` |
 | Kaartje sluiten | `Q` |
 | Mini-game keuzes | `1` / `2`, `←` / `→`, `Spatie` of klik |
 | Overlay sluiten / Vluchten | `Esc` |
@@ -111,18 +120,18 @@ A: Niet hier. Gebruik `.env.example` en plaats `VITE_GOOGLE_MAPS_API_KEY` lokaal
 
 ## Lokaal draaien *(echt binnen 30 seconden, zonder ALV)*
 
+Gebruik Node.js 22.12 of hoger met npm. De 3D-game werkt zonder API-sleutel.
+
 ```bash
-npm install
-cp .env.example .env
-# Vul desgewenst VITE_GOOGLE_MAPS_API_KEY in voor het tabblad Kaart
+npm ci
 npm run dev
 ```
 
-De ontwikkelserver start op `http://localhost:3000`.
+De ontwikkelserver start op `http://localhost:3000`. Kopieer voor het tabblad **Kaart** desgewenst `.env.example` naar `.env` en vul `VITE_GOOGLE_MAPS_API_KEY` in voordat je de server start.
 
 ### Scripts
 
-- `npm run dev` — start de Vite-ontwikkelserver op poort `3000`
+- `npm run dev` of `npm start` — start de Vite-ontwikkelserver op poort `3000`
 - `npm run build` — bouwt de productiebundel in `dist/`
 - `npm run preview` — bekijkt de productiebuild lokaal
 - `npm run lint` — draait TypeScript-typecontrole (`tsc --noEmit`)

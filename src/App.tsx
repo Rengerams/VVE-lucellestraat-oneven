@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { CinematicOverlay } from './components/CinematicOverlay';
 import { EpicIntro } from './components/EpicIntro';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHud } from './components/GameHud';
@@ -16,6 +17,7 @@ import type {
   BossResultPayload,
   CameraPreset,
   CompleteStuntPayload,
+  GameActionQueue,
   GameHudSnapshot,
   GameMood,
   VirtualInputState,
@@ -242,6 +244,13 @@ export default function App() {
   const [musicTrack, setMusicTrack] = useState<MusicTrackId>('bossa');
   const [dossierOpen, setDossierOpen] = useState(false);
   const [showEpicIntro, setShowEpicIntro] = useState(true);
+  const [cinematicMode, setCinematicMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('vve-cinematic-mode') !== 'off';
+    } catch {
+      return true;
+    }
+  });
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
   const [completeStuntItem, setCompleteStuntItem] = useState<CompleteStuntPayload | null>(null);
   const [bossState, setBossState] = useState<{ open: boolean; practice: boolean }>({
@@ -272,13 +281,15 @@ export default function App() {
     bestScore: 0,
     bestTimeSeconds: null,
     isNewRecord: false,
+    nearCar: null,
+    drivingCar: null,
   });
 
   const virtualInputRef = useRef<VirtualInputState>({ moveX: 0, moveY: 0, sprint: false });
-  const actionQueueRef = useRef<{ jump: boolean; interact: boolean; dash?: boolean }>({
+  const actionQueueRef = useRef<GameActionQueue>({
     jump: false,
     interact: false,
-    dash: false,
+    dashOrHorn: false,
   });
 
   const handleCycleMood = useCallback(() => {
@@ -291,6 +302,14 @@ export default function App() {
       setPhase(next.phase);
     }
   }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('vve-cinematic-mode', cinematicMode ? 'on' : 'off');
+    } catch {
+      // Storage can be unavailable in private browsing; the in-memory toggle still works.
+    }
+  }, [cinematicMode]);
 
   useEffect(() => {
     return () => {
@@ -569,6 +588,7 @@ export default function App() {
             phase={phase}
             cameraPreset={cameraPreset}
             mood={mood}
+            cinematicMode={cinematicMode}
             resetToken={resetToken}
             summonNpcToken={summonNpcToken}
             overlayActive={!!activeStuntId || bossState.open || dossierOpen || showEpicIntro}
@@ -582,6 +602,11 @@ export default function App() {
           />
         </Suspense>
       </ErrorBoundary>
+
+      <CinematicOverlay
+        enabled={cinematicMode && !showEpicIntro && !dossierOpen}
+        snapshot={snapshot}
+      />
 
       {/* Ultimate Pre-Game Loading Screen & Wacky Intro Montage */}
       {showEpicIntro && !dossierOpen && (
@@ -623,6 +648,8 @@ export default function App() {
           muted={muted}
           musicOn={musicOn}
           musicTrack={musicTrack}
+          cinematicMode={cinematicMode}
+          onToggleCinematic={() => setCinematicMode((value) => !value)}
           onStartGame={handleStartGame}
           onRestart={handleRestart}
           onChangeCamera={setCameraPreset}

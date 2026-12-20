@@ -13,12 +13,16 @@ import { WORLD_NPCS } from './npcData';
 import {
   createAmsterdamBrickTexture,
   createBitumenRoofTexture,
+  createCinematicSkyTexture,
   createContactShadowTexture,
   createPavingTexture,
   createRoadKlinkerTexture,
   createSignTexture,
   createSouterrainBrickTexture,
+  createSunGlowTexture,
 } from './textures';
+import { createCinematicCar } from './carFactory';
+import type { CarActor } from './carFactory';
 
 export interface PlayerRig {
   root: THREE.Group;
@@ -50,6 +54,9 @@ export interface WorldContext {
   collectibles: CollectibleActor[];
   hazards: HazardActor[];
   npcs: NpcActor[];
+  cars: CarActor[];
+  cinematicSky: THREE.CanvasTexture;
+  sunSprite: THREE.Sprite;
   podiumRing: THREE.Mesh;
   quorumBeam: THREE.Mesh;
   gateDoorCloser: THREE.Group;
@@ -1446,6 +1453,20 @@ export function buildLucellestraatWorld(
     '391 / 721 STEMMEN · EXCUUS: JUSTEN',
     '#0f172a'
   );
+  const skyTex = createCinematicSkyTexture();
+  const sunGlowTex = createSunGlowTexture();
+  const sunMat = new THREE.SpriteMaterial({
+    map: sunGlowTex,
+    color: 0xffe2b0,
+    transparent: true,
+    opacity: 0.8,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const sunSprite = new THREE.Sprite(sunMat);
+  sunSprite.position.set(20, 30, -45);
+  sunSprite.scale.set(48, 48, 1);
+  scene.add(sunSprite);
   disposables.push(
     bitumenTex,
     brickTex,
@@ -1454,7 +1475,10 @@ export function buildLucellestraatWorld(
     roadTex,
     shadowTex,
     buildingSignTex,
-    alvSignTex
+    alvSignTex,
+    skyTex,
+    sunGlowTex,
+    sunMat
   );
 
   // Shared Architectural Materials
@@ -1950,43 +1974,97 @@ export function buildLucellestraatWorld(
     scene.add(bike);
   });
 
-  // 5e. Parked Cars along opposite curb of Lucellestraat (matching Street View photo)
-  const carBodyGeo = new THREE.BoxGeometry(3.4, 0.72, 1.55);
-  const carCabinGeo = new THREE.BoxGeometry(1.85, 0.56, 1.38);
-  const carWheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.18, 12);
-  const carTireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
-  disposables.push(carBodyGeo, carCabinGeo, carWheelGeo, carTireMat);
+  // 5e. Street cars: parked, two moving traffic cars, and the drivable hero lease car.
+  const cars: CarActor[] = [];
+  const addCar = (
+    options: Parameters<typeof createCinematicCar>[0],
+    x: number,
+    z: number,
+    yaw: number
+  ): CarActor => {
+    const car = createCinematicCar(options, disposables);
+    car.group.position.set(x, 0, z);
+    car.group.rotation.y = yaw;
+    scene.add(car.group);
+    cars.push(car);
+    return car;
+  };
 
   [
-    [-11.5, 16.0, 0x1e293b],
-    [-5.8, 16.0, 0x991b1b],
-    [7.8, 16.0, 0x334155],
-    [13.2, 16.0, 0x64748b],
-  ].forEach(([cx, cz, hex]) => {
-    const car = new THREE.Group();
-    const carMat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.45 });
-    disposables.push(carMat);
-    const body = new THREE.Mesh(carBodyGeo, carMat);
-    body.position.y = 0.52;
-    body.castShadow = true;
-    const cabin = new THREE.Mesh(carCabinGeo, carMat);
-    cabin.position.set(-0.15, 1.12, 0);
-    cabin.castShadow = true;
-    car.add(body, cabin);
-    [
-      [-1.05, -0.76],
-      [1.05, -0.76],
-      [-1.05, 0.76],
-      [1.05, 0.76],
-    ].forEach(([wx, wz]) => {
-      const w = new THREE.Mesh(carWheelGeo, carTireMat);
-      w.rotation.x = Math.PI / 2;
-      w.position.set(wx, 0.28, wz);
-      car.add(w);
-    });
-    car.position.set(cx, 0, cz);
-    scene.add(car);
+    { id: 'car-parked-31-1', name: 'Geparkeerde auto 31-1', color: 0x1e293b, plate: 'VVE-31-1', x: -11.5 },
+    { id: 'car-parked-13-1', name: 'Geparkeerde auto 13-1', color: 0x991b1b, plate: 'VVE-13-1', x: -5.8 },
+    { id: 'car-parked-35-3', name: 'Geparkeerde auto 35-3', color: 0x64748b, plate: 'VVE-35-3', x: -18.0 },
+  ].forEach((def) => {
+    addCar(
+      {
+        id: def.id,
+        name: def.name,
+        color: def.color,
+        mode: 'parked',
+        plate: def.plate,
+        scale: 0.96,
+      },
+      def.x,
+      16.0,
+      0
+    );
   });
+
+  addCar(
+    {
+      id: 'car-traffic-taxi',
+      name: 'Gele Taxi (met mening)',
+      color: 0xfacc15,
+      mode: 'traffic',
+      plate: 'TAX-2016',
+      character: true,
+      laneZ: 10.8,
+      direction: -1,
+      speed: 4.6,
+      scale: 0.9,
+    },
+    17,
+    10.8,
+    Math.PI
+  );
+  addCar(
+    {
+      id: 'car-traffic-pool',
+      name: 'Blauwe Poolauto',
+      color: 0x2563eb,
+      mode: 'traffic',
+      plate: 'VVE-2019',
+      character: true,
+      laneZ: 13.5,
+      direction: 1,
+      speed: 5.2,
+      scale: 0.92,
+    },
+    -16,
+    13.5,
+    0
+  );
+
+  addCar(
+    {
+      id: 'leasebak-23-1',
+      name: 'De Rode Leasebak',
+      color: 0xdc2626,
+      mode: 'hero',
+      plate: 'VVE-23-1',
+      character: true,
+      laneZ: 15.65,
+      direction: 1,
+      speed: 0,
+      scale: 1.02,
+      spoiler: true,
+      stripes: true,
+      underglow: true,
+    },
+    9.8,
+    15.65,
+    -0.2
+  );
 
   // 6. Natural Amsterdam Street Perimeter: Instanced Trees & Streetlamps (no boxed void wall!)
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 3.2, 8);
@@ -2145,6 +2223,9 @@ export function buildLucellestraatWorld(
     collectibles,
     hazards,
     npcs,
+    cars,
+    cinematicSky: skyTex,
+    sunSprite,
     podiumRing,
     quorumBeam,
     gateDoorCloser,

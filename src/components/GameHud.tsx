@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Camera,
+  CarFront,
   ChevronDown,
   ChevronUp,
   CloudRain,
@@ -9,6 +10,7 @@ import {
   Disc3,
   ExternalLink,
   FileText,
+  Film,
   Flame,
   MapPin,
   Megaphone,
@@ -25,9 +27,16 @@ import {
   Zap,
 } from 'lucide-react';
 import { JVB_BINGO_TILES, JVB_EXCUSE_GENERATOR } from '../data/bingoData';
+import { getCampaignProgress } from '../game/campaign';
 import { MUSIC_TRACK_LABELS, MusicTrackId } from '../game/audio';
-import type { CameraPreset, GameHudSnapshot, GameMood, VirtualInputState } from '../game/GameCanvas';
-import { WORLD_ITEMS, WorldItemPhoto } from '../game/gameData';
+import type {
+  CameraPreset,
+  GameActionQueue,
+  GameHudSnapshot,
+  GameMood,
+  VirtualInputState,
+} from '../game/GameCanvas';
+import type { WorldItemPhoto } from '../game/gameData';
 
 interface GameHudProps {
   snapshot: GameHudSnapshot;
@@ -36,6 +45,8 @@ interface GameHudProps {
   muted: boolean;
   musicOn: boolean;
   musicTrack: MusicTrackId;
+  cinematicMode: boolean;
+  onToggleCinematic: () => void;
   onStartGame: () => void;
   onRestart: () => void;
   onChangeCamera: (preset: CameraPreset) => void;
@@ -49,7 +60,7 @@ interface GameHudProps {
   onSummonManager: () => void;
   onStartBossPractice: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
-  actionQueueRef: React.MutableRefObject<{ jump: boolean; interact: boolean; dash?: boolean }>;
+  actionQueueRef: React.MutableRefObject<GameActionQueue>;
 }
 
 const MOOD_META: Record<GameMood, { label: string; style: string }> = {
@@ -65,6 +76,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   muted,
   musicOn,
   musicTrack,
+  cinematicMode,
+  onToggleCinematic,
   onStartGame,
   onRestart,
   onChangeCamera,
@@ -120,24 +133,21 @@ export const GameHud: React.FC<GameHudProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [snapshot.phase, snapshot.latestCollected, enlargedPhoto, bingoOpen]);
 
-  const roofTotal = WORLD_ITEMS.filter((item) => item.category === 'dakinspectie').length;
-  const roofCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'dakinspectie' && snapshot.collectedIds.includes(item.id)
-  ).length;
-  const proofTotal = WORLD_ITEMS.filter((item) => item.category === 'bewijs').length;
-  const proofCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'bewijs' && snapshot.collectedIds.includes(item.id)
-  ).length;
-  const actionTotal = WORLD_ITEMS.filter((item) => item.category === 'actiepunt').length;
-  const actionCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'actiepunt' && snapshot.collectedIds.includes(item.id)
-  ).length;
-  const storyTotal = WORLD_ITEMS.filter((item) => item.category === 'verhaal').length;
-  const storyCollected = WORLD_ITEMS.filter(
-    (item) => item.category === 'verhaal' && snapshot.collectedIds.includes(item.id)
-  ).length;
-
-  const readyForAlv = roofCollected >= roofTotal && proofCollected >= proofTotal;
+  const progress = getCampaignProgress(snapshot.collectedIds);
+  const roofTotal = progress.roof.total;
+  const roofCollected = progress.roof.collected;
+  const proofTotal = progress.proof.total;
+  const proofCollected = progress.proof.collected;
+  const actionTotal = progress.action.total;
+  const actionCollected = progress.action.collected;
+  const storyTotal = progress.story.total;
+  const storyCollected = progress.story.collected;
+  const readyForAlv = progress.readyForAlv;
+  const driving = !!snapshot.drivingCar;
+  const ActionIcon = driving ? Volume2 : Zap;
+  const queueDashOrHorn = () => {
+    actionQueueRef.current.dashOrHorn = true;
+  };
 
   const activeCard =
     snapshot.phase === 'playing' &&
@@ -246,7 +256,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 </span>
               )}
               <p className="text-slate-300">
-                {readyForAlv
+                {readyForAlv && !driving
                   ? 'Alle kernstukken op zak! Daal af via de oosttrap en versla Geert Bolsenbroek!'
                   : snapshot.lastEvent}
               </p>
@@ -438,7 +448,8 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <span className="text-xs text-slate-300">
-              WASD / Pijltjes · Spatie: Spring · E / Klik: Inspecteer · Sleep: Camera
+              WASD / pijltjes · Spatie springen · E inspecteren of in- en uitstappen ·
+              F Koffie-Dash of claxon · Sleep om de camera te draaien
             </span>
             <button
               type="button"
@@ -553,7 +564,11 @@ export const GameHud: React.FC<GameHudProps> = ({
       {/* Bottom Area: Proximity Prompt + Mobile Pad + Collapsible Bottom Dock */}
       <div className="flex flex-col items-center gap-3">
         {/* Proximity Action Callout */}
-        {snapshot.phase === 'playing' && (snapshot.nearbyItem || snapshot.nearAlvPodium) && (
+        {snapshot.phase === 'playing' &&
+          (snapshot.drivingCar ||
+            snapshot.nearCar ||
+            snapshot.nearbyItem ||
+            snapshot.nearAlvPodium) && (
           <button
             type="button"
             onClick={() => {
@@ -561,7 +576,23 @@ export const GameHud: React.FC<GameHudProps> = ({
             }}
             className="pointer-events-auto rounded-lg border border-sky-400/40 bg-[#12161e]/95 px-4 py-2 text-xs font-medium text-white hover:bg-[#1b2435]"
           >
-            {snapshot.nearbyItem ? (
+            {snapshot.drivingCar ? (
+              <span className="inline-flex items-center gap-2">
+                <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>
+                  [E] Uitstappen — <span className="text-amber-300">{snapshot.drivingCar.name}</span>{' '}
+                  · {snapshot.drivingCar.speedKph} km/u
+                </span>
+              </span>
+            ) : snapshot.nearCar ? (
+              <span className="inline-flex items-center gap-2">
+                <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>
+                  [E] {snapshot.nearCar.actionLabel} —{' '}
+                  <span className="text-amber-300">{snapshot.nearCar.name}</span>
+                </span>
+              </span>
+            ) : snapshot.nearbyItem ? (
               <span>
                 [E] {snapshot.nearbyItem.actionLabel} —{' '}
                 <span className="text-sky-300">{snapshot.nearbyItem.title}</span>
@@ -648,24 +679,24 @@ export const GameHud: React.FC<GameHudProps> = ({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  actionQueueRef.current.dash = true;
-                }}
-                disabled={!snapshot.dashReady}
+                onClick={queueDashOrHorn}
+                disabled={!driving && !snapshot.dashReady}
                 className="inline-flex h-12 items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-semibold text-amber-100 disabled:opacity-45"
               >
-                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Dash</span>
+                <ActionIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{driving ? 'Claxon' : 'Dash'}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  actionQueueRef.current.jump = true;
-                }}
-                className="h-12 rounded-lg border border-white/15 bg-[#12161e]/92 px-4 text-xs font-semibold text-white"
-              >
-                Spring
-              </button>
+              {!driving && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    actionQueueRef.current.jump = true;
+                  }}
+                  className="h-12 rounded-lg border border-white/15 bg-[#12161e]/92 px-4 text-xs font-semibold text-white"
+                >
+                  Spring
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -673,7 +704,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 }}
                 className="h-12 rounded-lg bg-[#1E3A8A] px-4 text-xs font-semibold text-white"
               >
-                Actie [E]
+                {driving ? 'Stap uit' : 'Actie [E]'}
               </button>
             </div>
           </div>
@@ -728,7 +759,9 @@ export const GameHud: React.FC<GameHudProps> = ({
               </div>
 
               <span className="hidden lg:inline text-[11px] text-slate-300 whitespace-nowrap">
-                WASD · Shift: Sprint · F: Koffie-Dash · Spatie: Spring · E: Actie · Sleep: Draai
+                {snapshot.drivingCar
+                  ? 'WASD rijden · E uitstappen · F claxonneren'
+                  : 'WASD lopen · Shift sprinten · F Koffie-Dash · Spatie springen · E actie of instappen'}
               </span>
 
               <div className="flex flex-wrap items-center gap-1.5">
@@ -736,15 +769,13 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <>
                     <button
                       type="button"
-                      onClick={() => {
-                        actionQueueRef.current.dash = true;
-                      }}
-                      disabled={!snapshot.dashReady}
-                      title="Turbo Koffie-Dash (toets F)"
+                      onClick={queueDashOrHorn}
+                      disabled={!driving && !snapshot.dashReady}
+                      title={driving ? 'Claxonneer (toets F)' : 'Turbo Koffie-Dash (toets F)'}
                       className="inline-flex items-center gap-1 rounded-md border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-100 whitespace-nowrap transition-colors hover:bg-amber-500/25 disabled:opacity-45"
                     >
-                      <Zap className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                      <span>{snapshot.dashReady ? 'Dash [F]' : 'Laden…'}</span>
+                      <ActionIcon className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                      <span>{driving ? 'Claxon [F]' : snapshot.dashReady ? 'Dash [F]' : 'Laden…'}</span>
                     </button>
 
                     <button
@@ -788,9 +819,24 @@ export const GameHud: React.FC<GameHudProps> = ({
 
                 <button
                   type="button"
+                  onClick={onToggleCinematic}
+                  aria-pressed={cinematicMode}
+                  title="Filmische balken, korrel en regie-titels aan of uit"
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
+                    cinematicMode
+                      ? 'border-amber-400/45 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
+                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <Film className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  <span>{cinematicMode ? 'Regisseur aan' : 'Regisseur uit'}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={onCycleTrack}
                   aria-label="Wissel muziekstijl"
-                  title="Wissel tussen Bossa, Sloopjazz en Circus"
+                  title="Wissel tussen Bossa, Sloopjazz, Circus en Leasebak"
                   className="inline-flex items-center gap-1.5 rounded-md border border-purple-400/40 bg-purple-500/15 px-2.5 py-1 text-xs font-medium text-purple-100 whitespace-nowrap transition-colors hover:bg-purple-500/25"
                 >
                   <Disc3 className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />

@@ -12,8 +12,10 @@ import {
   WorldItemConfig,
 } from './gameData';
 import { buildLucellestraatWorld, groundHeightAt } from './worldBuilder';
+import type { CarActor } from './carFactory';
 
 export type CameraPreset = 'chase' | 'roof' | 'home' | 'alv';
+export type GamePhase = 'intro' | 'playing' | 'victory' | 'defeat';
 export type GameMood = 'zon' | 'schemer' | 'regen';
 
 const RECORDS_STORAGE_KEY = 'vve-game-records-v1';
@@ -107,6 +109,29 @@ const MOOD_PRESETS: Record<
   },
 };
 
+const CINEMATIC_SUN = {
+  ...MOOD_PRESETS.zon,
+  fog: 0xcdd8e4,
+  fogDensity: 0.0074,
+  hemiSky: 0xcbe4ff,
+  hemiGround: 0x7d6d5a,
+  hemiIntensity: 1.08,
+  keyColor: 0xfff1d8,
+  keyIntensity: 2.55,
+  rimIntensity: 0.7,
+  exposure: 1.16,
+};
+
+export interface NearbyCarPrompt {
+  name: string;
+  actionLabel: string;
+}
+
+export interface DrivingCarSnapshot {
+  name: string;
+  speedKph: number;
+}
+
 export interface GameHudSnapshot {
   health: number;
   score: number;
@@ -117,7 +142,7 @@ export interface GameHudSnapshot {
   nextGoalLabel: string;
   nextGoalDist: number;
   lastEvent: string;
-  phase: 'intro' | 'playing' | 'victory' | 'defeat';
+  phase: GamePhase;
   elapsedSeconds: number;
   contextLost: boolean;
   combo: number;
@@ -128,12 +153,20 @@ export interface GameHudSnapshot {
   bestScore: number;
   bestTimeSeconds: number | null;
   isNewRecord: boolean;
+  nearCar: NearbyCarPrompt | null;
+  drivingCar: DrivingCarSnapshot | null;
 }
 
 export interface VirtualInputState {
   moveX: number;
   moveY: number;
   sprint: boolean;
+}
+
+export interface GameActionQueue {
+  jump: boolean;
+  interact: boolean;
+  dashOrHorn: boolean;
 }
 
 export const STUNT_ITEM_IDS = new Set([
@@ -160,9 +193,10 @@ export interface BossResultPayload {
 }
 
 interface GameCanvasProps {
-  phase: 'intro' | 'playing' | 'victory' | 'defeat';
+  phase: GamePhase;
   cameraPreset: CameraPreset;
   mood?: GameMood;
+  cinematicMode: boolean;
   resetToken: number;
   summonNpcToken?: number;
   overlayActive?: boolean;
@@ -171,7 +205,7 @@ interface GameCanvasProps {
   onTriggerStunt?: (itemId: string) => void;
   onTriggerBoss?: (practice: boolean) => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
-  actionQueueRef: React.MutableRefObject<{ jump: boolean; interact: boolean; dash?: boolean }>;
+  actionQueueRef: React.MutableRefObject<GameActionQueue>;
   onSnapshot: (snapshot: GameHudSnapshot) => void;
 }
 
@@ -189,6 +223,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   phase,
   cameraPreset,
   mood = 'zon',
+  cinematicMode,
   resetToken,
   summonNpcToken = 0,
   overlayActive = false,
@@ -205,6 +240,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const phaseRef = useRef(phase);
   const cameraPresetRef = useRef(cameraPreset);
   const moodRef = useRef<GameMood>(mood);
+  const cinematicModeRef = useRef(cinematicMode);
   const overlayActiveRef = useRef(overlayActive);
   const onSnapshotRef = useRef(onSnapshot);
   const onTriggerStuntRef = useRef(onTriggerStunt);
@@ -213,6 +249,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   phaseRef.current = phase;
   cameraPresetRef.current = cameraPreset;
   moodRef.current = mood;
+  cinematicModeRef.current = cinematicMode;
   overlayActiveRef.current = overlayActive;
   onSnapshotRef.current = onSnapshot;
   onTriggerStuntRef.current = onTriggerStunt;
@@ -278,7 +315,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    const initialMood = cinematicModeRef.current && moodRef.current === 'zon'
+      ? CINEMATIC_SUN
+      : MOOD_PRESETS[moodRef.current];
+    renderer.toneMappingExposure = initialMood.exposure;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -286,11 +326,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     container.appendChild(renderer.domElement);
 
-    // 3. Scene, sunny Amsterdam blue sky horizon fog, and studio PMREM environment
+    // 3. Scene, sky and horizon haze
     const scene = new THREE.Scene();
-    const skyColor = new THREE.Color(0x7bb2e8);
-    scene.background = skyColor;
-    scene.fog = new THREE.FogExp2(0xc4ddf4, 0.0085);
+    const skyColor = new THREE.Color(initialMood.sky);
+    scene.fog = new THREE.FogExp2(initialMood.fog, initialMood.fogDensity);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -305,11 +344,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     );
     camera.position.set(-16, 11.5, 20);
 
-    // 4. Sunny Amsterdam Daylight 3-Point Rig
-    const hemiLight = new THREE.HemisphereLight(0xcce6ff, 0x8a7d6d, 1.15);
+    // 4. Three-point lighting follows the weather and director mode.
+    const hemiLight = new THREE.HemisphereLight(
+      initialMood.hemiSky, initialMood.hemiGround, initialMood.hemiIntensity
+    );
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff6e3, 2.45);
+    const keyLight = new THREE.DirectionalLight(initialMood.keyColor, initialMood.keyIntensity);
     keyLight.position.set(18, 28, 18);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.width = 2048;
@@ -324,7 +365,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.75);
+    const rimLight = new THREE.DirectionalLight(initialMood.rimColor, initialMood.rimIntensity);
     rimLight.position.set(-20, 14, -18);
     scene.add(rimLight);
 
@@ -345,7 +386,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     // Build crisp 2D comic speech bubble DOM elements (zero React re-renders, zero backdrop-blur)
     const bubbleLayer = bubbleLayerRef.current;
-    const popups = createFloatingPopups(bubbleLayer, 14);
     const bubbleEls = new Map<string, { root: HTMLDivElement; text: HTMLSpanElement }>();
     if (bubbleLayer) {
       bubbleLayer.innerHTML = '';
@@ -399,6 +439,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       });
     }
 
+    const popups = createFloatingPopups(bubbleLayer, 14);
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
@@ -453,6 +494,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let currentGoalDist = 0;
     let currentGoalX = -6;
     let currentGoalZ = 0;
+
+    const heroCar = world.cars.find((car) => car.mode === 'hero') ?? null;
+    const trafficCars = world.cars.filter((car) => car.mode === 'traffic');
+    const heroCarStart = heroCar
+      ? {
+          x: heroCar.group.position.x,
+          z: heroCar.group.position.z,
+          yaw: heroCar.group.rotation.y,
+        }
+      : null;
+    let drivingCar: CarActor | null = null;
+    let carSpeed = 0;
+    let carDistance = 0;
+    let carBonusEarned = false;
+    const HERO_CAR_REACH = 3.3;
 
     const computeNextGoal = (px: number, py: number, pz: number) => {
       // 1. Nearest uncollected roof inspection defect
@@ -596,6 +652,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const raycaster = new THREE.Raycaster();
     raycaster.layers.set(1);
 
+    // The prompt and E must agree when a stunt and the car are both within reach.
+    const findNearbyItem = () => {
+      let closest: WorldItemConfig | null = null;
+      let bestDist = 2.7;
+      for (const item of world.collectibles) {
+        if (item.collected) continue;
+        const distance = item.group.position.distanceTo(world.player.root.position);
+        if (distance < bestDist) {
+          bestDist = distance;
+          closest = item.config;
+        }
+      }
+      return closest;
+    };
+
+    const withinCarReach = (car: CarActor) =>
+      car.group.position.distanceTo(world.player.root.position) < HERO_CAR_REACH;
+
     const emitSnapshot = (force = false) => {
       const now = performance.now();
       if (!force && now - lastSnapshotTime < 120) return;
@@ -605,21 +679,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const py = world.player.root.position.y;
       const pz = world.player.root.position.z;
 
-      computeNextGoal(px, py, pz);
-
-      let nearbyItem: WorldItemConfig | null = null;
-      let bestDist = 2.65;
-      for (const c of world.collectibles) {
-        if (c.collected) continue;
-        const dx = c.group.position.x - px;
-        const dy = c.group.position.y - py;
-        const dz = c.group.position.z - pz;
-        const d = Math.hypot(dx, dy, dz);
-        if (d < bestDist) {
-          bestDist = d;
-          nearbyItem = c.config;
-        }
+      if (drivingCar) {
+        currentGoalLabel = 'Auto-Cinema joyride';
+        currentGoalDist = Math.max(0, Math.ceil(60 - carDistance));
+      } else {
+        computeNextGoal(px, py, pz);
       }
+
+      const nearbyItem = drivingCar ? null : findNearbyItem();
+      const nearCar = !drivingCar && !nearbyItem && heroCar && withinCarReach(heroCar)
+        ? { name: heroCar.name, actionLabel: 'Stap in voor Auto-Cinema' }
+        : null;
 
       const distPodium = Math.hypot(
         ALV_PODIUM_POS[0] - px,
@@ -633,7 +703,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         collectedIds: Array.from(collectedSet),
         nearbyItem,
         latestCollected,
-        nearAlvPodium: distPodium < 3.1,
+        nearAlvPodium: !drivingCar && distPodium < 3.1,
         nextGoalLabel: currentGoalLabel,
         nextGoalDist: currentGoalDist,
         lastEvent,
@@ -648,6 +718,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         bestScore,
         bestTimeSeconds,
         isNewRecord,
+        nearCar,
+        drivingCar: drivingCar
+          ? { name: drivingCar.name, speedKph: Math.round(Math.abs(carSpeed) * 3.6) }
+          : null,
       });
     };
 
@@ -663,8 +737,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       saveRecords({ bestScore, bestTimeSeconds });
     };
 
-    const triggerDash = () => {
+    const triggerDashOrHorn = () => {
       if (phaseRef.current !== 'playing' || overlayActiveRef.current) return;
+      if (drivingCar) {
+        gameAudio.playCarHorn();
+        lastEvent = 'TOET TOET! De leasebak heeft voorrang op de VvE-agenda.';
+        emitSnapshot(true);
+        return;
+      }
       if (dashCooldown > 0 || dashTimer > 0) return;
       const forwardX = -Math.sin(cameraYaw);
       const forwardZ = -Math.cos(cameraYaw);
@@ -706,6 +786,146 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         'KOFFIE-DASH!',
         '#fde047'
       );
+    };
+
+    const updateCarEyes = (car: CarActor, elapsed: number, delta: number) => {
+      if (!car.eyes) return;
+      const blinkCycle = (elapsed + car.id.length * 0.41) % 4.7;
+      const targetEyeHeight = blinkCycle > 4.54 ? 0.08 : 1;
+      car.eyes.left.scale.y = THREE.MathUtils.damp(
+        car.eyes.left.scale.y,
+        targetEyeHeight,
+        30,
+        delta
+      );
+      car.eyes.right.scale.y = THREE.MathUtils.damp(
+        car.eyes.right.scale.y,
+        targetEyeHeight,
+        30,
+        delta
+      );
+
+      let targetX = 0;
+      let targetY = 0;
+      if (car !== drivingCar) {
+        const dx = world.player.root.position.x - car.group.position.x;
+        const dz = world.player.root.position.z - car.group.position.z;
+        const yaw = car.group.rotation.y;
+        const lateral = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+        const forward = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+        const facing = forward > -0.5 ? 1 : 0.3;
+        targetX = -THREE.MathUtils.clamp(lateral / 3.2, -1, 1) * 0.036 * facing;
+        targetY = THREE.MathUtils.clamp(
+          (world.player.root.position.y - car.group.position.y) / 6,
+          -1,
+          1
+        ) * 0.022;
+      } else {
+        targetX = Math.sin(elapsed * 9) * 0.008;
+        targetY = 0.018;
+      }
+      car.eyes.leftPupil.position.x = THREE.MathUtils.damp(
+        car.eyes.leftPupil.position.x,
+        targetX,
+        10,
+        delta
+      );
+      car.eyes.rightPupil.position.x = THREE.MathUtils.damp(
+        car.eyes.rightPupil.position.x,
+        targetX,
+        10,
+        delta
+      );
+      car.eyes.leftPupil.position.y = THREE.MathUtils.damp(
+        car.eyes.leftPupil.position.y,
+        targetY,
+        10,
+        delta
+      );
+      car.eyes.rightPupil.position.y = THREE.MathUtils.damp(
+        car.eyes.rightPupil.position.y,
+        targetY,
+        10,
+        delta
+      );
+    };
+
+    const startDrivingCar = (car: CarActor) => {
+      if (drivingCar || phaseRef.current !== 'playing' || overlayActiveRef.current) return;
+      drivingCar = car;
+      carSpeed = 0;
+      invulnerableTimer = 0;
+      knockbackVx = 0;
+      knockbackVz = 0;
+      velocityY = 0;
+      dashTimer = 0;
+      jumpBufferTimer = 0;
+      wasGrounded = true;
+      isGrounded = true;
+      world.player.root.position.copy(car.group.position);
+      world.player.root.visible = false;
+      gameAudio.startEngine();
+      gameAudio.updateEngine(0.12, 1);
+      lastEvent =
+        'AUTO-CINEMA: De Rode Leasebak brult wakker. Rijden met W/A/S/D, claxonneren met F, uitstappen met E.';
+      emitSnapshot(true);
+    };
+
+    const stopDrivingCar = () => {
+      if (!drivingCar) return;
+      const car = drivingCar;
+      drivingCar = null;
+      carSpeed = 0;
+      gameAudio.stopEngine();
+      const yaw = car.group.rotation.y;
+      const rightX = Math.sin(yaw);
+      const rightZ = Math.cos(yaw);
+      let exitX = car.group.position.x + rightX * 2.1;
+      let exitZ = car.group.position.z + rightZ * 2.1;
+      const exitIsBlocked = (x: number, z: number) =>
+        (x > BUILDING_BOUNDS.minX - 1 &&
+          x < BUILDING_BOUNDS.maxX + 1 &&
+          z > BUILDING_BOUNDS.minZ - 1 &&
+          z < BUILDING_BOUNDS.maxZ + 1) ||
+        x < WORLD_LIMITS.minX + 1 ||
+        x > WORLD_LIMITS.maxX - 1 ||
+        z < WORLD_LIMITS.minZ + 1 ||
+        z > WORLD_LIMITS.maxZ - 1;
+      if (exitIsBlocked(exitX, exitZ)) {
+        exitX = car.group.position.x - rightX * 2.1;
+        exitZ = car.group.position.z - rightZ * 2.1;
+      }
+      exitX = THREE.MathUtils.clamp(exitX, WORLD_LIMITS.minX + 1, WORLD_LIMITS.maxX - 1);
+      exitZ = THREE.MathUtils.clamp(exitZ, WORLD_LIMITS.minZ + 1, WORLD_LIMITS.maxZ - 1);
+      world.player.root.position.set(exitX, groundHeightAt(exitX, exitZ), exitZ);
+      world.player.root.rotation.y = yaw;
+      world.player.root.rotation.z = 0;
+      world.player.root.visible = true;
+      invulnerableTimer = 0.8;
+      knockbackVx = 0;
+      knockbackVz = 0;
+      lastEvent =
+        carBonusEarned
+          ? 'Je parkeert de leasebak alsof je net een VvE-notulenvergadering hebt overleefd.'
+          : 'Je stapt uit. De leasebak kijkt je verwijtend na.';
+      emitSnapshot(true);
+    };
+
+    const updateTrafficCars = (delta: number, elapsed: number) => {
+      for (const car of trafficCars) {
+        car.group.position.x += car.direction * car.speed * delta;
+        car.group.position.z = car.laneZ;
+        if (car.group.position.x > WORLD_LIMITS.maxX + 9) {
+          car.group.position.x = WORLD_LIMITS.minX - 9;
+        } else if (car.group.position.x < WORLD_LIMITS.minX - 9) {
+          car.group.position.x = WORLD_LIMITS.maxX + 9;
+        }
+        const wheelSpin = (car.speed * delta) / 0.33;
+        car.wheels.forEach((wheel) => {
+          wheel.rotation.z -= wheelSpin;
+        });
+        updateCarEyes(car, elapsed, delta);
+      }
     };
 
     const finishCollectItem = (itemId: string, bonusPoints = 0) => {
@@ -852,6 +1072,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           bestScore,
           bestTimeSeconds,
           isNewRecord,
+          nearCar: null,
+          drivingCar: null,
         });
       } else {
         health = 0;
@@ -877,33 +1099,30 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           bestScore,
           bestTimeSeconds,
           isNewRecord,
+          nearCar: null,
+          drivingCar: null,
         });
       }
     };
 
     const tryInteract = () => {
       if (phaseRef.current !== 'playing' || overlayActiveRef.current) return;
+      if (drivingCar) {
+        stopDrivingCar();
+        return;
+      }
       const px = world.player.root.position.x;
       const py = world.player.root.position.y;
       const pz = world.player.root.position.z;
 
-      let closestId: string | null = null;
-      let closestDist = 2.7;
-      for (const c of world.collectibles) {
-        if (c.collected) continue;
-        const d = Math.hypot(
-          c.group.position.x - px,
-          c.group.position.y - py,
-          c.group.position.z - pz
-        );
-        if (d < closestDist) {
-          closestDist = d;
-          closestId = c.config.id;
-        }
+      const nearbyItem = findNearbyItem();
+      if (nearbyItem) {
+        collectItem(nearbyItem.id, true, true);
+        return;
       }
 
-      if (closestId) {
-        collectItem(closestId, true, true);
+      if (heroCar && withinCarReach(heroCar)) {
+        startDrivingCar(heroCar);
         return;
       }
 
@@ -950,6 +1169,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               bestScore,
               bestTimeSeconds,
               isNewRecord,
+              nearCar: null,
+              drivingCar: null,
             });
           }
         } else {
@@ -961,6 +1182,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     resetHandlerRef.current = () => {
+      if (drivingCar) {
+        gameAudio.stopEngine();
+        drivingCar = null;
+      }
+      carSpeed = 0;
+      carDistance = 0;
+      carBonusEarned = false;
+      if (heroCar && heroCarStart) {
+        heroCar.group.position.set(heroCarStart.x, 0, heroCarStart.z);
+        heroCar.group.rotation.y = heroCarStart.yaw;
+      }
       health = 100;
       score = 0;
       elapsedSeconds = 0;
@@ -994,6 +1226,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       world.player.root.position.set(-12.2, BUILDING_BOUNDS.roofY, 4.2);
       world.player.root.rotation.y = 0.8;
       world.player.root.rotation.z = 0;
+      world.player.root.visible = true;
       lastEvent =
         'Nieuwe ronde! Volg de gouden pijl boven je hoofd. Druk F voor Koffie-Dash!';
       emitSnapshot(true);
@@ -1005,13 +1238,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       keys[e.code] = true;
       if (e.code === 'Space' && phaseRef.current === 'playing') {
         e.preventDefault();
-        jumpBufferTimer = 0.14;
+        if (!drivingCar) jumpBufferTimer = 0.14;
       }
       if (e.code === 'KeyF' && phaseRef.current === 'playing') {
         e.preventDefault();
-        triggerDash();
+        if (!e.repeat) triggerDashOrHorn();
       }
-      if ((e.code === 'KeyE' || e.code === 'Enter') && phaseRef.current === 'playing') {
+      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
         tryInteract();
       }
     };
@@ -1041,7 +1274,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (!dragMoved && phaseRef.current === 'playing' && !overlayActiveRef.current) {
+      if (isDragging && !dragMoved && !drivingCar && phaseRef.current === 'playing' && !overlayActiveRef.current) {
         // Click raycast to collect nearby item or poke NPC
         const rect = renderer.domElement.getBoundingClientRect();
         _mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1148,7 +1381,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const elapsed = clock.getElapsedTime();
 
       // Smooth Weather / Mood Lighting Transition (Zon / Schemer / Regen)
-      const activeMood = MOOD_PRESETS[moodRef.current];
+      const sunnyCinema = cinematicModeRef.current && moodRef.current === 'zon';
+      const activeMood = sunnyCinema ? CINEMATIC_SUN : MOOD_PRESETS[moodRef.current];
+      scene.background = sunnyCinema ? world.cinematicSky : skyColor;
+      world.sunSprite.visible = sunnyCinema;
       const lerpAmt = Math.min(1, delta * 3.2);
       targetSkyColor.setHex(activeMood.sky);
       targetFogColor.setHex(activeMood.fog);
@@ -1177,11 +1413,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       // Virtual touch triggers
       if (actionQueueRef.current.jump) {
         actionQueueRef.current.jump = false;
-        jumpBufferTimer = 0.14;
+        if (!drivingCar) jumpBufferTimer = 0.14;
       }
-      if (actionQueueRef.current.dash) {
-        actionQueueRef.current.dash = false;
-        triggerDash();
+      if (actionQueueRef.current.dashOrHorn) {
+        actionQueueRef.current.dashOrHorn = false;
+        triggerDashOrHorn();
       }
       if (actionQueueRef.current.interact) {
         actionQueueRef.current.interact = false;
@@ -1202,6 +1438,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       const podScale = 1 + Math.sin(elapsed * 2.4) * 0.05;
       world.podiumRing.scale.set(podScale, podScale, 1);
+
+      updateTrafficCars(delta, elapsed);
+      if (heroCar) updateCarEyes(heroCar, elapsed, delta);
 
       // Update hazards patrol & player collision
       world.hazards.forEach((h) => {
@@ -1337,14 +1576,114 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           );
         }
 
-        const inputFwd =
-          (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) -
-          (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) +
-          virtualInputRef.current.moveY;
-        const inputSide =
-          (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) -
-          (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) +
-          virtualInputRef.current.moveX;
+        if (drivingCar) {
+          const car = drivingCar;
+          const throttle = THREE.MathUtils.clamp(
+            (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) -
+              (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) +
+              virtualInputRef.current.moveY,
+            -1,
+            1
+          );
+          const steer = THREE.MathUtils.clamp(
+            (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) -
+              (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) +
+              virtualInputRef.current.moveX,
+            -1,
+            1
+          );
+          const braking =
+            throttle !== 0 && carSpeed !== 0 && Math.sign(throttle) !== Math.sign(carSpeed);
+          carSpeed = THREE.MathUtils.clamp(
+            carSpeed + throttle * (braking ? 17 : 8.5) * delta,
+            -4.5,
+            15.5
+          );
+          if (throttle === 0) carSpeed = THREE.MathUtils.damp(carSpeed, 0, 0.9, delta);
+          if (Math.abs(carSpeed) < 0.02) carSpeed = 0;
+
+          const speedAmount = Math.abs(carSpeed);
+          if (speedAmount > 0.15) {
+            const speedSign = Math.sign(carSpeed);
+            const steerAuthority = Math.min(1, speedAmount / 3.4);
+            const steerRate = 1.15 + Math.min(1, speedAmount / 14) * 0.75;
+            car.group.rotation.y -= steer * steerRate * steerAuthority * speedSign * delta;
+          }
+
+          const carYaw = car.group.rotation.y;
+          const forwardX = Math.cos(carYaw);
+          const forwardZ = -Math.sin(carYaw);
+          const currentX = car.group.position.x;
+          const currentZ = car.group.position.z;
+          const nextX = THREE.MathUtils.clamp(
+            currentX + forwardX * carSpeed * delta,
+            WORLD_LIMITS.minX + 1.8,
+            WORLD_LIMITS.maxX - 1.8
+          );
+          const nextZ = THREE.MathUtils.clamp(
+            currentZ + forwardZ * carSpeed * delta,
+            WORLD_LIMITS.minZ + 1.2,
+            WORLD_LIMITS.maxZ - 1.2
+          );
+          const carBlocked = (x: number, z: number) =>
+            (x > BUILDING_BOUNDS.minX - 2 &&
+              x < BUILDING_BOUNDS.maxX + 2 &&
+              z > BUILDING_BOUNDS.minZ - 1.4 &&
+              z < BUILDING_BOUNDS.maxZ + 1.4) ||
+            (x > STAIR_RAMP.minX - 1.5 &&
+              x < STAIR_RAMP.maxX + 1.5 &&
+              z > STAIR_RAMP.endZ - 2 &&
+              z < STAIR_RAMP.startZ + 2) ||
+            world.cars.some(
+              (other) =>
+                other !== car &&
+                other.mode !== 'traffic' &&
+                Math.hypot(x - other.group.position.x, z - other.group.position.z) < 2.5
+            );
+          if (!carBlocked(nextX, nextZ)) {
+            car.group.position.x = nextX;
+            car.group.position.z = nextZ;
+          } else {
+            const canKeepX = !carBlocked(nextX, currentZ);
+            const canKeepZ = !carBlocked(car.group.position.x, nextZ);
+            if (canKeepX) car.group.position.x = nextX;
+            if (canKeepZ) car.group.position.z = nextZ;
+            if (!canKeepX && !canKeepZ) carSpeed *= -0.18;
+            shakeTrauma = Math.max(shakeTrauma, 0.32);
+          }
+
+          // Only count actual travel, even when the car is pinned against a wall.
+          const travelled = Math.hypot(car.group.position.x - currentX, car.group.position.z - currentZ);
+          world.player.root.position.copy(car.group.position);
+          const wheelSpin = (Math.sign(carSpeed) * travelled) / 0.34;
+          car.wheels.forEach((wheel) => {
+            wheel.rotation.z -= wheelSpin;
+          });
+          if (car.underglowMat) {
+            car.underglowMat.opacity = 0.28 + Math.min(1, speedAmount / 15) * 0.32;
+          }
+          carDistance += travelled;
+          if (!carBonusEarned && carDistance >= 60) {
+            carBonusEarned = true;
+            score += 250;
+            recordHighScore();
+            lastEvent = 'AUTO-CINEMA! 60 meter leasebak-acteren voltooid. (+250 ptn)';
+            gameAudio.playVictory();
+            emitSnapshot(true);
+          }
+          gameAudio.updateEngine(Math.min(1, speedAmount / 15.5), throttle);
+        }
+
+        const inputFwd = drivingCar
+          ? 0
+          : (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) -
+            (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) +
+            virtualInputRef.current.moveY;
+        const inputSide = drivingCar
+          ? 0
+          : (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) -
+            (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) +
+            virtualInputRef.current.moveX;
 
         const isSprinting = keys['ShiftLeft'] || keys['ShiftRight'] || virtualInputRef.current.sprint;
         const speed = isSprinting ? 9.4 : 6.4;
@@ -1469,17 +1808,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         wasGrounded = isGrounded;
 
         // Auto-collect on close touch (stunt items won't auto-reopen until player steps > 2.3m away!)
-        for (const c of world.collectibles) {
-          if (c.collected) continue;
-          const dist = c.group.position.distanceTo(world.player.root.position);
-          if (dist > 2.3 && suppressedStuntIds.has(c.config.id)) {
-            suppressedStuntIds.delete(c.config.id);
-          } else if (dist < 1.35) {
-            collectItem(c.config.id, true, false);
+        if (!drivingCar) {
+          for (const c of world.collectibles) {
+            if (c.collected) continue;
+            const dist = c.group.position.distanceTo(world.player.root.position);
+            if (dist > 2.3 && suppressedStuntIds.has(c.config.id)) {
+              suppressedStuntIds.delete(c.config.id);
+            } else if (dist < 1.35) {
+              collectItem(c.config.id, true, false);
+            }
           }
         }
 
-        if (invulnerableTimer <= 0) {
+        if (!drivingCar && invulnerableTimer <= 0) {
           for (const h of world.hazards) {
             const dx = h.group.position.x - world.player.root.position.x;
             const dy = h.group.position.y - world.player.root.position.y;
@@ -1541,6 +1882,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   bestScore,
                   bestTimeSeconds,
                   isNewRecord,
+                  nearCar: null,
+                  drivingCar: null,
                 });
               } else {
                 emitSnapshot(true);
@@ -1552,13 +1895,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         // Subtle blink feedback while invulnerable
         world.player.root.visible =
-          invulnerableTimer <= 0 || Math.floor(invulnerableTimer * 12) % 2 === 0;
+          !drivingCar &&
+          (invulnerableTimer <= 0 || Math.floor(invulnerableTimer * 12) % 2 === 0);
       } else {
-        world.player.root.visible = true;
+        if (drivingCar && phaseRef.current !== 'playing') {
+          const terminalEvent = lastEvent;
+          stopDrivingCar();
+          lastEvent = terminalEvent;
+          emitSnapshot(true);
+        }
+        if (drivingCar) gameAudio.updateEngine(0, 0);
+        world.player.root.visible = !drivingCar;
       }
 
       // Floating 3D Golden Compass Arrow above player pointing at next goal
-      const showArrow = phaseRef.current === 'playing' && !overlayActiveRef.current;
+      const showArrow =
+        phaseRef.current === 'playing' && !overlayActiveRef.current && !drivingCar;
       world.compassArrow.visible = showArrow;
       if (showArrow) {
         const px = world.player.root.position.x;
@@ -1574,9 +1926,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         world.compassArrow.rotation.y = targetYaw;
       }
 
-      // Smooth Camera Choreography (Damped Chase / Roof / ALV)
+      // Smooth Camera Choreography (Damped Chase / Roof / ALV / Auto-Cinema)
       const preset = cameraPresetRef.current;
-      if (phaseRef.current === 'intro') {
+      if (drivingCar) {
+        const carYaw = drivingCar.group.rotation.y;
+        const forwardX = Math.cos(carYaw);
+        const forwardZ = -Math.sin(carYaw);
+        const speedFactor = Math.min(1, Math.abs(carSpeed) / 15);
+        _camDesiredPos.set(
+          drivingCar.group.position.x - forwardX * (8.2 + speedFactor * 0.9),
+          3.8 + speedFactor * 0.35,
+          drivingCar.group.position.z - forwardZ * (8.2 + speedFactor * 0.9)
+        );
+        _camLookTarget.set(
+          drivingCar.group.position.x + forwardX * 3.2,
+          1.25,
+          drivingCar.group.position.z + forwardZ * 3.2
+        );
+      } else if (phaseRef.current === 'intro') {
         const orbitAngle = elapsed * 0.16;
         _camDesiredPos.set(Math.sin(orbitAngle) * 23, 12.5, 8 + Math.cos(orbitAngle) * 14);
         _camLookTarget.set(0, 3.6, 3.5);
@@ -1607,10 +1974,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       camera.position.y = THREE.MathUtils.damp(camera.position.y, _camDesiredPos.y, 7, delta);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, _camDesiredPos.z, 7, delta);
 
-      // Dynamic FOV kick during Coffee Dash + damped camera trauma shake
-      const targetFov = dashTimer > 0 ? 60 : 52;
+      const targetFov = drivingCar
+        ? 58 + Math.min(1, Math.abs(carSpeed) / 15) * 5
+        : dashTimer > 0
+        ? 60
+        : cinematicModeRef.current && phaseRef.current === 'playing'
+        ? 46
+        : 52;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 10, delta);
+        camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, drivingCar ? 4 : 10, delta);
         camera.updateProjectionMatrix();
       }
       if (shakeTrauma > 0.005) {
@@ -1672,6 +2044,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     return () => {
       disposed = true;
+      gameAudio.stopEngine();
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('keydown', onKeyDown);
