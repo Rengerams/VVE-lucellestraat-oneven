@@ -595,12 +595,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         return best ? { item: best, dist: bestDist } : null;
       };
 
+      const rampX = (STAIR_RAMP.minX + STAIR_RAMP.maxX) * 0.5;
+      const onEastStairLane =
+        px >= STAIR_RAMP.minX - 0.5 &&
+        px <= STAIR_RAMP.maxX + 0.6 &&
+        pz >= STAIR_RAMP.endZ - 0.4 &&
+        pz <= STAIR_RAMP.startZ + 0.6;
+
       const guideToRampUp = () => {
-        const rampX = (STAIR_RAMP.minX + STAIR_RAMP.maxX) * 0.5;
-        const rampZ = STAIR_RAMP.startZ;
+        const rampZ = onEastStairLane ? STAIR_RAMP.endZ - 0.4 : STAIR_RAMP.startZ + 0.4;
         currentGoalX = rampX;
         currentGoalZ = rampZ;
-        currentGoalLabel = 'Oosttrap naar het dak';
+        currentGoalLabel = onEastStairLane ? 'Loop de oosttrap op' : 'Oosttrap naar het dak';
         currentGoalDist = Math.round(Math.hypot(rampX - px, rampZ - pz));
       };
 
@@ -634,13 +640,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         return;
       }
 
-      // 3. All roof items & roof-level proof collected -> if still on roof, guide to east stair ramp down
+      // 3. All roof items & roof-level proof collected -> guide to east stair ramp, then forward down to street
       if (onRoof) {
-        const rampX = (STAIR_RAMP.minX + STAIR_RAMP.maxX) * 0.5;
-        const rampZ = STAIR_RAMP.endZ + 0.6;
+        const descendingStairs =
+          px >= STAIR_RAMP.minX - 0.3 &&
+          px <= STAIR_RAMP.maxX + 0.6 &&
+          pz >= STAIR_RAMP.endZ - 0.2;
+        const rampZ = descendingStairs ? STAIR_RAMP.startZ + 0.8 : STAIR_RAMP.endZ + 0.4;
         currentGoalX = rampX;
         currentGoalZ = rampZ;
-        currentGoalLabel = 'Oosttrap naar straat';
+        currentGoalLabel = descendingStairs ? 'Loop oosttrap af naar straat' : 'Oosttrap naar straat';
         currentGoalDist = Math.round(Math.hypot(rampX - px, rampZ - pz));
         return;
       }
