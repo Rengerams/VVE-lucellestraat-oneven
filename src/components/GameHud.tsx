@@ -12,6 +12,7 @@ import {
   FileText,
   Film,
   Flame,
+  Gamepad2,
   MapPin,
   Megaphone,
   Music,
@@ -57,6 +58,7 @@ interface GameHudProps {
   onOpenDossier: () => void;
   onOpenKroniek: () => void;
   onOpenMap: () => void;
+  onOpenMiniGamePicker: () => void;
   onSummonManager: () => void;
   onStartBossPractice: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
@@ -88,6 +90,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onOpenDossier,
   onOpenKroniek,
   onOpenMap,
+  onOpenMiniGamePicker,
   onSummonManager,
   onStartBossPractice,
   virtualInputRef,
@@ -266,6 +269,15 @@ export const GameHud: React.FC<GameHudProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={onOpenMiniGamePicker}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-[#12161e]/92 px-3.5 py-2.5 text-xs font-medium text-sky-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#172235]"
+            >
+              <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+              <span>Mini-games (7)</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setBingoOpen(true)}
               className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-[#12161e]/92 px-3.5 py-2.5 text-xs font-medium text-amber-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#232018]"
             >
@@ -383,6 +395,8 @@ export const GameHud: React.FC<GameHudProps> = ({
                     <img
                       src={photo.src}
                       alt={photo.caption}
+                      loading="lazy"
+                      decoding="async"
                       className="h-20 w-full object-cover transition-transform group-hover:scale-105"
                     />
                   </button>

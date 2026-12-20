@@ -286,7 +286,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   return (
     <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-4">
       <div
-        className={`relative w-full max-w-2xl overflow-hidden rounded-xl border-4 border-amber-400 bg-[#141722] p-5 sm:p-6 text-white shadow-[10px_10px_0px_#000] transition-transform ${
+        className={`relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border-4 border-amber-400 bg-[#141722] p-5 sm:p-6 text-white shadow-[10px_10px_0px_#000] transition-transform ${
           shake ? 'translate-x-1.5 -rotate-1' : ''
         }`}
       >
@@ -429,10 +429,10 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               className={`rounded-lg border-2 p-2.5 text-left shadow-[3px_3px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 ${act.style}`}
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-black opacity-80">[{act.keyLabel}]</span>
+                <span className="font-mono text-[11px] font-black opacity-80">[{act.keyLabel}]</span>
               </div>
               <p className="mt-0.5 text-xs font-black leading-tight">{act.label}</p>
-              <p className="text-[10px] font-semibold opacity-85">{act.sub}</p>
+              <p className="text-[11px] font-semibold opacity-85">{act.sub}</p>
             </button>
           ))}
         </div>

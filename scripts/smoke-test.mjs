@@ -1,0 +1,82 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.cwd();
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+
+let failed = 0;
+function assert(cond, msg) {
+  if (!cond) {
+    console.error(`FAIL: ${msg}`);
+    failed++;
+  } else {
+    console.log(`PASS: ${msg}`);
+  }
+}
+
+// 1. Verify every referenced /assets/aistudio/... path exists under public/
+const filesToScan = [
+  'src/App.tsx',
+  'src/game/gameData.ts',
+  'src/game/worldBuilder.ts',
+  'src/data/damagePhotos.ts',
+  'src/components/BuurtStuntModal.tsx',
+];
+const assetSet = new Set();
+for (const file of filesToScan) {
+  const text = read(file);
+  const matches = text.match(/\/assets\/aistudio\/[^'"`\s)]+/g) || [];
+  for (const m of matches) assetSet.add(m);
+}
+for (const assetPath of assetSet) {
+  const diskPath = path.join(root, 'public', assetPath);
+  assert(fs.existsSync(diskPath), `Asset exists: ${assetPath}`);
+}
+
+// 2. Verify WORLD_ITEMS IDs are unique
+const gameData = read('src/game/gameData.ts');
+const worldItemsBlock = gameData.slice(
+  gameData.indexOf('export const WORLD_ITEMS'),
+  gameData.indexOf('export const WORLD_HAZARDS')
+);
+const itemIds = [...worldItemsBlock.matchAll(/^\s{4}id:\s*'([^']+)'/gm)].map((m) => m[1]);
+const uniqueItemIds = new Set(itemIds);
+assert(itemIds.length > 0 && itemIds.length === uniqueItemIds.size, `WORLD_ITEMS IDs are unique (${itemIds.length} items)`);
+
+// 3. Verify every STUNT_ITEM_IDS entry exists in WORLD_ITEMS
+const canvasText = read('src/game/GameCanvas.tsx');
+const stuntBlockMatch = canvasText.match(/STUNT_ITEM_IDS\s*=\s*new Set\(\[([\s\S]*?)\]\)/);
+assert(Boolean(stuntBlockMatch), 'Found STUNT_ITEM_IDS definition');
+if (stuntBlockMatch) {
+  const stuntIds = [...stuntBlockMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert(stuntIds.length === 7, `All 7 mini-games registered in STUNT_ITEM_IDS (found ${stuntIds.length})`);
+  for (const id of stuntIds) {
+    assert(uniqueItemIds.has(id), `Stunt ID exists in WORLD_ITEMS: ${id}`);
+  }
+}
+
+// 4. Verify BINGO_LINES indices stay inside 0..8
+const modalText = read('src/components/BuurtStuntModal.tsx');
+const bingoLinesMatch = modalText.match(/const BINGO_LINES = \[([\s\S]*?)\];/);
+assert(Boolean(bingoLinesMatch), 'Found BINGO_LINES definition');
+if (bingoLinesMatch) {
+  const nums = [...bingoLinesMatch[1].matchAll(/\d+/g)].map((m) => Number(m[0]));
+  assert(nums.length > 0 && nums.every((n) => n >= 0 && n <= 8), 'BINGO_LINES indices are all within 0..8');
+}
+
+// 5. Verify PWA manifest & required icon files exist
+const manifest = JSON.parse(read('public/manifest.json'));
+assert(Boolean(manifest.id && manifest.name && manifest.short_name), 'manifest.json has id, name, short_name');
+assert(manifest.short_name.length <= 12, `manifest short_name <= 12 chars ("${manifest.short_name}")`);
+for (const icon of manifest.icons || []) {
+  const diskPath = path.join(root, 'public', icon.src);
+  assert(fs.existsSync(diskPath), `Manifest icon exists: ${icon.src}`);
+}
+assert(fs.existsSync(path.join(root, 'public', 'apple-touch-icon.png')), 'apple-touch-icon.png exists');
+assert(fs.existsSync(path.join(root, 'public', 'sw.js')), 'sw.js exists');
+
+if (failed > 0) {
+  console.error(`\nSmoke test failed with ${failed} error(s).`);
+  process.exit(1);
+}
+console.log('\nAll smoke tests passed!');

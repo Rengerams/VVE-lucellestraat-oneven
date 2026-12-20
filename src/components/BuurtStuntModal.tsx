@@ -618,7 +618,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   return (
     <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4">
       <div
-        className={`w-full max-w-lg rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
+        className={`max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-5 sm:p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
           screwShake || hagemanShake || standShake || bingoShake ? 'translate-x-1.5 -rotate-1' : ''
         }`}
       >
@@ -744,7 +744,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             <div className="relative h-64 w-full overflow-hidden rounded-lg border-2 border-white/20 bg-gradient-to-b from-sky-700 via-sky-500 to-slate-700">
               {/* Roof parapet line */}
               <div className="absolute inset-x-0 bottom-0 h-14 border-t-4 border-stone-400 bg-stone-800" />
-              <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 rounded-t-full border-4 border-slate-200 bg-slate-500 px-8 py-2 text-[10px] font-black text-slate-900">
+              <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 rounded-t-full border-4 border-slate-200 bg-slate-500 px-8 py-2 text-[11px] font-black text-slate-900">
                 TV-SCHOTEL
               </div>
 
@@ -857,6 +857,8 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                   <img
                     src="/assets/aistudio/IMG_6829_296e93d1.JPG"
                     alt="Opengehakte standleiding-schacht bij 23-1 met enkele rode baksteen"
+                    loading="lazy"
+                    decoding="async"
                     className="h-32 w-full shrink-0 rounded border border-white/15 object-cover sm:w-28"
                   />
                   <div>
@@ -917,12 +919,14 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               <img
                 src="/assets/aistudio/IMG_6834_4deccd60.JPG"
                 alt="Gestripte betonstrook en gordijnroede boven het kozijn bij 23-1"
+                loading="lazy"
+                decoding="async"
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
               />
               <div className="pointer-events-none absolute inset-0 bg-black/35" />
               {/* Orange lintel strip */}
               <div className="absolute inset-x-0 bottom-8 h-2.5 bg-orange-600/90" />
-              <div className="absolute inset-x-0 bottom-0 h-8 border-t-4 border-white bg-slate-200/95 text-center text-[10px] font-black leading-7 text-slate-800">
+              <div className="absolute inset-x-0 bottom-0 h-8 border-t-4 border-white bg-slate-200/95 text-center text-[11px] font-black leading-7 text-slate-800">
                 KUNSTSTOF KOZIJN 23-1
               </div>
 
@@ -932,7 +936,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                 style={{ transform: `rotate(${rodAngle}deg)` }}
               >
                 <span className="h-3 w-3 rounded-full bg-amber-300" />
-                <span className="font-mono text-[10px] font-bold text-slate-200">
+                <span className="font-mono text-[11px] font-bold text-slate-200">
                   {Math.round(rodAngle)}° {Math.abs(rodAngle) <= 13 ? '· WATERPAS!' : '· SCHEEF!'}
                 </span>
                 <span className="h-3 w-3 rounded-full bg-amber-300" />
@@ -988,7 +992,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             {!won ? (
               <>
                 <div className="rounded-lg border-2 border-yellow-400/50 bg-slate-900 p-3 text-center">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-yellow-300">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-yellow-300">
                     Inkomende bewonersvraag:
                   </p>
                   <p className="mt-1 text-sm font-bold text-white">
@@ -1005,14 +1009,14 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                         type="button"
                         onClick={() => handleBingoClick(sq.id)}
                         disabled={marked}
-                        className={`flex min-h-[72px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 p-2 text-center transition-colors ${
+                        className={`flex min-h-[76px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 p-2 text-center transition-colors ${
                           marked
                             ? 'border-emerald-300 bg-emerald-500/30 text-emerald-100'
                             : 'border-white/20 bg-white/5 text-white hover:border-yellow-400 hover:bg-yellow-500/15'
                         }`}
                       >
-                        <span className="text-[11px] font-black leading-tight">{sq.label}</span>
-                        <span className="mt-0.5 font-mono text-[9px] text-slate-300">{sq.sub}</span>
+                        <span className="text-xs font-black leading-tight">{sq.label}</span>
+                        <span className="mt-0.5 font-mono text-[11px] leading-tight text-slate-300">{sq.sub}</span>
                       </button>
                     );
                   })}

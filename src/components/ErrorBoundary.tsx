@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -35,6 +35,22 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   private handleReset = (): void => {
     this.setState({ hasError: false, message: '' });
+  };
+
+  private handleClearCacheReload = async (): Promise<void> => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch {
+      // Proceed with reload even if cache clearing is blocked
+    }
+    window.location.reload();
   };
 
   render(): React.ReactNode {
@@ -81,6 +97,14 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{retryLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={this.handleClearCacheReload}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 hover:bg-stone-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cache vernieuwen &amp; herladen</span>
             </button>
             {secondaryActionLabel && onSecondaryAction && (
               <button

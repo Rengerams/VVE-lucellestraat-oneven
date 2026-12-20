@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "VvE Dossier — Lucellestraat 23-1",
+  "short_name": "VvE 23-1",
+  "description": "Dossier, ingebrekestelling ex art. 5:126 BW, termijnbewaking, quorumcontrole en 3D-game voor VvE Lucellestraat 1–35.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F8F7F4",
+  "theme_color": "#1E3A8A",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
