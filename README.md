@@ -208,4 +208,4 @@ De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart*
 
 ---
 
-*Disclaimer: VvE-OS™ is géén officieel product van de Duurzaamheidscommissie (en bevat aanzienlijk minder blanco pagina’s). Commit nooit persoonlijke e-mailadressen, telefoonnummers, API-sleutels of geheimen naar `.env.example` of publieke repositories.*
+*Disclaimer: VvE-OS™ is géén officieel product van de Duurzaamheidscommissie (en bevat aanzienlijk minder blanco pagina’s) maar een volledig eigen iniatiatief van bewoners om elkaar huizen beter te leren kennen!
