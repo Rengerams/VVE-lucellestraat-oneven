@@ -96,6 +96,7 @@ interface GameHudProps {
   bingoOpen: boolean;
   onBingoOpenChange: (open: boolean) => void;
   onPhotoLightboxChange?: (open: boolean) => void;
+  onFindingCardOpenChange?: (open: boolean) => void;
   gtaLocked?: boolean;
   onToggleGtaLock?: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
@@ -153,6 +154,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   bingoOpen,
   onBingoOpenChange,
   onPhotoLightboxChange,
+  onFindingCardOpenChange,
   gtaLocked = false,
   onToggleGtaLock,
   virtualInputRef,
@@ -277,6 +279,14 @@ export const GameHud: React.FC<GameHudProps> = ({
       ? snapshot.latestCollected
       : null;
 
+  const findingCardOpen = Boolean(activeCard);
+  useEffect(() => {
+    onFindingCardOpenChange?.(findingCardOpen);
+    return () => {
+      onFindingCardOpenChange?.(false);
+    };
+  }, [findingCardOpen, onFindingCardOpenChange]);
+
   const cardAccent =
     activeCard?.category === 'verhaal'
       ? {
@@ -307,7 +317,9 @@ export const GameHud: React.FC<GameHudProps> = ({
   return (
     <div
       className={`pointer-events-none fixed inset-0 z-10 flex flex-col justify-between ${
-        isShortViewport ? 'p-2' : 'p-3 sm:p-5'
+        isShortViewport
+          ? 'pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]'
+          : 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:p-5'
       }`}
     >
       {snapshot.phase === 'playing' && snapshot.health <= 35 && (
@@ -467,7 +479,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
           </div>
 
-          <div className="pointer-events-auto relative flex shrink-0 items-center gap-1.5 self-end sm:self-start sm:gap-2">
+          <div className="pointer-events-auto relative flex flex-wrap justify-end items-center gap-1.5 self-end sm:shrink-0 sm:flex-nowrap sm:self-start sm:gap-2">
             {snapshot.phase === 'playing' && !showTouchControls && onToggleGtaLock && (
               <button
                 type="button"
@@ -1639,6 +1651,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 aria-label="Vooruit lopen"
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
                   virtualInputRef.current.moveY = 1;
                 }}
                 onPointerUp={() => {
@@ -1647,10 +1660,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveY = 0;
                 }}
-                onPointerLeave={() => {
-                  virtualInputRef.current.moveY = 0;
-                }}
-                className="flex h-10 w-10 touch-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ▲
               </button>
@@ -1660,6 +1670,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 aria-label="Naar links"
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
                   virtualInputRef.current.moveX = -1;
                 }}
                 onPointerUp={() => {
@@ -1668,10 +1679,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveX = 0;
                 }}
-                onPointerLeave={() => {
-                  virtualInputRef.current.moveX = 0;
-                }}
-                className="flex h-10 w-10 touch-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ◀
               </button>
@@ -1680,6 +1688,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 aria-label="Achteruit lopen"
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
                   virtualInputRef.current.moveY = -1;
                 }}
                 onPointerUp={() => {
@@ -1688,10 +1697,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveY = 0;
                 }}
-                onPointerLeave={() => {
-                  virtualInputRef.current.moveY = 0;
-                }}
-                className="flex h-10 w-10 touch-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ▼
               </button>
@@ -1700,6 +1706,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 aria-label="Naar rechts"
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
                   virtualInputRef.current.moveX = 1;
                 }}
                 onPointerUp={() => {
@@ -1708,10 +1715,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveX = 0;
                 }}
-                onPointerLeave={() => {
-                  virtualInputRef.current.moveX = 0;
-                }}
-                className="flex h-10 w-10 touch-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ▶
               </button>

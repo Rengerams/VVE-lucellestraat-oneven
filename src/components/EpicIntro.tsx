@@ -356,7 +356,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
       exit={{ opacity: 0, scale: 1.02 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       onKeyDown={handleKeyDownStart}
-      className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden text-white select-none"
+      className="fixed inset-0 z-50 flex flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain text-white select-none"
     >
       {/* Atmospheric scrim over the live orbiting 3D Lucellestraat scene */}
       <div
@@ -369,7 +369,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
       />
 
       {/* Top Bar */}
-      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 pt-5 pb-4 sm:gap-8 sm:px-10 sm:pt-6">
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:gap-8 sm:px-10 sm:pt-6 sm:pb-4">
         <div className="relative shrink-0">
           <motion.span
             key={`impact-${slamKey}`}
@@ -423,13 +423,13 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             }}
             whileHover={{ y: -2, rotate: -1, scale: 1.02 }}
             whileTap={{ y: 2, scaleY: 0.94, rotate: 0 }}
-            className="group relative flex origin-bottom cursor-pointer items-center gap-2.5 rounded-sm border-2 border-stone-900 bg-[#f7f2e4] px-3.5 py-2 text-stone-950 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:gap-3 sm:px-4 sm:py-2.5"
+            className="group relative flex origin-bottom cursor-pointer items-center gap-1.5 rounded-sm border-2 border-stone-900 bg-[#f7f2e4] px-2.5 py-1.5 text-stone-950 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:gap-3 sm:px-4 sm:py-2.5"
           >
             <span
               aria-hidden="true"
               className="absolute inset-y-0 left-0 w-1.5 bg-amber-400"
             />
-            <span className="pl-1 font-[var(--font-display)] text-lg font-black leading-none tracking-[-0.03em] text-stone-950 sm:text-2xl">
+            <span className="pl-1 font-[var(--font-display)] text-sm font-black leading-none tracking-[-0.03em] text-stone-950 sm:text-2xl">
               Lucellestraat 1–35
             </span>
             <motion.span
@@ -441,7 +441,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 delay: slamKey === 0 ? 0.56 : 0.36,
                 ease: [0.16, 1, 0.3, 1],
               }}
-              className="border-2 border-red-800 bg-red-700 px-1.5 py-0.5 font-mono text-[10px] font-black leading-none tracking-wider text-amber-100 uppercase shadow-sm sm:px-2 sm:py-1 sm:text-[11px]"
+              className="hidden border-2 border-red-800 bg-red-700 px-1.5 py-0.5 font-mono text-[10px] font-black leading-none tracking-wider text-amber-100 uppercase shadow-sm sm:inline-block sm:px-2 sm:py-1 sm:text-[11px]"
             >
               {en ? '2026 Edition' : 'Editie 2026'}
             </motion.span>
@@ -695,70 +695,68 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
         {/* Right: Single Elevated Editorial Dossier Preview */}
         <div className="flex w-full flex-col gap-3.5 lg:col-span-6">
           <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#101826]/90 shadow-2xl">
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={`${activeSlide.id}-img`}
-                  src={assetUrl(activeSlide.src)}
-                  alt={activeSlide.title[lang]}
-                  referrerPolicy="no-referrer"
-                  initial={{ opacity: 0, scale: 1.03 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  className="h-full w-full object-cover"
-                />
-              </AnimatePresence>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeSlide.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+                  <motion.img
+                    src={assetUrl(activeSlide.src)}
+                    alt={activeSlide.title[lang]}
+                    referrerPolicy="no-referrer"
+                    initial={{ scale: 1.03 }}
+                    animate={{ scale: 1 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    className="h-full w-full object-cover"
+                  />
 
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
-              />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
+                  />
 
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={`${activeSlide.id}-stamp`}
-                  initial={{ opacity: 0, scale: 1.25, rotate: -10 }}
-                  animate={{ opacity: 1, scale: 1, rotate: -4 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                  className={`absolute top-4 right-4 rounded-md border px-2.5 py-1 text-xs font-semibold shadow-md ${activeSlide.stampClass}`}
-                >
-                  {activeSlide.stamp[lang]}
-                </motion.span>
-              </AnimatePresence>
-
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${activeSlide.id}-copy`}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  <motion.span
+                    initial={{ opacity: 0, scale: 1.2, rotate: -10 }}
+                    animate={{ opacity: 1, scale: 1, rotate: -4 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    className={`absolute top-4 right-4 rounded-md border px-2.5 py-1 text-xs font-semibold shadow-md ${activeSlide.stampClass}`}
                   >
-                    <p className="font-mono text-[11px] text-amber-300">
-                      {activeSlide.chapter[lang]}
-                    </p>
-                    <h2 className="mt-1 font-[var(--font-display)] text-xl font-semibold text-white sm:text-2xl">
-                      {activeSlide.title[lang]}
-                    </h2>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-200 sm:text-sm">
-                      {activeSlide.quote[lang]}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
+                    {activeSlide.stamp[lang]}
+                  </motion.span>
 
-            <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-3.5 text-xs text-slate-300 sm:px-6">
-              <p className="min-w-0 leading-relaxed">{activeSlide.reality[lang]}</p>
-              {lastSfx && (
-                <span className="shrink-0 font-mono text-[11px] text-amber-300">
-                  {lastSfx}
-                </span>
-              )}
-            </div>
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <p className="font-mono text-[11px] text-amber-300">
+                        {activeSlide.chapter[lang]}
+                      </p>
+                      <h2 className="mt-1 font-[var(--font-display)] text-xl font-semibold text-white sm:text-2xl">
+                        {activeSlide.title[lang]}
+                      </h2>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-200 sm:text-sm">
+                        {activeSlide.quote[lang]}
+                      </p>
+                    </motion.div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-3.5 text-xs text-slate-300 sm:px-6">
+                  <p className="min-w-0 leading-relaxed">{activeSlide.reality[lang]}</p>
+                  {lastSfx && (
+                    <span className="shrink-0 font-mono text-[11px] text-amber-300">
+                      {lastSfx}
+                    </span>
+                  )}
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <div className="flex items-center justify-between gap-3">
@@ -802,8 +800,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
         </div>
       </main>
 
-      <footer className="relative z-10 flex flex-col gap-2">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 pb-2 text-xs text-slate-400 sm:px-10">
+      <footer className="relative z-10 flex flex-col gap-2 pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-2 text-xs text-slate-400 sm:px-10">
           <span>
             {sceneReady
               ? en

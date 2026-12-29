@@ -424,6 +424,7 @@ export default function App() {
   const [sceneReady, setSceneReady] = useState(false);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [hudPhotoOpen, setHudPhotoOpen] = useState(false);
+  const [hudFindingCardOpen, setHudFindingCardOpen] = useState(false);
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
   const [completeStuntItem, setCompleteStuntItem] = useState<CompleteStuntPayload | null>(null);
   const [bossState, setBossState] = useState<{ open: boolean; practice: boolean }>({
@@ -1119,6 +1120,7 @@ export default function App() {
 
       <CinematicOverlay
         enabled={cinematicMode && !showEpicIntro && !dossierOpen}
+        suppressed={hudFindingCardOpen}
         snapshot={snapshot}
       />
 
@@ -1200,6 +1202,7 @@ export default function App() {
           bingoOpen={bingoOpen}
           onBingoOpenChange={setBingoOpen}
           onPhotoLightboxChange={setHudPhotoOpen}
+          onFindingCardOpenChange={setHudFindingCardOpen}
           gtaLocked={gtaLocked}
           onToggleGtaLock={() => {
             actionQueueRef.current.toggleGtaLock = true;
@@ -1380,14 +1383,21 @@ export default function App() {
                     <button
                       key={item.id}
                       type="button"
+                      aria-current={isActive ? 'page' : undefined}
                       onClick={() => setActiveTab(item.id)}
-                      className={`border-b-2 py-1 text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
-                        isActive
-                          ? 'border-[#1E3A8A] text-stone-900'
-                          : 'border-transparent text-stone-600 hover:text-stone-900'
+                      className={`relative py-1 text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+                        isActive ? 'text-stone-900' : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
                       {item.label}
+                      {isActive && (
+                        <motion.span
+                          layoutId="dossier-tab-indicator-desktop"
+                          transition={{ type: 'spring', stiffness: 440, damping: 36 }}
+                          className="absolute inset-x-0 -bottom-[1px] h-0.5 rounded-full bg-[#1E3A8A]"
+                          aria-hidden="true"
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -1521,14 +1531,21 @@ export default function App() {
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => setActiveTab(item.id)}
-                    className={`border-b-2 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? 'border-[#1E3A8A] text-stone-900'
-                        : 'border-transparent text-stone-600'
+                    className={`relative py-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      isActive ? 'text-stone-900' : 'text-stone-600'
                     }`}
                   >
                     {item.label}
+                    {isActive && (
+                      <motion.span
+                        layoutId="dossier-tab-indicator-mobile"
+                        transition={{ type: 'spring', stiffness: 440, damping: 36 }}
+                        className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#1E3A8A]"
+                        aria-hidden="true"
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -1536,6 +1553,14 @@ export default function App() {
           </header>
 
           <main className="mx-auto max-w-[1200px] px-6 py-8">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
             <ErrorBoundary
               title={en ? 'Dossier module failed to load' : 'Dossieronderdeel kon niet worden geladen'}
               description={
@@ -2217,6 +2242,8 @@ export default function App() {
                 )}
               </div>
             )}
+              </motion.div>
+            </AnimatePresence>
             <footer className="mt-12 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500">
               {en ? (
                 <>

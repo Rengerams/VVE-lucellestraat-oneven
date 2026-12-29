@@ -1,213 +1,211 @@
 # VvE-OS™ — Lucellestraat 1–35 Enterprise Edition
 
-**Version:** `1.6.0` · **Date:** December 28, 2026
+**Versie:** `1.7.0` · **Datum:** 29 december 2026 · **Standaardtaal:** Nederlands (`NL | EN`) · **Status:** *Sneller dan een extra ALV.*
 
-> **Finally, a platform that moves faster than the HOA manager.**
-> The only *full-stack, zero-excuse, 100%-on-prem-not-on-the-website* dossier, forensic audit, and 3D simulation platform for **VvE Lucellestraat 1–35 (odd numbers), Amsterdam**.
+> **Eindelijk een platform dat sneller beweegt dan de VvE-beheerder.**
+> Het enige *full-stack, nul-excuses, 100%-niet-op-de-website* dossier-, feitenonderzoek- en 3D-simulatieplatform voor **VvE Lucellestraat 1–35 (oneven nummers), Amsterdam**.
 
-Why wait for a mysterious *“pet” on January 1, 2027*, a vanished March general meeting, or the magical appearance of page 4 in the minutes? With **VvE-OS™**, you jump effortlessly from **Article 5:126 of the Dutch Civil Code** straight into a gaping reed ceiling — in real-time 3D, with zero waiting time at the Sustainability Committee — paired with a strictly factual business & legal dossier.
-
----
-
-## Why Choose VvE-OS™?
-
-- **Direct 4K Evidence (guaranteed more than “no defects at this time”)**
-  All **7 unique damage photos** (deduplicated) from the Lucellestraat 1–35 dossier, from the open reed ceiling above the taped-over boiler to the lone red brick in the riser shaft and the black curtain rod mounted on bare concrete.
-- **Two Worlds Side by Side: Satirical 3D Game & Factual Legal Dossier**
-  The 3D game mercilessly lampoons Jansen VvE Beheer’s amateurism, while **Forensic Audit**, **Document Tracker**, **Quorum Calculator**, and **Formal Notice** stay strictly separated and source-verified for ALV preparation.
-- **Live Owner Poll (Firebase Firestore + Google Sign-In) & Shared Verification Registry**
-  Owners can sign in with Google to cast one verified vote per apartment in the live **Owner Poll** (with offline `localStorage` and `[VVESURVEY]` code fallback) and track the shared verification status of **9 core records** (KvK 2025, 2024 annual accounts, € 4,906.36 appraisal, Hageman 10079, and the 4 `art. 5:126 BW` records).
-- **Full Bilingual Support (`EN | NL`)**
-  Persistent `EN | NL` language toggle across **Forensic Audit**, **Owner Poll**, **Intro Trailer**, **Game HUD**, **JVB Bingo**, and **Photo Lightbox**.
-- **Zero-Watt Compliance™**
-  Includes an interactive AA-battery hand-crank dynamo so the storage room consumes *precisely* 0.00 Watts of HOA electricity — chair happy, flashlight on.
-- **Built-In Quorum & Page-4 Detection**
-  Calculate to the exact vote how many of the **721 votes** were present *on paper* at opening (and how many mysteriously materialized after coffee).
-- **Real-Time Archive (2016–2027) with Live Search & Filters**
-  Includes **31 source PDFs**: full 2016–2026 minutes series, roof inspections (2022 & 2026), **Hageman Report 10079 (2019)**, **E&E riser-pipe quote (2020)**, incoming homeowner submissions (`23-1`, `3H` & `13-1` incl. DGB ventilation drawing), **Letter 7020 (Dec 21 & 22, 2026)**, **Second ALV Agenda (Jan 11, 2027)**, Twinq vote summary (Dec 24, 2026), and email history at the legendary level of *“See the website.”*
-- **Live Google Maps & Offline PWA**
-  Includes an interactive map of Lucellestraat and offline installation as a Progressive Web App (`manifest.json` + service worker).
+Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte maart-vergadering of het spontaan verschijnen van pagina 4 in de notulen? Met **VvE-OS™** schakel je zonder wachttijd bij de Duurzaamheidscommissie van **artikel 5:126 BW** rechtstreeks naar een open rietplafond boven een afgeplakte cv-ketel — in **realistisch Amsterdam-3D**, met vloeiende animaties, volledige iPhone-ondersteuning en een strikt feitelijk juridisch dossier ernaast.
 
 ---
 
-## Licensing Tiers *(entirely fictional, just like the extra March meeting)*
+## De Belofte *(meer transparantie dan 10 jaar notulen bij elkaar)*
 
-| Plan | Price | Includes |
+| Wat de beheerder belooft | Wat **VvE-OS™** daadwerkelijk levert |
+| :--- | :--- |
+| *“Geen gebreken op dit moment.”* | **7 unieke, haarscherpe schadefoto’s** (ontdubbeld): open rietplafond, eenzame rode baksteen in de standleiding, zwarte gordijnrail op kaal beton en meer. |
+| *“Zie de website.”* | **31 bron-PDF’s (2016–2027)** lokaal doorzoekbaar, mét **Hageman 10079**, E&E-offerte, Brief 7020 en ingekomen stukken. |
+| *“Justen werkt hier niet meer.”* | De **“grote comeback” van Justen van Leeuwen** — niet écht terug natuurlijk, maar Geert pakte gewoon het **verkeerde briefpapier** (90% blanco pagina 2 inbegrepen!). |
+| *“Volmachten? Komt goed.”* | **Quorum-calculator op 721 stemmen**, bewijs-deck en een interactieve **ALV-eindbaasstrijd** met 4 eindes. |
+| *“Er komt binnenkort iemand kijken.”* | Een **echt Amsterdams 3D-straatbeeld** met klinkers, grachtengroen, geparkeerde fietsen, klimrekken/steigers, buurbewoners in de ramen en **de rode leasebak**. |
+
+---
+
+## Abonnementen & Prijzen *(volledig fictief, net als de beloofde opvolging)*
+
+| Pakket | Prijs | Inclusief |
 | :--- | :--- | :--- |
-| **Starter — “See the Website”** | € 0.00 / mo | 1 blank page 4, 0 Excel schedules, unlimited *“we don’t have a vote”* |
-| **Board — “It’ll Be Fine”** | € 75,000 / roof | 5 years of ignoring chimney leaks, unanimous door closer without screws |
-| **Owners — “Full Dossier”** | € 4,906.36 *(allegedly)* | 7 damage photos, art. 5:126 BW formal notice, 10 mini-games, live Firestore poll, GTA camera & 4 ALV endings |
+| **Starter — “Zie de Website”** | € 0,00 / mnd | 1 blanco pagina 4, 0 Excel-overzichten, onbeperkt *“wij hebben geen stem”* |
+| **Bestuur — “Komt Wel Goed”** | € 75.000 / dak | 5 jaar schoorsteenlekkage negeren, unanieme deurdranger zonder schroeven |
+| **Eigenaren — “Volledig Dossier”** | € 4.906,36 *(naar verluidt)* | Alles hieronder: 3D-wereld, 10 mini-games, live Firestore-peiling, volledig Nederlands UBO-rapport, GTA-camera, mobiele touch-besturing & 4 ALV-eindes |
 
 ---
 
-## Living Lucellestraat, Car Cinema & Mini-Games
+## Wat zit er allemaal in?
 
-Explore the roof and courtyard of **Lucellestraat 1–35** in **Sun**, **Dusk**, or **Rain** (dodging *Empty Promises*, *Ghost Proxies*, and *Five-Year Chimney Leaks*):
+### 1. Realistische Amsterdamse 3D-Wereld & Strakke HUD
+- **Echt Amsterdams straatbeeld**: rode klinkers, stoeptegels, gevels, daktrimmen, schoorstenen, fietsen, containers, bankjes, klassieke straatlantaarns, tegenoverliggende rijtjeshuizen en meerlagige groene bomen.
+- **Drie sferen**: schakel live tussen **Zon**, **Schemer** en **Amsterdamse Regen** (inclusief echte daklekkages en schaduwdekking over de hele straat).
+- **Cohesieve donkere glas-HUD**: alle panelen, knoppen, het onderpaneel en de actieve bewijs-/schadekaarten delen dezelfde strakke `#0b1019`-stijl met kleurgecodeerde tellers (`Dak`, `5:126 BW`, `Kroniek`, `Acties`, `Geduld`), een **voortgangsbalk**, een subtiele **rode randwaarschuwing** bij laag geduld en **geclamped tekstballonnen** die niet meer achter het scorebord verdwijnen.
+- **Grotere, cartografische live-minikaart**: toont stoepen, klinkerweg, *LUCELLESTRAAT*-markering, bomen, heggen, schoorstenen, oosttrap, ALV-tafel, noordpijl en een meedraaiende spelerspijl met kijkkegel (inclusief laagonderscheid *Dak* vs. *Straat*).
+- **Director’s Eye & Akte-titels**: letterbox-balken, filmkorrel en eenmalige akte-titels die zichzelf netjes pauzeren/verbergen zodra je direct op `E` drukt voor een schadedossierkaart.
+- **Volledig responsief voor iPhone, Android & tablets**: `viewport-fit=cover` met safe-area-padding voor notch/Dynamic Island/home-indicator, standalone PWA-meta-tags, scrollbare intro op smalle schermen, geen rubber-band scroll of input-zoom op iOS Safari, **tweevinger-pinch-to-zoom** op het 3D-canvas en pointer-capture op de touch-D-pad.
 
-- **GTA-Style 360° Mouse Camera (`C`)**: Lock the cursor with `C`, middle-click, or the **GTA Look [C]** button to look around freely in 360° GTA style (with smooth drag fallback inside iframes and auto-recentering when standing still).
-- **Satirical JVB Office Props in 3D**: Beside Gate 1 sits the empty desk of **`(medewerker kantoor)`** (*Action item: Recorded since Nov 2025*); on the roof lies a silver duct-tape patch next to a traffic cone (**`2024: "Roof in good condition"`**); and beside the ALV podium sits an overflowing **JVB Emergency Archive (Box #1)** spilling loose sheets (*“Page 4 = blank”* and *“Pet Jan 1, 2027”*).
-- **Full Amsterdam Street, 6 Street Events & Residents**: Facing townhouses, parked bikes, waste bins, benches, classic streetlamps, scaffolding appearing mid-campaign, real roof leaks during rain, **5 clickable neighbors** in their windows, the **Emergency-Repair Spring** to the roof, respawning **Cups of Comfort**, and **6 random street events** (*Page 4 on the street*, *VanMoof pickup*, *Seagull butcher waste*, *Espresso cargo bike*, *Justen Copy-Paste Alert*, and *(medewerker kantoor) post-it*).
-- **The Grand Return of Justen van Leeuwen**: 13 days after the Dec 9, 2026 minutes declared him no longer employed at JVB, he reappears on Dec 22 as the signatory of **Letter 7020** (complete with a 90%-blank page 2 for his solo signature, while the email header says *G. Bolsenbroek*). Includes a dedicated spotlight reveal (`JustenReentranceOverlay`) and menu replay via **Menu → Justen’s Comeback! (Dec 22)**.
-- **10 Playable Neighborhood Stunts & Mini-Games** *(with smooth fade/zoom transitions and a 5.5-second cooldown between automatic pop-ups)*:
-  1. **Tighten the Door Closer!** — Unanimously passed in Nov 2025, still loose in Dec 2026.
-  2. **Charge Your Own AA-Battery Lamp!** — Crank for 0.00 Watts of HOA power draw.
-  3. **Chase Away the Butcher-Waste Seagulls!** — Rescue the TV dish from the 2022 ban year.
-  4. **Hageman Inspection (File 10079)** — *Rusting steel balcony beam* or *“old interior wall”*?
-  5. **The Lone Red Brick & Riser-Shaft Check** — Featuring real shaft photo (`IMG_6829`).
-  6. **Curtain-Rod Balance Above the Frame** — Featuring real photo (`IMG_6834`).
-  7. **JVB Excuse Bingo** — Shuffled bingo prompts plus an **18-item JVB excuse generator** (incl. *“1. / 1. / 1.”* numbering and *past-tense time travel on Dec 24*).
-  8. **Quorum Check: 721 Votes** — Approve or reject 5 ballot cards & proxies (practice baseline 339 → exact 361/721 for quorum).
-  9. **Audit Check: Double € 392.48** — Unmask the 3 phantom line items on the Dec 21, 2026 demand letter.
-  10. **Who Sent This? (Dossier Sprint)** — Spot 4 real contradictions across the minutes, letters, and emails.
-- **Smart Navigation, Mini-Radar & Optimized 3D Engine**: **Coffee Dash (`F`)**, combo multiplier (`x1–x5`), east-stair route arrow with hysteresis, **layer-aware mini-radar**, **auto savegames**, **adaptive performance mode** (*Auto / High / Eco*), and batched/instanced vehicles and street props (`carFactory.ts`, `streetLife.ts`, `worldBuilder.ts`).
+### 2. Cast, Satire & “Plotwisten”
+- **Geert Bolsenbroek** — *“Maak me beschikbaar” · Jansen VvE Beheer*
+- **Raymond Damen** — *Contalca Holding · Team VvE Managers*
+- **Robert Lucas** — *Master pimp of de VVE*
+- **T. Soomers** — *Meester van de blanco pagina 4*
+- **Justen van Leeuwen** — *Oud-medewerker (Nog op Geerts verkeerde briefpapier)* — mét de beruchte **“Justen is terug!*”**-spotlight (en directe replay via het menu)
+- **Renger Vegting** — *Dossierjager & dakinspecteur*
+- **Coen (35-3)** & **Buurman 31-1** — *Technische Commissie & Kampioen goedkeuring achteraf*
+- **Legendarische 3D-props**: het lege bureau van `(medewerker kantoor)` naast hek 1, duct-tape naast de pion op het dak (*2024: “Dak in goede staat”*) en het uitpuilende **JVB Noodarchief (Doos #1)**.
 
-### Car Cinema & Operation Ghost Proxy (`M`)
+### 3. 10 Speelbare Buurtstunts & Mini-games *(met 5,5s cooldown)*
+1. **Zet de deurdranger vast!** — Unaniem aangenomen in nov 2025, nog steeds los in dec 2026.
+2. **Laad je eigen AA-batterijlamp op!** — Draai voor precies **0,00 Watt** VvE-stroom.
+3. **Jaag de slagerij-meeuwen weg!** — Red de schotel uit het verbodsjaar 2022.
+4. **Hageman-inspectie (Dossier 10079)** — *Roestende stalen balkonbalk* of *“oude binnenwand”*?
+5. **De eenzame rode baksteen & standleiding** — Met echte schachtfoto (`IMG_6829`).
+6. **Gordijnrail-balans boven het kozijn** — Met echte foto (`IMG_6834`).
+7. **JVB Smoezen-Bingo** — Geschudde bingo én een **18-delige smoezengenerator**.
+8. **Quorum-check: 721 stemmen** — Keur 5 stembiljetten & volmachten goed of af (339 → 361/721 voor quorum).
+9. **Audit-check: Dubbele € 392,48** — Ontmasker de 3 spookposten op de aanmaning van 21 dec 2026.
+10. **Wie verstuurde dit? (Dossier-Sprint)** — Vind 4 echte tegenstrijdigheden tussen notulen, brieven en e-mails.
 
-Parked at the curb is **The Red Lease Car** with bouncy chassis physics, brake/headlights, and tire dust:
-- Hop in with `E`, earn a one-time **+250 driving points** after 60 meters, and press `M` (or the on-screen button) to launch **Operation Ghost Proxy**: collect 3 missing proxies within **90 seconds** while cargo bikes, seagulls, and double-parked cars block the street.
-- Hit your **horn (`F`)** to scatter seagulls and cargo bikes for **+25 bonus points** and trigger window reactions from neighbors.
+### 4. Auto-Cinema & Operatie Spookvolmacht (`M`)
+- Stap in **De Rode Leasebak** (`E`), verdien eenmalig **+250 punten** na 60 meter en start met `M` **Operatie Spookvolmacht**: verzamel 3 ontbrekende volmachten binnen **90 seconden** tussen bakfietsen, meeuwen en dubbelgeparkeerde auto’s.
+- Gebruik de **claxon (`F`)** om meeuwen en bakfietsen opzij te blazen (**+25 bonuspunten**) en reacties uit de ramen los te maken.
 
-### The ALV Boss Fight: 5 Perks, 10 Attacks, Office Blunders & 4 Endings
+### 5. Het ALV-Eindbaasgevecht: 5 Perks, 10 Aanvallen & 4 Eindes
+Neem het op tegen **Geert Bolsenbroek** en **T. Soomers** (of oefen via het menu). Verzamel perks en sla met **`B` (Speel Bewijs)** tot **3×** echt dossierbewijs op tafel:
 
-Prepare to confront chair **Geert Bolsenbroek** and minutes-taker **T. Soomers** by collecting evidence and completing missions across the block (or warm up via **Practice ALV Boss** in the menu). Bolsenbroek & Soomers fire **10 distinct excuses** (including *Double € 392.48!*, *(medewerker kantoor)*, *Dec 24 Time Travel!*, *“Pet” Jan 1!*, and *Roof Fine! (€ 75K)*) and trigger a live **Office Blunder ticker** on combos. Press **`B` (Play Evidence)** up to **3×** to slam real dossier proof onto the table:
-
-| Completed Quest | ALV Boss Perk |
+| Voltooide missie | ALV-Perk |
 | :--- | :--- |
-| **Hageman Inspection** (`HAGEMAN 10079`) | High-impact counterattack |
-| **Fix Door Closer** | Extra resident support (+damage & patience heal) |
-| **Install Storage Lamp** | Higher patience (125% starting & max) |
-| **Collect Damage Photos** | Auto-block one attack (photo shield) |
-| **Ghost Proxy + Lease Car Mission** | Cut quorum bluff upfront (75% or 55% boss start HP) |
+| **Hageman-inspectie** (`HAGEMAN 10079`) | Extra krachtige tegenaanval |
+| **Deurdranger fixen** | Extra buurtsteun (+schade & geduldherstel) |
+| **Bergingslamp installeren** | Hoger start- en maximumgeduld (125%) |
+| **Schadefoto’s verzamelen** | Automatisch fotoschild (blokkeert 1 aanval) |
+| **Spookvolmacht + Leasebak-missie** | Verlaagt de quorumbluf vooraf (75% of 55% baas-HP) |
 
-Depending on your dossier and performance, you unlock one of **4 endings**:
-1. **Bad Ending** — *Pushed forward to 2028.*
-2. **Normal Ending** — *A Second ALV is forced.*
-3. **Good Ending** — *The € 4,906.36 compensation is released* (with epilogue text tailored to the evidence you collected).
-4. **Secret Ending** — *You become the HOA manager yourself and slowly turn into your own boss fight* (requires the complete roof & art. 5:126 BW core dossier plus top preparation).
-
----
-
-## Legal & Business Dossier Suite
-
-- **Forensic Audit** (`ForensicAuditView`): factual reconstruction of KvK structure, annual accounts, € 4,906.36 appraisal, Hageman 10079, and quorum discrepancies without game satire.
-- **Owner Poll** (`OwnerFeedbackSurvey`): live multi-question survey powered by Firestore + Google Sign-In (1 vote per member) with offline `[VVESURVEY]` code export/import.
-- **Verification Registry** (`VerificationRegistryPanel`): shared & local verification state for 9 core records, synced directly with the **Document Tracker** (`DocumentsTracker`).
-- **Formal Notice Workspace** (`NoticeWorkspace`): art. 5:126 BW draft with one-click upgrades, copy, and JSON export/import.
-- **Deadline Calendar** (`TimelineCalendar`): statutory deadlines and upcoming action milestones.
-- **Quorum Calculator** (`QuorumCalculator`): accurate math out of **721 votes** with bounded input and invalid-total warnings.
-- **Chronicle (2016–2027) & Source PDFs**: live search, filters, timeline, **31 source PDFs**, and **7 unique zoomable damage photos**.
-- **Map** (`LucellestraatMap`): live Google Maps view of Lucellestraat.
+**4 mogelijke eindes:**
+1. **Slecht einde** — *Doorgeschoven naar 2028.*
+2. **Normaal einde** — *Een Tweede ALV wordt afgedwongen.*
+3. **Goed einde** — *De € 4.906,36 wordt vrijgegeven* (met epiloog afgestemd op jouw bewijs).
+4. **Geheim einde** — *Je wordt zélf VvE-beheerder en verandert langzaam in je eigen eindbaas.*
 
 ---
 
-## 3D Game Controls
+## Zakelijke & Juridische Dossier-Suite *(strikt gescheiden van de satire)*
 
-| Action | Key |
+- **Vloeiende tab-overgangen (`motion/react`)**: geanimeerde schuivende `layoutId`-onderlijning en soepele `AnimatePresence`-crossfade tussen alle dossieronderdelen (desktop én mobiel).
+- **Forensisch UBO-rapport (`ForensicAuditView`)**: **volledig in het Nederlands** (én omschakelbaar naar Engels), bijgewerkt tot **20 augustus 2026** *(oorspr. opzet 24 mei 2024)* — met dubbele concernstructuur, schriftelijke ontkenning van 30–31 okt 2022, chronologische tijdlijn, aanbevolen ALV-actieplan en printbare handout.
+- **Live Eigenarenpeiling (`OwnerFeedbackSurvey`)**: Firebase Firestore + Google Sign-In (1 stem per lid) mét offline `localStorage`- en `[VVESURVEY]`-code-terugval.
+- **Verificatieregister (`VerificationRegistryPanel`)**: gedeelde & lokale controle van **9 kernstukken**, gesynchroniseerd met de **Stukkentracker**.
+- **Ingebrekestelling-werkruimte (`NoticeWorkspace`)**: concept ex **art. 5:126 BW** met één-klikverbeteringen, kopieerknop en JSON-back-up.
+- **Termijnkalender (`TimelineCalendar`) & Quorum-calculator (`QuorumCalculator`)**: wettelijke termijnen en exacte stemtelling op **721 stemmen**.
+- **Kroniek (2016–2027) & Bron-PDF’s**: **31 PDF’s** en **7 unieke zoombare schadefoto’s**.
+- **Kaart (`LucellestraatMap`) & Offline PWA**: live Google Maps-weergave en installeerbaar op telefoon of desktop (`manifest.json` + service worker).
+
+---
+
+## Besturing
+
+| Actie | Toets / Gebaar |
 | :--- | :--- |
-| Move | `WASD` or Arrow keys |
-| Jump | `Space` |
-| Sprint | `Shift` |
-| Coffee Dash on foot / Horn in car | `F` |
-| Interact, start mini-game, or enter/exit car | `E` |
-| Start Operation Ghost Proxy in lease car | `M` |
-| Lock / release 360° GTA mouse camera | `C` or Middle-click (`Esc` releases) |
-| Focus camera on current goal | `G` |
-| Drive & steer | `WASD`, Arrow keys, or touch controls |
-| ALV boss fight responses | `1`–`5` or click/tap action buttons |
-| Play collected evidence card | `B` (during ALV boss fight) |
-| Orbit or zoom camera | Drag or scroll |
-| Toggle controls panel | `H` |
-| Close card | `Q` |
-| Close overlay / Exit | `Esc` |
+| Lopen / Rijden | `WASD`, pijltjestoetsen of touch-D-pad |
+| Springen | `Spatie` |
+| Sprinten | `Shift` |
+| Koffie-Dash te voet / Claxon in auto | `F` |
+| Actie, mini-game of auto in-/uitstappen | `E` |
+| Operatie Spookvolmacht starten | `M` |
+| 360° GTA-muiscamera aan/uit | `C` of middelklik (`Esc` geeft vrij) |
+| Camera op huidige doel richten | `G` |
+| Camera draaien / zoomen | Slepen / scrollen (mobiel: **twee vingers pinchen**) |
+| Bewijskaart spelen in ALV-gevecht | `B` (reacties via `1`–`5`) |
+| Onderpaneel in-/uitklappen | `H` |
+| Kaart / overlay sluiten | `Q` / `Esc` |
 
 ---
 
-## Frequently Asked Questions (FAQ)
+## Veelgestelde Vragen (FAQ)
 
-**Q: Where is page 4 of the minutes?**
-A: Right where you’d least expect it: nowhere. Otherwise, please consult the website.
+**V: Waar is pagina 4 van de notulen?**
+A: Precies waar je hem niet verwacht: nergens. Raadpleeg anders even de website.
 
-**Q: Can I hang a light in the storage room?**
-A: Absolutely! Just bring your own AA battery, bicycle dynamo, or candle.
+**V: Is Justen van Leeuwen echt terug?**
+A: Nee hoor. Geert pakte op 22 december 2026 gewoon het verkeerde briefpapier — mét 90% blanco bladzijde 2.
 
-**Q: Who is `(medewerker kantoor)` who’s been “handling” the door closer since November 2025?**
-A: Look next to Gate 1 in the 3D game — their office chair is already waiting.
+**V: Mag ik een lamp ophangen in de berging?**
+A: Zeker! Neem alleen wel je eigen AA-batterij, fietsdynamo of kaars mee.
 
-**Q: Is a single loose red brick an approved plastering solution?**
-A: Technically yes, provided you inspect the riser shaft with your eyes closed.
+**V: Werkt dit ook op mijn iPhone?**
+A: Ja — met safe-area-ondersteuning voor notch en Dynamic Island, scrollbare intro, touch-D-pad met pointer capture en pinch-to-zoom op de 3D-wereld.
 
-**Q: Where are the API keys?**
-A: Not in the repo. Copy `.env.example` to `.env` and set `VITE_GOOGLE_MAPS_API_KEY` locally.
+**V: Waar staan de API-sleutels?**
+A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul lokaal `VITE_GOOGLE_MAPS_API_KEY` in.
 
 ---
 
-## Project Structure
+## Projectstructuur
 
 ```text
 .
-├── index.html                   # HTML entry & PWA metadata
-├── metadata.json                # App name and capabilities
-├── package.json                 # Dependencies and npm scripts
-├── firebase-blueprint.json      # Firestore schema (pollVotes & dossierVerifications)
-├── firestore.rules              # Firestore & Auth security rules
-├── firestore.rules.test.ts      # Automated validation of Firestore security rules
-├── vercel.json                  # Vercel build & cache headers
-├── vite.config.ts               # Vite bundling & subpath base config
+├── index.html                   # HTML-entry, viewport-fit=cover & iOS/PWA-metatags
+├── metadata.json                # Appnaam en capabilities
+├── package.json                 # Dependencies en npm-scripts
+├── firebase-blueprint.json      # Firestore-schema (pollVotes & dossierVerifications)
+├── firestore.rules              # Firestore- en Auth-beveiligingsregels
+├── firestore.rules.test.ts      # Automatische validatie van security rules
+├── vercel.json                  # Vercel-build & cacheheaders
+├── vite.config.ts               # Vite-bundling & subpath-configuratie
 ├── public/
-│   ├── _headers                 # Cloudflare/Netlify security & cache headers
-│   ├── assets/aistudio/         # 31 source PDFs, drawings, and 7 unique damage photos
+│   ├── _headers                 # Cloudflare/Netlify security & cacheheaders
+│   ├── assets/aistudio/         # 31 bron-PDF's, tekeningen en 7 unieke schadefoto's
 │   ├── manifest.json            # Web App Manifest (PWA)
-│   └── sw.js                    # Service worker for offline support
+│   └── sw.js                    # Service worker voor offline ondersteuning
 ├── scripts/
-│   └── smoke-test.mjs           # Automated asset, campaign, and data checks
+│   └── smoke-test.mjs           # Automatische checks op assets, mini-games & campagne
 └── src/
-    ├── App.tsx                  # Main app with EN/NL toggle and lazy-loaded views
-    ├── firebase.ts              # Firebase App, Firestore & Google Auth setup
-    ├── main.tsx                 # React bootstrap with FirebaseAuthProvider & ErrorBoundary
-    ├── contexts/                # Auth context (`FirebaseContext.tsx`)
-    ├── components/              # Audit, Poll, Verification, HUD, Boss Fight, Bingo & PWA UI
-    ├── data/                    # Archive stories, dossier data, photos, verification & bingo
-    ├── game/                    # Three.js engine, carFactory, streetLife, carMission, audio & FX
-    ├── types/                   # TypeScript definitions
-    └── utils/                   # Subpath `assetUrl` helper
+    ├── App.tsx                  # Hoofd-app (NL standaard, EN/NL-toggle, geanimeerde tabs)
+    ├── index.css                # Tailwind v4, cinematische CSS & iOS-touchbeveiligingen
+    ├── firebase.ts              # Firebase App, Firestore & Google Auth
+    ├── main.tsx                 # React-bootstrap met AuthProvider & ErrorBoundary
+    ├── contexts/                # Auth-context (`FirebaseContext.tsx`)
+    ├── components/              # Intro, HUD, Audit, Peiling, Boss Fight, Bingo & PWA-UI
+    ├── data/                    # Archiefverhalen, forensisch UBO-dossier (NL/EN) & bingo
+    ├── game/                    # Three.js-engine, textures, worldBuilder, streetLife & audio
+    ├── types/                   # TypeScript-definities
+    └── utils/                   # Subpath `assetUrl`-helper
 ```
 
-## Running Locally *(actually under 30 seconds, no ALV required)*
+## Lokaal draaien *(echt binnen 30 seconden, zonder ALV)*
 
-Requires Node.js 22.12+ and npm. The 3D game runs without any API key.
+Vereist **Node.js 22.12+** en **npm**. De 3D-game werkt volledig zonder API-sleutel.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-The dev server runs on `http://localhost:3000`. To enable the **Map** tab locally, copy `.env.example` to `.env` and add `VITE_GOOGLE_MAPS_API_KEY` before starting the server.
+De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart** lokaal activeren? Kopieer `.env.example` naar `.env` en vul `VITE_GOOGLE_MAPS_API_KEY` in vóór het starten.
 
 ### Scripts
 
-- `npm run dev` or `npm start` — start the Vite dev server on port `3000`
-- `npm run build` — build the production bundle into `dist/`
-- `npm run preview` — preview the production build locally
-- `npm run lint` — run TypeScript type checking (`tsc --noEmit`)
-- `npm test` — run the smoke tests (`node scripts/smoke-test.mjs`)
-- `npm run clean` — remove `dist/` and temporary build artifacts
+- `npm run dev` of `npm start` — start de Vite dev-server op poort `3000`
+- `npm run build` — maak de productiebuild in `dist/`
+- `npm run preview` — bekijk de productiebuild lokaal
+- `npm run lint` — draai TypeScript-typecontrole (`tsc --noEmit`)
+- `npm test` — draai de automatische smoke-tests (`node scripts/smoke-test.mjs`)
+- `npm run clean` — verwijder `dist/` en tijdelijke buildbestanden
 
 ---
 
 ## Changelog
 
-### v1.6.0 — December 28, 2026
-- **Live Owner Poll & Verification Registry (Firebase)**: Firestore poll with Google Sign-In (`pollVotes/{uid}`), offline `[VVESURVEY]` code fallback, and a shared verification registry (`dossierVerifications/{recordId}`) synced across **Forensic Audit** and **Document Tracker**.
-- **Full Bilingual Support (`EN | NL`)**: Persistent language switcher (`vve-dossier-lang-v1`) added across `ForensicAuditView`, `OwnerFeedbackSurvey`, `EpicIntro`, `GameHud`, JVB Bingo, and Photo Lightbox.
-- **GTA Camera & Extra JVB Satire**: 360° GTA mouse camera (`C` / middle-click), new 3D props (*`(medewerker kantoor)`* desk, roof duct tape & JVB Emergency Archive box), 2 extra street events (`copypaste` & `kantoor`), 18 excuses, and 10 ALV boss attacks with a live **Office Blunder ticker**.
-- **3D Performance Optimization**: Batched static car geometry in `carFactory.ts` and instanced street, roof, bike, and scaffolding parts in `streetLife.ts` and `worldBuilder.ts` (cutting regular meshes from 909 to 652 and frustum draw calls from 649 to 541).
+### v1.7.0 — 29 december 2026
+- **Realistisch Amsterdam-3D & Finishing Touch**: verfijnde klinkers, gevels, straatlantaarns, bomen, verlichting en bredere schaduwdekking; alle HUD-panelen gelijkgetrokken in donkere glasstijl met kleurgecodeerde tellers, voortgangsbalk en rode randwaarschuwing bij laag geduld.
+- **Grotere, mooier vormgegeven minikaart**: cartografisch raster, klinkerweg (*LUCELLESTRAAT*), bomen, heggen, schoorstenen, noordpijl en meedraaiende spelerspijl met kijkkegel.
+- **Intro & Copy-polish**: Nederlands als standaardtaal (`vve-dossier-lang-v2`), kleurrijke arcade-besturingskaart, icoon-geluidsknop, grotere koptekst, dubbele dossierknop en overbodige *3D-Overzicht*-knop verwijderd, gesynchroniseerde dia-overgangen, Robert Lucas als *Master pimp of de VVE* en sarcastische nuance bij Justens *verkeerde briefpapier*.
+- **Juridisch dossier & Animaties**: vloeiende `motion/react`-tabtransities (`layoutId` + `AnimatePresence`), **volledig Nederlands UBO-dossier** en rapportdatum gelijkgetrokken op **20 augustus 2026** *(oorspr. opzet 24 mei 2024)*.
+- **Mobiel, iPhone & Bugfixes**: `viewport-fit=cover`, safe-area-padding, iOS-PWA-tags, scrollbare intro op kleine schermen, `touch-none` + pointer capture + tweevinger-pinch-to-zoom, fotobord verplaatst bij eerste inspectiepunt, tekstballonnen geclamped onder het scorebord en akte-titels verborgen zodra een schadedossier openstaat.
 
-### v1.5.0 — December 28, 2026
-- **New**: Dramatic **“Justen Is Back!”** spotlight reveal (`JustenReentranceOverlay`) for Letter 7020 (Dec 22, 2026, including the 90%-blank page 2 for his solo signature and the *G. Bolsenbroek* email header), complete with a menu replay button and Episode 5 in the intro trailer.
-- **Improved**: Smooth fade/zoom transitions (`AnimatePresence` + `motion`) across the mini-game selector, all 10 mini-games, and the ALV boss fight, plus a **5.5-second cooldown** after closing an overlay so mini-games never stack back-to-back.
-- **Fixed**: Restart confirmation now uses an in-app modal (instead of `window.confirm`), fixed quorum counter and audit-check line numbering in the mini-games, bounded inputs and invalid-total alerts in `QuorumCalculator`, synchronous HP/combo updates in `AlvBossFight`, timer cleanup in `EpicIntro`, and stricter JSON backup validation.
-- **Updated**: Deduplicated damage photos to **7 unique photos**, updated archive & labels to **2016–2027** (**31 source PDFs**), and documented all **10 mini-games**.
+### v1.6.0 — 28 december 2026
+- Live **Eigenarenpeiling** & **Verificatieregister** via Firebase Firestore + Google Sign-In, tweetaligheid (`EN | NL`), 360° GTA-camera (`C`), extra JVB-props & straatevenementen, en 3D-instancing-optimalisaties.
+
+### v1.5.0 — 28 december 2026
+- **Justen-spotlight**, vloeiende mini-game-overgangen met 5,5s cooldown, in-app herstartbevestiging, 7 unieke schadefoto’s, 31 bron-PDF’s (2016–2027) en alle 10 mini-games.
 
 ---
 
-*Disclaimer: VvE-OS™ is not an official product of the Sustainability Committee. Never commit personal email addresses, phone numbers, API keys, or secrets to `.env.example` or public repositories.*
+*Disclaimer: VvE-OS™ is géén officieel product van de Duurzaamheidscommissie (en bevat aanzienlijk minder blanco pagina’s). Commit nooit persoonlijke e-mailadressen, telefoonnummers, API-sleutels of geheimen naar `.env.example` of publieke repositories.*

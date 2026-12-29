@@ -13,13 +13,19 @@ import {
 import { assetUrl } from '../utils/assetUrl';
 import {
   ALV_CHECKLIST_ITEMS,
+  ALV_CHECKLIST_ITEMS_NL,
   ALV_RECOMMENDATIONS,
+  ALV_RECOMMENDATIONS_NL,
   CORPORATE_ENTITIES,
+  CORPORATE_ENTITIES_NL,
   DECEPTION_COMPARISON,
+  DECEPTION_COMPARISON_NL,
   DECEPTION_QUOTES,
+  DECEPTION_QUOTES_NL,
   FINANCIAL_HIGHLIGHTS,
   FORENSIC_REPORT_META,
   NEGLIGENCE_TIMELINE,
+  NEGLIGENCE_TIMELINE_NL,
   type AuditTimelineEvent,
   type CorporateBranch,
   type SourceRef,
@@ -160,7 +166,7 @@ export const ForensicAuditView: React.FC<{
               <span>
                 {en
                   ? `Forensic Audit Report · ${FORENSIC_REPORT_META.reportDate}`
-                  : `Feitenonderzoek & Bewijsrapport · 24 mei 2024`}
+                  : `Feitenonderzoek & Bewijsrapport · ${FORENSIC_REPORT_META.reportDateNl}`}
               </span>
             </div>
             <h2 className="mt-2 font-[var(--font-display)] text-2xl font-medium text-stone-900 sm:text-3xl">
@@ -373,29 +379,35 @@ export const ForensicAuditView: React.FC<{
 
         {/* Mobile Stacked Cards */}
         <div className="space-y-2.5 md:hidden">
-          {visibleEntities.map((row) => (
-            <div key={row.id} className="rounded-md border border-stone-200 bg-stone-50 p-3.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`inline-block rounded border px-2 py-0.5 text-[10px] font-semibold ${
-                    row.branch === 'ubo'
-                      ? 'border-red-300 bg-red-50 text-red-900'
-                      : row.branch === 'contractor'
-                      ? 'border-amber-300 bg-amber-50 text-amber-900'
-                      : 'border-sky-300 bg-sky-50 text-sky-900'
-                  }`}
-                >
-                  {en ? row.branchLabel : BRANCH_LABELS_NL[row.branchLabel] ?? row.branchLabel}
-                </span>
-                <span className="font-mono text-[10px] text-stone-500">{row.locationAndKvk}</span>
+          {visibleEntities.map((row) => {
+            const nl = !en ? CORPORATE_ENTITIES_NL[row.id] : undefined;
+            const source = nl ? { ...row.source, label: nl.sourceLabel } : row.source;
+            return (
+              <div key={row.id} className="rounded-md border border-stone-200 bg-stone-50 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className={`inline-block rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                      row.branch === 'ubo'
+                        ? 'border-red-300 bg-red-50 text-red-900'
+                        : row.branch === 'contractor'
+                        ? 'border-amber-300 bg-amber-50 text-amber-900'
+                        : 'border-sky-300 bg-sky-50 text-sky-900'
+                    }`}
+                  >
+                    {en ? row.branchLabel : BRANCH_LABELS_NL[row.branchLabel] ?? row.branchLabel}
+                  </span>
+                  <span className="font-mono text-[10px] text-stone-500">
+                    {nl?.locationAndKvk ?? row.locationAndKvk}
+                  </span>
+                </div>
+                <p className="mt-2 font-semibold text-stone-900">{nl?.name ?? row.name}</p>
+                <p className="mt-1 leading-relaxed text-stone-700">{nl?.role ?? row.role}</p>
+                <div className="mt-2">
+                  <SourceBadge source={source} />
+                </div>
               </div>
-              <p className="mt-2 font-semibold text-stone-900">{row.name}</p>
-              <p className="mt-1 leading-relaxed text-stone-700">{row.role}</p>
-              <div className="mt-2">
-                <SourceBadge source={row.source} />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Desktop Table */}
@@ -414,31 +426,39 @@ export const ForensicAuditView: React.FC<{
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200 bg-white">
-              {visibleEntities.map((row) => (
-                <tr key={row.id} className="align-top">
-                  <td className="px-3.5 py-2.5 whitespace-nowrap">
-                    <span
-                      className={`inline-block rounded border px-2 py-0.5 text-[10px] font-semibold ${
-                        row.branch === 'ubo'
-                          ? 'border-red-300 bg-red-50 text-red-900'
-                          : row.branch === 'contractor'
-                          ? 'border-amber-300 bg-amber-50 text-amber-900'
-                          : 'border-sky-300 bg-sky-50 text-sky-900'
-                      }`}
-                    >
-                      {en ? row.branchLabel : BRANCH_LABELS_NL[row.branchLabel] ?? row.branchLabel}
-                    </span>
-                  </td>
-                  <td className="px-3.5 py-2.5">
-                    <p className="font-semibold text-stone-900">{row.name}</p>
-                    <p className="font-mono text-[10px] text-stone-500">{row.locationAndKvk}</p>
-                  </td>
-                  <td className="px-3.5 py-2.5 leading-relaxed text-stone-700">{row.role}</td>
-                  <td className="px-3.5 py-2.5 whitespace-nowrap">
-                    <SourceBadge source={row.source} />
-                  </td>
-                </tr>
-              ))}
+              {visibleEntities.map((row) => {
+                const nl = !en ? CORPORATE_ENTITIES_NL[row.id] : undefined;
+                const source = nl ? { ...row.source, label: nl.sourceLabel } : row.source;
+                return (
+                  <tr key={row.id} className="align-top">
+                    <td className="px-3.5 py-2.5 whitespace-nowrap">
+                      <span
+                        className={`inline-block rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                          row.branch === 'ubo'
+                            ? 'border-red-300 bg-red-50 text-red-900'
+                            : row.branch === 'contractor'
+                            ? 'border-amber-300 bg-amber-50 text-amber-900'
+                            : 'border-sky-300 bg-sky-50 text-sky-900'
+                        }`}
+                      >
+                        {en ? row.branchLabel : BRANCH_LABELS_NL[row.branchLabel] ?? row.branchLabel}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-2.5">
+                      <p className="font-semibold text-stone-900">{nl?.name ?? row.name}</p>
+                      <p className="font-mono text-[10px] text-stone-500">
+                        {nl?.locationAndKvk ?? row.locationAndKvk}
+                      </p>
+                    </td>
+                    <td className="px-3.5 py-2.5 leading-relaxed text-stone-700">
+                      {nl?.role ?? row.role}
+                    </td>
+                    <td className="px-3.5 py-2.5 whitespace-nowrap">
+                      <SourceBadge source={source} />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -465,7 +485,7 @@ export const ForensicAuditView: React.FC<{
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <blockquote className="rounded-md border border-stone-200 bg-stone-50 p-4">
             <p className="font-mono text-[11px] font-semibold text-stone-500">
-              {DECEPTION_QUOTES.ownerQuery.date}
+              {en ? DECEPTION_QUOTES.ownerQuery.date : DECEPTION_QUOTES_NL.ownerQuery.date}
             </p>
             <p className="mt-2 text-xs italic leading-relaxed text-stone-700">
               {DECEPTION_QUOTES.ownerQuery.original}
@@ -476,12 +496,12 @@ export const ForensicAuditView: React.FC<{
               </p>
             )}
             <footer className="mt-2 text-xs font-medium text-stone-600">
-              — {DECEPTION_QUOTES.ownerQuery.author}
+              — {en ? DECEPTION_QUOTES.ownerQuery.author : DECEPTION_QUOTES_NL.ownerQuery.author}
             </footer>
           </blockquote>
           <blockquote className="rounded-md border border-red-200 bg-red-50/70 p-4">
             <p className="font-mono text-[11px] font-semibold text-red-800">
-              {DECEPTION_QUOTES.managerReply.date}
+              {en ? DECEPTION_QUOTES.managerReply.date : DECEPTION_QUOTES_NL.managerReply.date}
             </p>
             <p className="mt-2 text-xs italic leading-relaxed text-stone-800">
               {DECEPTION_QUOTES.managerReply.original}
@@ -492,30 +512,36 @@ export const ForensicAuditView: React.FC<{
               </p>
             )}
             <footer className="mt-2 text-xs font-medium text-red-900">
-              — {DECEPTION_QUOTES.managerReply.author}
+              — {en ? DECEPTION_QUOTES.managerReply.author : DECEPTION_QUOTES_NL.managerReply.author}
             </footer>
           </blockquote>
         </div>
 
         {/* Mobile Stacked Cards */}
         <div className="space-y-3 md:hidden">
-          {DECEPTION_COMPARISON.map((row, i) => (
-            <div key={i} className="space-y-2 rounded-md border border-stone-200 bg-stone-50 p-3.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded border border-stone-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-stone-700">
-                  {row.evidenceType}
-                </span>
-                <SourceBadge source={row.source} />
+          {DECEPTION_COMPARISON.map((row, i) => {
+            const nl = !en ? DECEPTION_COMPARISON_NL[i] : undefined;
+            const source = nl ? { ...row.source, label: nl.sourceLabel } : row.source;
+            return (
+              <div key={i} className="space-y-2 rounded-md border border-stone-200 bg-stone-50 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded border border-stone-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-stone-700">
+                    {nl?.evidenceType ?? row.evidenceType}
+                  </span>
+                  <SourceBadge source={source} />
+                </div>
+                <p className="italic text-stone-800">{nl?.claim ?? row.claim}</p>
+                <p className="text-stone-700">
+                  <strong>{en ? 'KvK record:' : 'KvK-feit:'}</strong>{' '}
+                  {nl?.registryFact ?? row.registryFact}
+                </p>
+                <p className="font-medium text-red-900">
+                  <strong>{en ? 'Analysis:' : 'Analyse:'}</strong>{' '}
+                  {nl?.legalAnalysis ?? row.legalAnalysis}
+                </p>
               </div>
-              <p className="italic text-stone-800">{row.claim}</p>
-              <p className="text-stone-700">
-                <strong>{en ? 'KvK record:' : 'KvK-feit:'}</strong> {row.registryFact}
-              </p>
-              <p className="font-medium text-red-900">
-                <strong>{en ? 'Analysis:' : 'Analyse:'}</strong> {row.legalAnalysis}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Desktop Table */}
@@ -538,21 +564,29 @@ export const ForensicAuditView: React.FC<{
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200 bg-white">
-              {DECEPTION_COMPARISON.map((row, i) => (
-                <tr key={i} className="align-top">
-                  <td className="px-3.5 py-3 italic text-stone-800">{row.claim}</td>
-                  <td className="px-3.5 py-3 text-stone-700">{row.registryFact}</td>
-                  <td className="px-3.5 py-3 font-medium text-red-900">{row.legalAnalysis}</td>
-                  <td className="px-3.5 py-3 space-y-1.5">
-                    <span className="inline-block rounded border border-stone-300 bg-stone-50 px-2 py-0.5 text-[10px] font-semibold text-stone-700">
-                      {row.evidenceType}
-                    </span>
-                    <div>
-                      <SourceBadge source={row.source} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {DECEPTION_COMPARISON.map((row, i) => {
+                const nl = !en ? DECEPTION_COMPARISON_NL[i] : undefined;
+                const source = nl ? { ...row.source, label: nl.sourceLabel } : row.source;
+                return (
+                  <tr key={i} className="align-top">
+                    <td className="px-3.5 py-3 italic text-stone-800">{nl?.claim ?? row.claim}</td>
+                    <td className="px-3.5 py-3 text-stone-700">
+                      {nl?.registryFact ?? row.registryFact}
+                    </td>
+                    <td className="px-3.5 py-3 font-medium text-red-900">
+                      {nl?.legalAnalysis ?? row.legalAnalysis}
+                    </td>
+                    <td className="px-3.5 py-3 space-y-1.5">
+                      <span className="inline-block rounded border border-stone-300 bg-stone-50 px-2 py-0.5 text-[10px] font-semibold text-stone-700">
+                        {nl?.evidenceType ?? row.evidenceType}
+                      </span>
+                      <div>
+                        <SourceBadge source={source} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -582,6 +616,8 @@ export const ForensicAuditView: React.FC<{
         <ol className="relative space-y-4 border-l-2 border-stone-200 pl-5">
           {NEGLIGENCE_TIMELINE.map((ev) => {
             const style = CATEGORY_STYLE[ev.category];
+            const nl = !en ? NEGLIGENCE_TIMELINE_NL[ev.id] : undefined;
+            const source = nl ? { ...ev.source, label: nl.sourceLabel } : ev.source;
             return (
               <li key={ev.id} className="relative">
                 <span
@@ -590,17 +626,19 @@ export const ForensicAuditView: React.FC<{
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-semibold text-stone-600">
-                    {ev.date}
+                    {nl?.date ?? ev.date}
                   </span>
                   <span
                     className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${style.badge}`}
                   >
                     {en ? style.en : style.nl}
                   </span>
-                  <SourceBadge source={ev.source} />
+                  <SourceBadge source={source} />
                 </div>
-                <p className="mt-1 text-sm font-semibold text-stone-900">{ev.title}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-stone-700">{ev.summary}</p>
+                <p className="mt-1 text-sm font-semibold text-stone-900">{nl?.title ?? ev.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-stone-700">
+                  {nl?.summary ?? ev.summary}
+                </p>
                 {ev.quote && (
                   <blockquote className="mt-2 rounded border-l-2 border-stone-400 bg-stone-50 px-3 py-2 text-xs text-stone-800">
                     <p className="italic">{ev.quote}</p>
@@ -641,23 +679,30 @@ export const ForensicAuditView: React.FC<{
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {ALV_RECOMMENDATIONS.map((rec) => (
-            <div
-              key={rec.number}
-              className="rounded-md border border-stone-200 bg-stone-50 p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-stone-500">
-                  {en ? `STEP ${rec.number}` : `STAP ${rec.number}`}
-                </span>
-                <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
-                  {rec.legalTag}
-                </span>
+          {ALV_RECOMMENDATIONS.map((rec) => {
+            const nl = !en ? ALV_RECOMMENDATIONS_NL[rec.number] : undefined;
+            return (
+              <div
+                key={rec.number}
+                className="rounded-md border border-stone-200 bg-stone-50 p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-stone-500">
+                    {en ? `STEP ${rec.number}` : `STAP ${rec.number}`}
+                  </span>
+                  <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
+                    {nl?.legalTag ?? rec.legalTag}
+                  </span>
+                </div>
+                <h4 className="mt-2 text-sm font-semibold text-stone-900">
+                  {nl?.title ?? rec.title}
+                </h4>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                  {nl?.description ?? rec.description}
+                </p>
               </div>
-              <h4 className="mt-2 text-sm font-semibold text-stone-900">{rec.title}</h4>
-              <p className="mt-1 text-xs leading-relaxed text-stone-600">{rec.description}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Interactive ALV Readiness & Proxy Checklist */}
@@ -683,6 +728,7 @@ export const ForensicAuditView: React.FC<{
           <ul className="mt-3 space-y-2">
             {ALV_CHECKLIST_ITEMS.map((item) => {
               const checked = checkedIds.includes(item.id);
+              const nl = !en ? ALV_CHECKLIST_ITEMS_NL[item.id] : undefined;
               return (
                 <li key={item.id}>
                   <button
@@ -705,10 +751,10 @@ export const ForensicAuditView: React.FC<{
                           checked ? 'text-emerald-950 line-through' : 'text-stone-900'
                         }`}
                       >
-                        {item.label}
+                        {nl?.label ?? item.label}
                       </span>
                       <span className="mt-0.5 block text-[11px] text-stone-600">
-                        {item.detail}
+                        {nl?.detail ?? item.detail}
                       </span>
                     </span>
                   </button>
@@ -719,7 +765,8 @@ export const ForensicAuditView: React.FC<{
         </div>
 
         <p className="border-t border-stone-200 pt-3 font-mono text-[11px] text-stone-500">
-          {en ? 'Source dates:' : 'Brondata:'} {FORENSIC_REPORT_META.extractionDates}
+          {en ? 'Source dates:' : 'Brondata:'}{' '}
+          {en ? FORENSIC_REPORT_META.extractionDates : FORENSIC_REPORT_META.extractionDatesNl}
         </p>
       </section>
 

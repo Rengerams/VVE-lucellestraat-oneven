@@ -6,6 +6,7 @@ import type { GameHudSnapshot } from '../game/GameCanvas';
 interface CinematicOverlayProps {
   enabled: boolean;
   snapshot: GameHudSnapshot;
+  suppressed?: boolean;
 }
 
 const ACCENT_STYLES: Record<
@@ -48,7 +49,11 @@ const RUN_BOUNDARY_PHASES = new Set<GameHudSnapshot['phase']>(['intro', 'victory
  * The "director's eye": letterbox bars, film grain, vignette and one-shot title cards.
  * It only presents; all gameplay state comes from the GameCanvas snapshot.
  */
-export const CinematicOverlay: React.FC<CinematicOverlayProps> = ({ enabled, snapshot }) => {
+export const CinematicOverlay: React.FC<CinematicOverlayProps> = ({
+  enabled,
+  snapshot,
+  suppressed = false,
+}) => {
   const [card, setCard] = useState<{ cue: ActCue; token: number } | null>(null);
   const seenRef = useRef(new Set<string>());
   const lastPhaseRef = useRef<GameHudSnapshot['phase']>(snapshot.phase);
@@ -77,7 +82,7 @@ export const CinematicOverlay: React.FC<CinematicOverlayProps> = ({ enabled, sna
 
   // One cue per act; unseen driving cue takes priority, without suppressing new acts crossed while driving.
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || suppressed) {
       setCard(null);
       return;
     }
@@ -91,7 +96,7 @@ export const CinematicOverlay: React.FC<CinematicOverlayProps> = ({ enabled, sna
     seenRef.current.add(next.id);
     tokenRef.current += 1;
     setCard({ cue: next, token: tokenRef.current });
-  }, [enabled, autoCue, actCue]);
+  }, [enabled, suppressed, autoCue, actCue]);
 
   // Cards are intentionally ephemeral; timeout guarantees cleanup even under prefers-reduced-motion.
   useEffect(() => {
@@ -112,7 +117,7 @@ export const CinematicOverlay: React.FC<CinematicOverlayProps> = ({ enabled, sna
       <div className="cinematic-grade" />
       <div className="cinematic-vignette" />
       <div className="cinematic-grain" />
-      {card && accent && (
+      {card && accent && !suppressed && (
         <div
           key={card.token}
           className="cinematic-title-card absolute inset-x-0 top-[42%] flex -translate-y-1/2 flex-col items-center px-5 text-center"

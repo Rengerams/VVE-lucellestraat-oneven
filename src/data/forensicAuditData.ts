@@ -50,13 +50,16 @@ export interface AlvChecklistItem {
 
 export const FORENSIC_REPORT_META = {
   title: 'Evidentiary Report: Conflict of Interest & Alleged Deception by Jansen VvE Beheer B.V.',
-  reportDate: 'May 24, 2024',
+  reportDate: 'August 20, 2026 (initial draft May 24, 2024)',
+  reportDateNl: '20 augustus 2026 (oorspr. opzet 24 mei 2024)',
   subject: 'Jansen VvE Beheer B.V. (KvK 85147850, Arnhem)',
   property: 'VvE Lucellestraat 1–35, Amsterdam',
   deedSummary:
     'Deed of Incorporation (document 49661), executed November 26, 2015 before notary Johny Boy Heldoorn in Almere. Robert Lucas has held uninterrupted authority as sole shareholder and director of Contalca Holding B.V., while statutory records note: “hij zich naar buiten nooit als functionaris presenteerde” (“he never presented himself publicly as an officer”).',
   extractionDates:
     'Company.info / KvK extract: 25-09-2024 · UBO reference date: 20-10-2025 · Group relations: 25-03-2026 / 20-08-2026',
+  extractionDatesNl:
+    'Company.info / KvK-uittreksel: 25-09-2024 · UBO-peildatum: 20-10-2025 · Concernrelaties: 25-03-2026 / 20-08-2026',
   factDisclaimer:
     'This Formal Legal Dossier is separated from the satirical 3D game. Statements labeled “Documented Fact” cite corporate registry records, deeds, or verbatim correspondence; statements labeled “Governance Assessment” reflect legal interpretations under Dutch Civil Code (Articles 2:9, 2:239, 2:240, and 5:126 BW) prepared for owner review prior to an ALV. Independent legal counsel should verify claims before formal filing.',
   unitCountNote:
@@ -410,3 +413,215 @@ export const ALV_CHECKLIST_ITEMS: AlvChecklistItem[] = [
     detail: 'Confirm exact for/against/abstain counts per agenda item are recorded verbatim.',
   },
 ];
+
+export const CORPORATE_ENTITIES_NL: Record<
+  string,
+  { name?: string; locationAndKvk?: string; role: string; sourceLabel: string }
+> = {
+  'ubo-lucas': {
+    name: 'Robert Lucas (geb. 14 juni 1959)',
+    locationAndKvk: 'Amsterdam · Peildatum 20-10-2025',
+    role: 'Enig 100% uiteindelijke belanghebbende (UBO / enig aandeelhouder) van alle entiteiten in beide takken.',
+    sourceLabel: 'Eigendoms- & bestuursschema (PNG)',
+  },
+  'consilium-bv': {
+    role: 'Vermogensbeheerholding (100% eigendom Robert Lucas). Moedermaatschappij van de uitvoerende aannemers.',
+    sourceLabel: 'Company.info / KvK-uittreksel (25-09-2024)',
+  },
+  'consilium-lease': {
+    role: 'Werkmaatschappij onder Consilium B.V. — lease van bedrijfsvoertuigen.',
+    sourceLabel: 'Company.info / KvK-uittreksel (25-09-2024)',
+  },
+  'consilium-tit': {
+    role: 'Werkmaatschappij onder Consilium B.V. — elektrotechniek en installatiewerk.',
+    sourceLabel: 'Company.info / KvK-uittreksel (25-09-2024)',
+  },
+  'consilium-total-care': {
+    role: 'Commerciële aannemer, installatiebedrijf en adviseur ingeschakeld voor VvE-onderhoud.',
+    sourceLabel: 'Hageman / Total Care-context (PDF)',
+  },
+  contalca: {
+    role: 'Financiële holding (100% eigendom Robert Lucas), bestuurd door R.H. Damen. Tussenholding boven de beheerkantoren.',
+    sourceLabel: 'Oprichtingsakte nr. 49661 (26-11-2015)',
+  },
+  contoca: {
+    role: 'Financiële tussenholding onder Contalca Holding B.V.',
+    sourceLabel: 'Company.info / KvK-uittreksel (25-03-2026)',
+  },
+  cavides: {
+    name: 'Cavides Holding B.V. (handelsnaam Cavera)',
+    role: 'Bestuurd door Contalca Holding B.V. (vert. R.H. Damen). Moederholding boven de VvE-beheerders.',
+    sourceLabel: 'Eigendoms- & bestuursschema (PNG)',
+  },
+  'jansen-vve': {
+    role: '100%-dochter van Cavides Holding B.V. Formele beheerder van VvE Lucellestraat 1–35 (G. Bolsenbroek & R. Damen).',
+    sourceLabel: 'Evaluatieverzoek JVB (PDF)',
+  },
+  'cavera-pm': {
+    role: '100%-dochter van Cavides Holding B.V. Zustermaatschappij in vastgoedbeheer.',
+    sourceLabel: 'Company.info / KvK-uittreksel (25-09-2024)',
+  },
+  viridis: {
+    role: '100%-dochter van Cavides Holding B.V. Zustermaatschappij in VvE-beheer.',
+    sourceLabel: 'Company.info / KvK-uittreksel (25-09-2024)',
+  },
+};
+
+export const DECEPTION_QUOTES_NL = {
+  ownerQuery: {
+    date: '30 oktober 2022 · 09:28',
+    author: 'Renger Vegting (eigenaar, app. 23-1)',
+  },
+  managerReply: {
+    date: '31 oktober 2022 · 10:40',
+    author: 'Geert Bolsenbroek (Jansen VvE Beheer B.V. / Team VvE Managers)',
+  },
+};
+
+export const DECEPTION_COMPARISON_NL: Array<{
+  claim: string;
+  registryFact: string;
+  legalAnalysis: string;
+  evidenceType: string;
+  sourceLabel: string;
+}> = [
+  {
+    claim: '“Uw opmerking over dat Consilium Total Care grootaandeelhouder is… berust op een onwaarheid.”',
+    registryFact:
+      'KvK-gegevens tonen dat Consilium Total Care B.V. een zustervennootschap is onder 100%-eigendom van UBO Robert Lucas (peildatum 20-10-2025).',
+    legalAnalysis:
+      'Technische afleiding: beroept zich op formele splitsing van dochters, maar verzwijgt de identieke uiteindelijke eigenaar (UBO).',
+    evidenceType: 'Vastgelegd feit',
+    sourceLabel: 'Eigendoms- & bestuursschema (PNG)',
+  },
+  {
+    claim: '“Dit bedrijf is geen aandeelhouder van Jansen VvE Beheer B.V. of de holding welke hierboven hangt.”',
+    registryFact:
+      'Contalca Holding B.V. (Lucas, bestuurder sinds 26-11-2015) bestuurt Cavides Holding B.V., die 100% van Jansen VvE Beheer B.V. houdt.',
+    legalAnalysis:
+      'Laat de bovenliggende holdinglaag weg die zowel de VvE-beheerder als de onderhoudsaannemer verbindt.',
+    evidenceType: 'Vastgelegd feit',
+    sourceLabel: 'Oprichtingsakte nr. 49661',
+  },
+  {
+    claim: 'Impliciete verzekering van onafhankelijk, zakelijk VvE-beheer.',
+    registryFact:
+      'Eén natuurlijke persoon ontvangt baten uit zowel de beheervergoeding (ca. 12% van de begroting) als gelieerd aannemerswerk.',
+    legalAnalysis:
+      'Mogelijk tegenstrijdig belang (art. 2:239 / 2:240 BW) en strijd met behoorlijke taakvervulling (art. 2:9 BW).',
+    evidenceType: 'Bestuurlijke duiding',
+    sourceLabel: 'Evaluatieverzoek JVB (PDF)',
+  },
+];
+
+export const NEGLIGENCE_TIMELINE_NL: Record<
+  string,
+  { date: string; title: string; summary: string; sourceLabel: string }
+> = {
+  'sep-18': {
+    date: '18 sep 2022 · 21:24 & 21:28',
+    title: 'Formeel verzoek tot contractinzage (inzagerecht)',
+    summary:
+      'Eigenaar Renger Vegting verzoekt formeel om inzage in lopende onderhoudscontracten (schoonmaak, glazenwasserij, tuin, klein onderhoud) en wijst erop dat het portaal sinds 2017 niet is bijgewerkt.',
+    sourceLabel: 'E-mailarchief (18 sep 2022)',
+  },
+  'sep-19': {
+    date: '19 sep 2022 · 13:04',
+    title: 'Bestempeld als “lastige e-mail” & weigering inhoudelijk antwoord',
+    summary:
+      'Bolsenbroek & Damen reageren richting Technische en Kascommissie met verwijzing naar lage reserves en balkoncoating 2017/2018, en kondigen aan niet inhoudelijk op de overige mails te reageren.',
+    sourceLabel: 'E-mailarchief (19 sep 2022)',
+  },
+  'sep-20': {
+    date: '19–20 sep 2022',
+    title: 'Telefoongesprek geweigerd — eerst schriftelijk excuus geëist',
+    summary:
+      'Nadat de eigenaar een de-escalerend telefoongesprek aanbiedt, weigert het beheer mondeling overleg zolang er niet eerst schriftelijk excuus wordt gemaakt.',
+    sourceLabel: 'E-mailarchief (20 sep 2022)',
+  },
+  'sep-21': {
+    date: '21 sep 2022 · 08:15',
+    title: 'Excuus verzonden & niet-gehouden extra ALV jan 2022 benoemd',
+    summary:
+      'De eigenaar stuurt een beleefd excuus om de dialoog open te houden en wijst erop dat de voor januari 2022 beloofde extra ALV over begrotingstekorten nooit is uitgeschreven.',
+    sourceLabel: 'ALV-notulen 2022 (PDF)',
+  },
+  'okt-20': {
+    date: '5 okt & 20 okt 2022 · 07:41',
+    title: 'Genegeerde reminders & tegenstrijdige IBAN/BIC op briefpapier',
+    summary:
+      'Op het officiële VvE-briefpapier stonden jarenlang een IBAN van de ene bank en een BIC/SWIFT-code van een andere bank, met betalings- en verslagleggingsrisico’s tot gevolg.',
+    sourceLabel: 'E-mailarchief (20 okt 2022)',
+  },
+  'okt-31': {
+    date: '31 okt 2022 · 10:40',
+    title: 'Leveranciers gedeeld naast verzoek om Google Review te verwijderen',
+    summary:
+      'Het beheer noemt Zwaan Totaalreiniging (sinds 2017/2018), Van der Tol (sinds 2015) en RHN Services (sinds 2019), en vraagt tegelijk een kritische Google Review te verwijderen of aan te passen.',
+    sourceLabel: 'E-mailarchief (31 okt 2022)',
+  },
+  'okt-31-late': {
+    date: '31 okt (12:14 & 23:50) → 1 nov 2022',
+    title: 'Review verwijderd & bevestigd',
+    summary:
+      'De eigenaar verwijdert de online review onder druk (“Zoals beloofd heb ik de review verwijderd.”). Het beheer antwoordt op 1 nov (11:37): “Goedemorgen, Dankjewel.”',
+    sourceLabel: 'Quorum- & oproepdossier (PDF)',
+  },
+};
+
+export const ALV_RECOMMENDATIONS_NL: Record<
+  string,
+  { title: string; legalTag: string; description: string }
+> = {
+  '01': {
+    title: 'Beoordeling opzegging beheerovereenkomst (gewichtige redenen)',
+    legalTag: 'Art. 2:9 BW · Vertrouwensbreuk',
+    description:
+      'Agendeer in een extra ALV een voorstel tot beëindiging van het contract met Jansen VvE Beheer B.V. wegens vertrouwensbreuk, verzwegen UBO-banden en vertraagde inzage.',
+  },
+  '02': {
+    title: 'Onafhankelijk onderzoek naar facturen sinds 2015',
+    legalTag: 'Consilium & RHN Services',
+    description:
+      'Laat alle historische onderhouds-, advies- en servicefacturen aan Consilium Total Care B.V., RHN Services en gelieerde partijen toetsen aan marktconforme tarieven.',
+  },
+  '03': {
+    title: 'Formele meldingen bij relevante toezichthouders',
+    legalTag: 'Toezicht & compliance',
+    description:
+      'Leg gedocumenteerd bewijs van verzwegen UBO-banden, misleidende uitspraken, foutief briefpapier en reviewdruk voor aan relevante beroeps- of geschilleninstanties.',
+  },
+  '04': {
+    title: 'Open aanbesteding met verplichte UBO-verklaring',
+    legalTag: 'Onafhankelijke beheerder',
+    description:
+      'Organiseer een transparante offerteprocedure waarbij iedere kandidaat-beheerder schriftelijk verklaart geen gedeelde zeggenschap te hebben met onderhoudspartijen.',
+  },
+};
+
+export const ALV_CHECKLIST_ITEMS_NL: Record<string, { label: string; detail: string }> = {
+  'chk-attendance': {
+    label: 'Controleer de getekende presentielijst vóór aanvang stemming',
+    detail: 'Verifieer het exacte aantal stemmen per appartementsrecht t.o.v. het totaal van 721 stemmen.',
+  },
+  'chk-proxies': {
+    label: 'Controleer alle volmachten inclusief datum/tijdstip van ontvangst',
+    detail: 'Ga na of iedere volmacht — zeker van groot-eigenaren — tijdig en aantoonbaar is binnengekomen.',
+  },
+  'chk-ubo': {
+    label: 'Vraag schriftelijke UBO-onafhankelijkheidsverklaring aan de beheerder',
+    detail: 'Laat het beheer bevestigen of ontkennen of er gedeeld eigendom bestaat met Consilium Total Care B.V.',
+  },
+  'chk-quotes': {
+    label: 'Eis minimaal 3 onafhankelijke offertes voor groot dak- of herstelwerk',
+    detail: 'Voorkom sturing richting één vaste aannemer vóór goedkeuring van een mandaat vanaf € 75.000.',
+  },
+  'chk-audit': {
+    label: 'Dien voorstel in voor onafhankelijke controle van facturen sinds 2015',
+    detail: 'Laat de kascommissie of een externe accountant alle betalingen aan gelieerde partijen doorlichten.',
+  },
+  'chk-minutes': {
+    label: 'Controleer volledige notulen (geen blanco pagina’s of ontbrekende bijlagen)',
+    detail: 'Zorg dat exacte stemverhoudingen voor/tegen/onthouding per agendapunt letterlijk worden vastgelegd.',
+  },
+};

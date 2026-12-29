@@ -596,7 +596,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const bubbleLayer = bubbleLayerRef.current;
     const bubbleEls = new Map<
       string,
-      { root: HTMLDivElement; text: HTMLSpanElement; shown: boolean; cachedHalfW: number; lastText: string }
+      {
+        root: HTMLDivElement;
+        text: HTMLSpanElement;
+        shown: boolean;
+        cachedHalfW: number;
+        cachedH: number;
+        lastText: string;
+      }
     >();
     if (bubbleLayer) {
       bubbleLayer.innerHTML = '';
@@ -651,6 +658,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           text: textSpan,
           shown: false,
           cachedHalfW: 123,
+          cachedH: 68,
           lastText: '',
         });
       });
@@ -706,6 +714,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           text: textSpan,
           shown: false,
           cachedHalfW: 118,
+          cachedH: 68,
           lastText: '',
         });
       });
@@ -1988,11 +1997,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       keys[e.code] = false;
     };
 
+    const activeTouchPointers = new Map<number, { x: number; y: number }>();
+    let lastPinchDist: number | null = null;
+
+    const getPinchDist = () => {
+      if (activeTouchPointers.size < 2) return null;
+      const pts = Array.from(activeTouchPointers.values());
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       if (e.button === 1) {
         e.preventDefault();
         toggleGtaPointerLock();
         return;
+      }
+      if (e.pointerType === 'touch') {
+        activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouchPointers.size === 2) {
+          lastPinchDist = getPinchDist();
+          isDragging = false;
+          dragMoved = true;
+          return;
+        }
       }
       isDragging = true;
       dragMoved = false;
@@ -2003,6 +2030,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const onPointerMove = (e: PointerEvent) => {
       if (overlayActiveRef.current) return;
+      if (e.pointerType === 'touch' && activeTouchPointers.has(e.pointerId)) {
+        activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouchPointers.size >= 2) {
+          const dist = getPinchDist();
+          if (dist !== null && lastPinchDist !== null && phaseRef.current === 'playing') {
+            cameraDist = THREE.MathUtils.clamp(cameraDist + (lastPinchDist - dist) * 0.04, 5.5, 24);
+          }
+          lastPinchDist = dist;
+          dragMoved = true;
+          return;
+        }
+      }
       if (isPointerLocked) {
         const dx = e.movementX || 0;
         const dy = e.movementY || 0;
@@ -2026,6 +2065,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       lastPointerY = e.clientY;
     };
 
+    const onPointerCancel = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        activeTouchPointers.delete(e.pointerId);
+        if (activeTouchPointers.size < 2) {
+          lastPinchDist = null;
+        }
+      }
+      isDragging = false;
+      dragMoved = false;
+    };
+
     const onContextMenu = (e: MouseEvent) => {
       if (phaseRef.current === 'playing' && !overlayActiveRef.current) {
         e.preventDefault();
@@ -2041,6 +2091,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        activeTouchPointers.delete(e.pointerId);
+        if (activeTouchPointers.size < 2) {
+          lastPinchDist = null;
+        }
+      }
       if (
         isDragging &&
         dragButton === 0 &&
@@ -2161,6 +2217,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     renderer.domElement.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
     document.addEventListener('pointerlockchange', onPointerLockChange);
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('resize', onResize);
@@ -3385,8 +3442,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
         if (b.cachedHalfW === 0) {
           b.cachedHalfW = (b.root.offsetWidth || 230) * 0.5 + 8;
+          b.cachedH = (b.root.offsetHeight || 68) + 8;
         }
-        b.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+        const topSafeNpc = (vh < 500 ? 78 : 114) + (b.cachedH || 74);
+        const clampedSyNpc = THREE.MathUtils.clamp(sy, topSafeNpc, Math.max(topSafeNpc, vh - 96));
+        b.root.style.transform = `translate(${sx.toFixed(1)}px, ${clampedSyNpc.toFixed(1)}px) translate(-50%, -100%)`;
       });
 
       world.streetLife.windowResidents.forEach((res) => {
@@ -3441,8 +3501,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
         if (b.cachedHalfW === 0) {
           b.cachedHalfW = (b.root.offsetWidth || 220) * 0.5 + 8;
+          b.cachedH = (b.root.offsetHeight || 68) + 8;
         }
-        b.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+        const topSafeRes = (vh < 500 ? 78 : 114) + (b.cachedH || 74);
+        const clampedSyRes = THREE.MathUtils.clamp(sy, topSafeRes, Math.max(topSafeRes, vh - 96));
+        b.root.style.transform = `translate(${sx.toFixed(1)}px, ${clampedSyRes.toFixed(1)}px) translate(-50%, -100%)`;
       });
 
       emitSnapshot(false);
@@ -3481,6 +3544,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       renderer.domElement.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
       if (document.pointerLockElement === renderer.domElement) {
         document.exitPointerLock?.();
@@ -3518,7 +3582,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     <div className="absolute inset-0 h-full w-full overflow-hidden">
       <div
         ref={mountRef}
-        className="absolute inset-0 h-full w-full overflow-hidden cursor-grab active:cursor-grabbing"
+        className="absolute inset-0 h-full w-full overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
       />
       <div ref={bubbleLayerRef} className="pointer-events-none absolute inset-0 overflow-hidden" />
     </div>
