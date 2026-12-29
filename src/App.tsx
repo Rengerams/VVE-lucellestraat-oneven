@@ -88,7 +88,7 @@ import {
 
 const STORAGE_KEY = 'vve-dossier-lucellestraat-23-1-v1';
 const MODE_PREF_KEY = 'vve-preferred-mode-v1';
-const DOSSIER_LANG_KEY = 'vve-dossier-lang-v1';
+const DOSSIER_LANG_KEY = 'vve-dossier-lang-v2';
 
 interface PersistedState {
   fields: NoticeFields;
@@ -738,9 +738,9 @@ export default function App() {
   const [gtaLocked, setGtaLocked] = useState(false);
   const [dossierLang, setDossierLang] = useState<'en' | 'nl'>(() => {
     try {
-      return window.localStorage.getItem(DOSSIER_LANG_KEY) === 'nl' ? 'nl' : 'en';
+      return window.localStorage.getItem(DOSSIER_LANG_KEY) === 'en' ? 'en' : 'nl';
     } catch {
-      return 'en';
+      return 'nl';
     }
   });
   const en = dossierLang === 'en';

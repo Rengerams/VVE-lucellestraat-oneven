@@ -1465,10 +1465,11 @@ function createStorySceneryProps(
     return grp;
   };
 
-  // 9a. Rooftop evidence board right beside dak-gevolgschade (23-1) and player spawn
+  // 9a. Rooftop evidence board along the north-west parapet edge (clear of spawn & first inspection path!)
   const roofPhotoBoard = createPhotoBoard();
-  roofPhotoBoard.position.set(-12.3, BUILDING_BOUNDS.roofY, 1.4);
-  roofPhotoBoard.rotation.y = 0.55;
+  roofPhotoBoard.scale.setScalar(0.82);
+  roofPhotoBoard.position.set(-11.4, BUILDING_BOUNDS.roofY, -5.45);
+  roofPhotoBoard.rotation.y = 0.12;
   freezeStatic(roofPhotoBoard);
   scene.add(roofPhotoBoard);
 

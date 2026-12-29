@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Gamepad2,
   Play,
   RotateCcw,
   Volume2,
@@ -221,7 +222,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
   muted,
   sceneReady,
   savedGame,
-  lang = 'en',
+  lang = 'nl',
   onToggleLang,
   onToggleMute,
   onStart,
@@ -370,7 +371,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
       />
 
       {/* Top Bar */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-5 pb-4 sm:gap-8 sm:px-10 sm:pt-6">
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 pt-5 pb-4 sm:gap-8 sm:px-10 sm:pt-6">
         <div className="relative shrink-0">
           <motion.span
             key={`impact-${slamKey}`}
@@ -449,30 +450,23 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
           </motion.button>
         </div>
 
-        <nav className="hidden items-center gap-6 text-sm text-slate-200 sm:flex">
-          <button
-            type="button"
-            onClick={onSkip}
-            className="cursor-pointer whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline underline-offset-4"
-          >
-            {en ? '3D Overview' : '3D-Overzicht'}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenDossier}
-            className="cursor-pointer whitespace-nowrap shrink-0 font-medium text-amber-200 transition-colors hover:text-white hover:underline underline-offset-4"
-          >
-            {en ? 'Formal Legal Dossier' : 'Juridisch Dossier'}
-          </button>
-        </nav>
-
         <div className="flex items-center gap-2 shrink-0">
+          <nav className="hidden items-center gap-2 sm:flex">
+            <button
+              type="button"
+              onClick={onSkip}
+              className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-white/20 bg-white/8 px-3.5 text-xs font-medium text-slate-100 whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              {en ? '3D Overview' : '3D-Overzicht'}
+            </button>
+          </nav>
+
           {onToggleLang && (
             <button
               type="button"
               onClick={onToggleLang}
               aria-label={en ? 'Switch language to Dutch' : 'Schakel taal naar Engels'}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-white/8 px-2.5 py-2 font-mono text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-white/15"
+              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-white/8 px-2.5 font-mono text-xs font-semibold text-white whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <span className={en ? 'text-amber-300' : 'text-slate-400'}>EN</span>
               <span className="text-white/30">|</span>
@@ -482,15 +476,21 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
           <button
             type="button"
             onClick={handleToggleSound}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/8 px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-          >
-            {muted ? (
-              <VolumeX className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-            )}
-            <span>
-              {muted
+            aria-label={
+              muted
+                ? en
+                  ? 'Unmute sound'
+                  : 'Geluid aanzetten'
+                : soundUnlocked
+                  ? en
+                    ? 'Mute sound'
+                    : 'Geluid dempen'
+                  : en
+                    ? 'Enable sound'
+                    : 'Geluid inschakelen'
+            }
+            title={
+              muted
                 ? en
                   ? 'Sound Off'
                   : 'Geluid uit'
@@ -500,20 +500,27 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                     : 'Geluid aan'
                   : en
                     ? 'Enable Sound'
-                    : 'Geluid aan'}
-            </span>
+                    : 'Geluid inschakelen'
+            }
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-white/8 text-white shrink-0 backdrop-blur-sm transition-colors hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+            {muted ? (
+              <VolumeX className="h-4 w-4 text-slate-300" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-4 w-4 text-amber-300" aria-hidden="true" />
+            )}
           </button>
         </div>
       </header>
 
       {/* Main Hero Split */}
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-8 overflow-y-auto px-6 py-4 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:overflow-hidden">
+      <main className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-8 overflow-y-auto px-6 py-4 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:overflow-hidden">
         <div className="flex flex-col items-start lg:col-span-6">
           <motion.p
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="text-xs font-semibold tracking-[0.22em] text-amber-300/95 uppercase"
+            className="text-base font-black tracking-[0.14em] text-amber-300 uppercase drop-shadow-sm sm:text-lg"
           >
             {en
               ? 'The Chronicles of Lucellestraat 1–35'
@@ -588,21 +595,21 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
           </p>
 
           {/* Primary Actions */}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-7 flex flex-wrap items-stretch gap-2.5">
             <motion.button
               type="button"
               whileHover={{ scale: 1.018 }}
               whileTap={{ scale: 0.985 }}
               onClick={handleStartClick}
-              className="group inline-flex min-h-[56px] cursor-pointer items-center gap-3.5 rounded-xl bg-amber-400 px-6 py-3.5 text-stone-950 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.55)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18]"
+              className="group inline-flex h-14 cursor-pointer items-center gap-2.5 rounded-xl bg-amber-400 px-4.5 text-stone-950 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.55)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18]"
             >
-              <Play className="h-5 w-5 shrink-0 fill-stone-950" aria-hidden="true" />
+              <Play className="h-4.5 w-4.5 shrink-0 fill-stone-950" aria-hidden="true" />
               <span className="flex flex-col items-start text-left">
-                <span className="text-base font-bold leading-tight whitespace-nowrap sm:text-lg">
+                <span className="text-[15px] font-bold leading-tight whitespace-nowrap sm:text-base">
                   {en ? 'Start Game' : 'Start Spel'}
                 </span>
                 {hasSave && savedGame && (
-                  <span className="font-mono text-[11px] font-medium tabular-nums text-stone-900/80">
+                  <span className="font-mono text-[10px] font-medium whitespace-nowrap tabular-nums text-stone-900/80">
                     {savedGame.collectedIds.length}/{WORLD_ITEMS.length}{' '}
                     {en ? 'found' : 'gevonden'} · {savedGame.score} {en ? 'pts' : 'ptn'}
                   </span>
@@ -617,7 +624,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   unlockAudio();
                   onStartNew();
                 }}
-                className="inline-flex min-h-[56px] cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-semibold text-white whitespace-nowrap backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/18 active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="inline-flex h-14 cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 text-sm font-semibold text-white whitespace-nowrap backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/18 active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 <RotateCcw className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                 <span>{en ? 'New Round' : 'Nieuwe Ronde'}</span>
@@ -627,7 +634,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             <button
               type="button"
               onClick={onOpenDossier}
-              className="inline-flex min-h-[56px] cursor-pointer items-center gap-2 rounded-xl border border-amber-300/45 bg-[#111a2b]/90 px-4 py-3 text-sm font-semibold text-amber-100 whitespace-nowrap transition-colors hover:border-amber-300 hover:bg-[#1a2740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="inline-flex h-14 cursor-pointer items-center gap-2 rounded-xl border border-amber-300/45 bg-[#111a2b]/90 px-3.5 text-sm font-semibold text-amber-100 whitespace-nowrap transition-colors hover:border-amber-300 hover:bg-[#1a2740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <FileText className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
               <span>{en ? 'Formal Dossier' : 'Juridisch Dossier'}</span>
@@ -644,17 +651,66 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             </button>
           </div>
 
-          <div className="mt-7 w-full max-w-lg border-t border-white/12 pt-4 text-xs leading-relaxed text-slate-300/90">
-            <span className="font-mono text-slate-100">WASD</span> {en ? 'move' : 'lopen'} ·{' '}
-            <span className="font-mono text-slate-100">{en ? 'Mouse drag' : 'Muis slepen'}</span>{' '}
-            {en ? 'GTA look' : 'GTA-camera'} (
-            <span className="font-mono text-slate-100">C</span> {en ? 'lock' : 'vergrendel'} ·{' '}
-            <span className="font-mono text-slate-100">{en ? 'Wheel' : 'Wiel'}</span> zoom) ·{' '}
-            <span className="font-mono text-slate-100">{en ? 'Space' : 'Spatie'}</span>{' '}
-            {en ? 'jump' : 'spring'} ·{' '}
-            <span className="font-mono text-slate-100">E</span> {en ? 'inspect / car' : 'actie / auto'} ·{' '}
-            <span className="font-mono text-slate-100">F</span> dash ·{' '}
-            <span className="font-mono text-slate-100">G</span> {en ? 'aim' : 'doel'}
+          {/* Stylized Arcade Controls Card */}
+          <div className="mt-6 w-full max-w-xl rounded-xl border border-white/15 bg-[#0e1726]/82 p-3.5 shadow-lg backdrop-blur-sm">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.2em] text-amber-300/95 uppercase">
+                <Gamepad2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                {en ? 'How to Play' : 'Besturing'}
+              </span>
+              <span className="font-mono text-[10px] text-slate-400">
+                {en ? 'C lock · Scroll zoom' : 'C vergrendel · Wiel zoom'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[
+                {
+                  keyLabel: 'WASD',
+                  desc: en ? 'Walk / Steer' : 'Lopen / Sturen',
+                  keyCls: 'border-amber-300/60 bg-amber-400/20 text-amber-200',
+                },
+                {
+                  keyLabel: en ? 'Mouse' : 'Muis',
+                  desc: en ? 'GTA Look' : 'GTA-Camera',
+                  keyCls: 'border-sky-300/60 bg-sky-400/20 text-sky-200',
+                },
+                {
+                  keyLabel: en ? 'Space' : 'Spatie',
+                  desc: en ? 'Jump' : 'Springen',
+                  keyCls: 'border-teal-300/60 bg-teal-400/20 text-teal-200',
+                },
+                {
+                  keyLabel: 'E',
+                  desc: en ? 'Inspect / Car' : 'Actie / Auto',
+                  keyCls: 'border-emerald-300/60 bg-emerald-400/20 text-emerald-200',
+                },
+                {
+                  keyLabel: 'F',
+                  desc: en ? 'Coffee Dash' : 'Koffie-dash',
+                  keyCls: 'border-orange-300/60 bg-orange-400/20 text-orange-200',
+                },
+                {
+                  keyLabel: 'G',
+                  desc: en ? 'Next Goal' : 'Volgend doel',
+                  keyCls: 'border-violet-300/60 bg-violet-400/20 text-violet-200',
+                },
+              ].map((ctrl) => (
+                <div
+                  key={ctrl.keyLabel}
+                  className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5"
+                >
+                  <kbd
+                    className={`inline-flex shrink-0 items-center justify-center rounded border border-b-2 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none ${ctrl.keyCls}`}
+                  >
+                    {ctrl.keyLabel}
+                  </kbd>
+                  <span className="truncate text-xs font-medium text-slate-200">
+                    {ctrl.desc}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -727,7 +783,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-1">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               {TRAILER_SLIDES.map((slide, idx) => (
                 <button
@@ -735,10 +791,10 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   type="button"
                   onClick={() => handleSelectSlide(idx)}
                   aria-label={`${en ? 'Chapter' : 'Hoofdstuk'} ${idx + 1}: ${slide.title[lang]}`}
-                  className={`cursor-pointer rounded-md px-2.5 py-1.5 font-mono text-xs tabular-nums transition-colors ${
+                  className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border font-mono text-xs tabular-nums transition-colors ${
                     idx === slideIndex
-                      ? 'bg-amber-400 font-semibold text-stone-950'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      ? 'border-amber-300 bg-amber-400 font-bold text-stone-950 shadow-sm'
+                      : 'border-white/15 bg-white/6 text-slate-300 hover:border-white/30 hover:bg-white/15 hover:text-white'
                   }`}
                 >
                   0{idx + 1}
@@ -769,7 +825,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
       </main>
 
       <footer className="relative z-10 flex flex-col gap-2">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pb-2 text-xs text-slate-400 sm:px-10">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 pb-2 text-xs text-slate-400 sm:px-10">
           <span>
             {sceneReady
               ? en

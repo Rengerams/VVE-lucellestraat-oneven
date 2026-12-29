@@ -2765,7 +2765,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             WORLD_LIMITS.maxZ
           );
 
-          // Prevent courtyard player from walking into solid building walls or stair sides, with smooth wall-sliding
+          // Prevent courtyard player from walking into solid building walls, photo boards, or stair sides, with smooth wall-sliding
           const canPlayerStepTo = (tx: number, tz: number) => {
             const insideFootprint =
               tx > BUILDING_BOUNDS.minX - 0.45 &&
@@ -2777,6 +2777,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               insideFootprint &&
               currentY < BUILDING_BOUNDS.roofY - 0.7 &&
               targetGround >= BUILDING_BOUNDS.roofY
+            ) {
+              return false;
+            }
+            // Keep player in front of rooftop & street photo boards so character never hides behind them
+            if (
+              currentY >= BUILDING_BOUNDS.roofY - 0.5 &&
+              tx > -13.2 &&
+              tx < -9.6 &&
+              tz < -5.1
+            ) {
+              return false;
+            }
+            if (
+              currentY < 3.0 &&
+              tx > 1.1 &&
+              tx < 4.5 &&
+              tz > 6.65 &&
+              tz < 7.35
             ) {
               return false;
             }
