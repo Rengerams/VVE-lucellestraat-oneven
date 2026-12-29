@@ -6,7 +6,6 @@ import {
   Music,
   Play,
   RotateCcw,
-  SkipForward,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -14,6 +13,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { gameAudio } from '../game/audio';
 import { WORLD_ITEMS } from '../game/gameData';
 import type { SavedGameState } from '../game/campaign';
+import { assetUrl } from '../utils/assetUrl';
 
 interface EpicIntroProps {
   muted: boolean;
@@ -33,30 +33,30 @@ const LOADING_QUIPS = [
   '0 Watt bergingslamp aansluiten zonder VvE-stroom te gebruiken...',
   "Deurdranger op hek nr. 1 'snel oppakken' (status: vastgelegd sinds 2025)...",
   'Bladzijde 4 van de notulen extra grondig blanco laten...',
-  'Alvast excuses van de heer Justen van Leeuwen klaarzetten...',
+  'Justen op 9 dec ontslaan en op 22 dec per ongeluk de 2e ALV laten tekenen...',
   'De rode leasebak van de penningmeester stationair laten ronken op de stoep...',
   'Filmkorrel, lenses flare en een dramatische regisseursblik over de ALV strooien...',
 ];
 
 const LOADING_PHOTOS = [
   {
-    src: '/assets/aistudio/image_29e23d0b.png',
+    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
     label: 'Lucellestraat 1–35',
     rotate: -6,
   },
   {
-    src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+    src: assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
     label: '23-1: Plafondgat',
     rotate: 5,
   },
   {
-    src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
+    src: assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
     label: '23-1: Muurscheur',
     rotate: -4,
   },
   {
-    src: '/assets/aistudio/IMG_0280_6e55636d.JPG',
-    label: '23-1: Pleisterlaag',
+    src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
+    label: '23-1: Standleiding',
     rotate: 7,
   },
 ];
@@ -79,8 +79,8 @@ interface TrailerSlide {
 const TRAILER_SLIDES: TrailerSlide[] = [
   {
     id: 'facade',
-    src: '/assets/aistudio/image_29e23d0b.png',
-    kicker: 'AFLEVERING 1 · 2016–2026',
+    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
+    kicker: 'AFLEVERING 1 · 2016–2027',
     title: 'Het Mooiste Complex van West',
     quote: '“Het dak is nog in goede staat.” — ALV 3 dec 2024',
     reality: '2 jaar later: € 75.000 dakmandaat wegens doorgeschroefd kaal bitumen.',
@@ -93,7 +93,7 @@ const TRAILER_SLIDES: TrailerSlide[] = [
   },
   {
     id: 'ceiling',
-    src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+    src: assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
     kicker: 'AFLEVERING 2 · LUCELLESTRAAT 23-1',
     title: 'Luchtig Rietplafond boven de CV',
     quote: '“Gebreken welke er op dit moment niet zijn.” — Notulen 9 dec 2026',
@@ -107,7 +107,7 @@ const TRAILER_SLIDES: TrailerSlide[] = [
   },
   {
     id: 'crack',
-    src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
+    src: assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
     kicker: 'AFLEVERING 3 · KOZIJN & MUUR',
     title: 'Natuurlijke Ventilatie via de Scheur',
     quote: '“Goed punt voor de duurzaamheidscommissie!” — Voorzitter',
@@ -121,7 +121,7 @@ const TRAILER_SLIDES: TrailerSlide[] = [
   },
   {
     id: 'plaster',
-    src: '/assets/aistudio/IMG_0280_6e55636d.JPG',
+    src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
     kicker: 'AFLEVERING 4 · HET FINALE VERDICT',
     title: 'Tijd voor de Tweede ALV',
     quote: '“De VvE-bijdragen gaan pet 1 januari 2027 in.” — Echte typo!',
@@ -132,6 +132,20 @@ const TRAILER_SLIDES: TrailerSlide[] = [
     stickerRight: 'ART. 5:126 BW',
     tilt: 2,
     sfx: () => gameAudio.playRecordScratch(),
+  },
+  {
+    id: 'justen-comeback',
+    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
+    kicker: 'AFLEVERING 5 · PLOT TWIST 22 DEC 2026',
+    title: 'DE GROTE TERUGKEER: Justen is terug!',
+    quote: '“9 dec: niet meer in dienst.” → 22 dec: “Contactpersoon: Justen van Leeuwen”',
+    reality: '13 dagen later tekent hij vrolijk Brief 7020 (met een bijna lege pagina 2 voor zijn solo-handtekening!).',
+    stamp: 'HERREZEN!',
+    stampColor: 'bg-teal-600 border-amber-200 text-white',
+    stickerLeft: 'BLZ. 2 SOLO',
+    stickerRight: 'OEPS GEERT!',
+    tilt: -2.2,
+    sfx: () => gameAudio.playFanfare(),
   },
 ];
 
@@ -149,6 +163,7 @@ const MARQUEE_QUOTES = [
   'De rode leasebak staat op de stoep — en hij kijkt terug',
   'Auto-Cinema: E om in te stappen, F om te toeteren',
   'Nieuwe filmmuziek: Leasebak (128 BPM pure frustratie)',
+  'BREAKING: Justen is na 13 dagen terug op Brief 7020 (blz. 2 = solo-handtekening!)',
 ];
 
 export const EpicIntro: React.FC<EpicIntroProps> = ({
@@ -179,6 +194,18 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
   useEffect(() => {
     introMusicOnRef.current = introMusicOn;
   }, [introMusicOn]);
+
+  // Preload trailer slide photos during loading screen so slide transitions never flash black
+  useEffect(() => {
+    const seen = new Set<string>();
+    for (const slide of TRAILER_SLIDES) {
+      if (seen.has(slide.src)) continue;
+      seen.add(slide.src);
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = slide.src;
+    }
+  }, []);
 
   // Attempt to start goofy intro music immediately; unlock on very first user gesture if browser blocks autoplay
   useEffect(() => {
@@ -233,6 +260,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
   useEffect(() => {
     if (stage !== 'loading') return;
     let current = 0;
+    let advanceTimer: number | null = null;
     const timer = window.setInterval(() => {
       current = Math.min(100, current + 3.6);
       setProgress(current);
@@ -244,13 +272,16 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
         if (soundUnlockedRef.current) {
           gameAudio.playRubberStamp();
         }
-        window.setTimeout(() => {
+        advanceTimer = window.setTimeout(() => {
           setStage('trailer');
         }, 280);
       }
     }, 95);
 
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (advanceTimer !== null) window.clearTimeout(advanceTimer);
+    };
   }, [stage]);
 
   // Rotate loading quips during loading stage
@@ -338,8 +369,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             className="flex flex-1 flex-col items-center justify-between px-6 py-6 sm:py-10"
           >
             {/* Top label */}
-            <div className="flex w-full max-w-5xl items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 rounded-md border-2 border-amber-400 bg-amber-400/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-amber-300">
+            <div className="flex w-full max-w-5xl flex-wrap items-center justify-between gap-2.5">
+              <div className="inline-flex items-center gap-2 rounded-md border-2 border-amber-400 bg-amber-400/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300 sm:text-[11px]">
                 <span>VvE LUCELLESTRAAT 1–35 · FILM LADEN</span>
               </div>
               <div className="flex items-center gap-2">
@@ -364,10 +395,10 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 <button
                   type="button"
                   onClick={() => setStage('trailer')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border-2 border-white/25 bg-stone-900 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-stone-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border-2 border-amber-200 bg-amber-400 px-3.5 py-1.5 text-xs font-black uppercase tracking-wide text-stone-950 shadow-[2px_2px_0px_#b91c1c] hover:bg-amber-300"
                 >
-                  <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Overslaan</span>
+                  <Play className="h-3.5 w-3.5 fill-stone-950" aria-hidden="true" />
+                  <span>Start nu</span>
                 </button>
               </div>
             </div>
@@ -383,7 +414,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 <p className="font-mono text-xs font-bold uppercase tracking-[0.26em] text-red-400">
                   ★ LUCELLESTRAAT EDITION ★
                 </p>
-                <h1 className="mt-1 font-[var(--font-display)] text-4xl font-black uppercase tracking-tight text-amber-300 drop-shadow-[4px_4px_0px_#b91c1c] sm:text-6xl">
+                <h1 className="mt-1 font-[var(--font-display)] text-3xl font-black uppercase leading-tight tracking-tight text-amber-300 drop-shadow-[4px_4px_0px_#b91c1c] sm:text-5xl lg:text-6xl">
                   GRAND THEFT ONDERHOUD
                 </h1>
                 <p className="mt-2 text-sm font-semibold italic text-amber-100/90 sm:text-base">
@@ -471,15 +502,15 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             className="flex flex-1 flex-col justify-between overflow-hidden"
           >
             {/* Header Bar */}
-            <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-4 pt-4 pb-2 sm:px-6">
+            <header className="mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-4 pb-2 sm:px-6">
               <div className="min-w-0">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-red-400 sm:text-xs">
                   LUCELLESTRAAT EDITION
                 </p>
-                <h1 className="truncate font-[var(--font-display)] text-xl font-black uppercase tracking-tight text-amber-300 drop-shadow-[3px_3px_0px_#b91c1c] sm:text-3xl lg:text-4xl">
+                <h1 className="font-[var(--font-display)] text-xl font-black uppercase leading-tight tracking-tight text-amber-300 drop-shadow-[3px_3px_0px_#b91c1c] sm:text-2xl lg:text-4xl">
                   GRAND THEFT ONDERHOUD
                 </h1>
-                <p className="truncate text-[11px] font-medium italic text-amber-100/90 sm:text-xs">
+                <p className="text-[11px] font-medium italic text-amber-100/90 sm:text-xs">
                   Alles is mogelijk. Mits goedgekeurd door de ALV.
                 </p>
               </div>
@@ -510,7 +541,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border-2 border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Dossier &amp; PDF&rsquo;s</span>
+                  <span>Dossier</span>
                 </button>
                 <button
                   type="button"
@@ -638,10 +669,10 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               <div className="flex flex-col gap-4 lg:col-span-5">
                 <div className="rounded-xl border-3 border-amber-300 bg-[#172136] p-4 shadow-[6px_6px_0px_#000000]">
                   <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                    Jouw missie in 3D
+                    De VvE-missie in 3D
                   </p>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-100">
-                    Loop over het verouderde bitumen van Lucellestraat 1–35, spiek in jouw woning{' '}
+                    Loop over het verouderde bitumen van Lucellestraat 1–35, bekijk dossierwoning{' '}
                     <strong className="text-amber-300">23-1</strong>, ontwijk vliegende excuses en
                     sleep alle{' '}
                     <strong className="text-emerald-300">bewijsstukken, foto&rsquo;s en notulen</strong>{' '}
@@ -716,19 +747,30 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   </div>
                 </div>
 
-                {/* Primary Start CTA */}
+                {/* Primary Start CTA — Extra large & unmistakable */}
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.02 }}
+                  whileHover={{ scale: 1.025 }}
                   whileTap={{ scale: 0.97, y: 3 }}
+                  animate={{ boxShadow: ['0 0 0 0px rgba(251,191,36,0.55), 7px 7px 0px #b91c1c', '0 0 0 10px rgba(251,191,36,0), 7px 7px 0px #b91c1c'] }}
+                  transition={{ boxShadow: { duration: 1.9, repeat: Infinity, ease: 'easeOut' } }}
                   onClick={handleStartClick}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-xl border-4 border-stone-950 bg-amber-400 px-6 py-4 font-[var(--font-display)] text-lg font-black uppercase tracking-wide text-stone-950 shadow-[6px_6px_0px_#b91c1c] hover:bg-amber-300 sm:text-xl"
+                  className="group flex w-full cursor-pointer items-center justify-center gap-3.5 rounded-2xl border-4 border-stone-950 bg-amber-400 px-7 py-5 text-stone-950 transition-colors hover:bg-amber-300 sm:py-6"
                 >
-                  <Play className="h-5 w-5 fill-stone-950" aria-hidden="true" />
-                  <span>
-                    {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0)
-                      ? `Hervat voortgang (${savedGame.collectedIds.length}/${WORLD_ITEMS.length} · ${savedGame.score} ptn)`
-                      : 'Start de filmische chaos (+ muziek)'}
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-3 border-stone-950 bg-white shadow-[2px_2px_0px_#000] transition-transform group-hover:scale-105 sm:h-14 sm:w-14">
+                    <Play className="ml-0.5 h-6 w-6 fill-stone-950 sm:h-7 sm:w-7" aria-hidden="true" />
+                  </span>
+                  <span className="flex flex-col items-start text-left">
+                    <span className="font-[var(--font-display)] text-2xl font-black uppercase leading-none tracking-wide sm:text-3xl">
+                      {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0)
+                        ? 'Hervat spel'
+                        : 'Start het spel'}
+                    </span>
+                    <span className="mt-1 font-mono text-[11px] font-bold uppercase tracking-wider text-stone-900/85 sm:text-xs">
+                      {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0)
+                        ? `${savedGame.collectedIds.length}/${WORLD_ITEMS.length} gevonden · ${savedGame.score} ptn · met muziek`
+                        : '3D-stad Lucellestraat · met muziek'}
+                    </span>
                   </span>
                 </motion.button>
 

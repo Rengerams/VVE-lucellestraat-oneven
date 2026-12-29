@@ -134,7 +134,7 @@ export const ENDING_DETAILS: Record<EndingId, EndingDetails> = {
     kicker: 'GOED EINDE · VOLLE OVERWINNING',
     title: 'Schadevergoeding (€ 4.906,36) Vrijgegeven!',
     epilogue:
-      'Met alle 8 echte schadefoto’s van 23-1, Hageman 10079 en sluitend 5:126 BW-bewijs geeft de vergadering de € 4.906,36 Lengkeek-uitkering direct vrij, start onafhankelijk onderzoek én herstelt de standleidingen volgens offerte.',
+      'Met alle 7 echte schadefoto’s van 23-1, Hageman 10079 en sluitend 5:126 BW-bewijs geeft de vergadering de € 4.906,36 Lengkeek-uitkering direct vrij, start onafhankelijk onderzoek én herstelt de standleidingen volgens offerte.',
     accent: 'emerald',
   },
   geheim: {

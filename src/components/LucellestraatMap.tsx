@@ -40,7 +40,7 @@ const DOSSIER_PRESETS: PresetQuery[] = [
     id: 'lucellestraat-23',
     buttonLabel: 'Lucellestraat 23-1',
     query: 'Lucellestraat 23, 1055 HV Amsterdam, Netherlands',
-    roleTag: 'Jouw woning · 23-1',
+    roleTag: 'Dossierwoning · 23-1',
     note: 'Betreft o.a. het € 4.906,36 schadedossier, de foto’s van het rietplafond en het Hageman-rapport (2019).',
     pinColor: '#1E3A8A',
     borderColor: '#0F172A',
@@ -447,7 +447,9 @@ interface LucellestraatMapProps {
 }
 
 export const LucellestraatMap: React.FC<LucellestraatMapProps> = ({ onQuotaExceeded }) => {
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
+  const rawApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim();
+  const apiKey =
+    rawApiKey && !/^(MY_|YOUR_)/i.test(rawApiKey) ? rawApiKey : undefined;
 
   if (!apiKey) {
     return (

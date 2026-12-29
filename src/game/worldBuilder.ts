@@ -25,6 +25,7 @@ import { createCinematicCar } from './carFactory';
 import type { CarActor } from './carFactory';
 import { buildCarMission, CarMissionController } from './carMission';
 import { buildStreetLife, StreetLifeController } from './streetLife';
+import { assetUrl } from '../utils/assetUrl';
 
 export interface PlayerRig {
   root: THREE.Group;
@@ -773,6 +774,93 @@ function createCollectibleMesh(
     capBrim.position.set(0.16, 0.42, 0.12);
     capBrim.rotation.z = -0.22;
     holder.add(capCrown, capBrim);
+  } else if (item.id === 'stunt-quorum-volmacht') {
+    // Ballot box / stembus with red & green stamp slot
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.45 });
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+    const slotMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+    const okMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.3 });
+    const noMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.3 });
+    const boxGeo = new THREE.BoxGeometry(0.68, 0.56, 0.54);
+    const lidGeo = new THREE.BoxGeometry(0.74, 0.08, 0.6);
+    const paperGeo = new THREE.BoxGeometry(0.32, 0.3, 0.04);
+    const stampGeo = new THREE.CylinderGeometry(0.09, 0.1, 0.14, 10);
+    disposables.push(boxMat, lidMat, slotMat, okMat, noMat, boxGeo, lidGeo, paperGeo, stampGeo);
+
+    const box = new THREE.Mesh(boxGeo, boxMat);
+    box.position.y = -0.05;
+    box.castShadow = true;
+    const lid = new THREE.Mesh(lidGeo, lidMat);
+    lid.position.y = 0.26;
+    const paper = new THREE.Mesh(paperGeo, slotMat);
+    paper.position.set(0, 0.42, 0);
+    paper.rotation.z = -0.14;
+    const okStamp = new THREE.Mesh(stampGeo, okMat);
+    okStamp.position.set(-0.22, 0.37, 0.14);
+    const noStamp = new THREE.Mesh(stampGeo, noMat);
+    noStamp.position.set(0.22, 0.37, 0.14);
+    holder.add(box, lid, paper, okStamp, noStamp);
+  } else if (item.id === 'stunt-dubbele-uitbetaling') {
+    // Double ledger receipts (€ 392,48 × 2) with magnifying glass
+    const slipMat = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.55 });
+    const alertMat = new THREE.MeshStandardMaterial({
+      color: 0xea580c,
+      emissive: 0xf97316,
+      emissiveIntensity: 0.25,
+    });
+    const lensMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.3 });
+    const slipGeo = new THREE.BoxGeometry(0.46, 0.68, 0.05);
+    const stripeGeo = new THREE.BoxGeometry(0.34, 0.09, 0.06);
+    const rimGeo = new THREE.TorusGeometry(0.18, 0.035, 8, 16);
+    const handleGeo = new THREE.CylinderGeometry(0.03, 0.035, 0.28, 8);
+    disposables.push(slipMat, alertMat, lensMat, slipGeo, stripeGeo, rimGeo, handleGeo);
+
+    const slipA = new THREE.Mesh(slipGeo, slipMat);
+    slipA.position.set(-0.16, 0, -0.04);
+    slipA.rotation.z = 0.09;
+    slipA.castShadow = true;
+    const slipB = new THREE.Mesh(slipGeo, slipMat);
+    slipB.position.set(0.14, 0.04, 0.04);
+    slipB.rotation.z = -0.08;
+    slipB.castShadow = true;
+    const alertA = new THREE.Mesh(stripeGeo, alertMat);
+    alertA.position.set(0.14, 0.12, 0.06);
+    const alertB = new THREE.Mesh(stripeGeo, alertMat);
+    alertB.position.set(0.14, -0.05, 0.06);
+    const rim = new THREE.Mesh(rimGeo, lensMat);
+    rim.position.set(0.05, 0.12, 0.19);
+    const handle = new THREE.Mesh(handleGeo, goldMat);
+    handle.position.set(0.22, -0.08, 0.19);
+    handle.rotation.z = -0.7;
+    holder.add(slipA, slipB, alertA, alertB, rim, handle);
+  } else if (item.id === 'stunt-justen-handtekening') {
+    // Double-sided signature clipboard with golden pen
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0x581c87, roughness: 0.48 });
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xfaf5ff, roughness: 0.5 });
+    const inkMat = new THREE.MeshStandardMaterial({
+      color: 0xd946ef,
+      emissive: 0xc026d3,
+      emissiveIntensity: 0.35,
+    });
+    const boardGeo = new THREE.BoxGeometry(0.62, 0.78, 0.08);
+    const pageGeo = new THREE.BoxGeometry(0.52, 0.62, 0.09);
+    const clipGeo = new THREE.BoxGeometry(0.28, 0.11, 0.13);
+    const penGeo = new THREE.CylinderGeometry(0.03, 0.015, 0.58, 8);
+    const sigGeo = new THREE.BoxGeometry(0.36, 0.06, 0.11);
+    disposables.push(boardMat, pageMat, inkMat, boardGeo, pageGeo, clipGeo, penGeo, sigGeo);
+
+    const board = new THREE.Mesh(boardGeo, boardMat);
+    board.castShadow = true;
+    const page = new THREE.Mesh(pageGeo, pageMat);
+    page.position.y = -0.03;
+    const clip = new THREE.Mesh(clipGeo, goldMat);
+    clip.position.y = 0.36;
+    const sig = new THREE.Mesh(sigGeo, inkMat);
+    sig.position.set(0, -0.18, 0.02);
+    const pen = new THREE.Mesh(penGeo, goldMat);
+    pen.position.set(0.26, 0.06, 0.14);
+    pen.rotation.z = -0.42;
+    holder.add(board, page, clip, sig, pen);
   } else if (item.category === 'verhaal') {
     // Archival Open Chronicle Book + Gold Spine + Halo
     const coverGeo = new THREE.BoxGeometry(0.7, 0.56, 0.12);
@@ -1088,14 +1176,13 @@ function createStorySceneryProps(
   // 9. Lucellestraat 23-1 Real Damage Photos Board + CV-Ketel & Rietplafond-gat Diorama
   const texLoader = new THREE.TextureLoader();
   const damagePhotoPaths = [
-    '/assets/aistudio/IMG_0271_3ad549ca.JPG',
-    '/assets/aistudio/IMG_0274_991e35ab.JPG',
-    '/assets/aistudio/IMG_0281_12e81c02.JPG',
-    '/assets/aistudio/IMG_0280_6e55636d.JPG',
-    '/assets/aistudio/IMG_0284_2938464f.JPG',
-    '/assets/aistudio/IMG_6829_296e93d1.JPG',
-    '/assets/aistudio/IMG_6834_4deccd60.JPG',
-    '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+    assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
+    assetUrl('/assets/aistudio/IMG_0274_991e35ab.JPG'),
+    assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
+    assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
+    assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG'),
+    assetUrl('/assets/aistudio/IMG_0284_2938464f.JPG'),
+    assetUrl('/assets/aistudio/IMG_6831_cc59f23c.JPG'),
   ];
   const photoMats = damagePhotoPaths.map((path) => {
     const tex = texLoader.load(path);
@@ -1111,7 +1198,7 @@ function createStorySceneryProps(
   const legPostGeo = new THREE.BoxGeometry(0.1, 1.45, 0.1);
   const headerTex = createSignTexture(
     '23-1: "GEEN GEBREKEN OP DIT MOMENT"',
-    'NOTULEN 9 DEC 2026 VS. 8 FOTO’S (18 DEC)',
+    'NOTULEN 9 DEC 2026 VS. 7 FOTO’S (18 DEC)',
     '#7f1d1d'
   );
   const headerMat = new THREE.MeshStandardMaterial({ map: headerTex, roughness: 0.48 });
@@ -1139,10 +1226,9 @@ function createStorySceneryProps(
       [-0.44, 2.22],
       [0.44, 2.22],
       [1.32, 2.22],
-      [-1.32, 1.24],
-      [-0.44, 1.24],
-      [0.44, 1.24],
-      [1.32, 1.24],
+      [-0.88, 1.24],
+      [0, 1.24],
+      [0.88, 1.24],
     ];
     photoLayout.forEach(([px, py], i) => {
       const p = new THREE.Mesh(photoPlaneGeo, photoMats[i]);
@@ -1349,14 +1435,14 @@ function createStorySceneryProps(
   metaSign.rotation.y = -0.22;
   scene.add(metaSign);
 
-  // 12. Highlight Marker on the Player's Own Apartment Window (Lucellestraat 23-1, 1st floor)
+  // 12. Highlight Marker on the 23-1 Dossier Apartment Window (Lucellestraat 23-1, 1st floor)
   const homeFrameMat = new THREE.MeshStandardMaterial({
     color: 0xf59e0b,
     emissive: 0xd97706,
     emissiveIntensity: 0.55,
     roughness: 0.3,
   });
-  const homeSignTex = createSignTexture('JOUW WONING: 23-1', '1E VERDIEPING · SCHADE € 4.906,36', '#b45309');
+  const homeSignTex = createSignTexture('DOSSIERPAND: NR. 23-1', '1E VERDIEPING · SCHADE € 4.906,36', '#b45309');
   const homeSignMat = new THREE.MeshStandardMaterial({ map: homeSignTex, roughness: 0.4 });
   const homeBorderGeo = new THREE.BoxGeometry(1.62, 1.12, 0.06);
   const homeSignGeo = new THREE.BoxGeometry(1.9, 0.48, 0.06);

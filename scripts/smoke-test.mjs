@@ -20,13 +20,19 @@ const filesToScan = [
   'src/game/gameData.ts',
   'src/game/worldBuilder.ts',
   'src/data/damagePhotos.ts',
+  'src/data/archiveStories.ts',
   'src/components/BuurtStuntModal.tsx',
+  'src/components/EpicIntro.tsx',
+  'src/components/AlvBossFight.tsx',
+  'src/components/JustenReentranceOverlay.tsx',
 ];
 const assetSet = new Set();
 for (const file of filesToScan) {
   const text = read(file);
   const matches = text.match(/\/assets\/aistudio\/[^'"`\s)]+/g) || [];
   for (const m of matches) assetSet.add(m);
+  const unwrapped = [...text.matchAll(/(?<!assetUrl\()['"]\/assets\/aistudio\/[^'"]+['"]/g)];
+  assert(unwrapped.length === 0, `All asset URLs wrapped in assetUrl(): ${file}`);
 }
 for (const assetPath of assetSet) {
   const diskPath = path.join(root, 'public', assetPath);
@@ -49,7 +55,7 @@ const stuntBlockMatch = canvasText.match(/STUNT_ITEM_IDS\s*=\s*new Set\(\[([\s\S
 assert(Boolean(stuntBlockMatch), 'Found STUNT_ITEM_IDS definition');
 if (stuntBlockMatch) {
   const stuntIds = [...stuntBlockMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  assert(stuntIds.length === 7, `All 7 mini-games registered in STUNT_ITEM_IDS (found ${stuntIds.length})`);
+  assert(stuntIds.length === 10, `All 10 mini-games registered in STUNT_ITEM_IDS (found ${stuntIds.length})`);
   for (const id of stuntIds) {
     assert(uniqueItemIds.has(id), `Stunt ID exists in WORLD_ITEMS: ${id}`);
   }
@@ -69,11 +75,15 @@ const manifest = JSON.parse(read('public/manifest.json'));
 assert(Boolean(manifest.id && manifest.name && manifest.short_name), 'manifest.json has id, name, short_name');
 assert(manifest.short_name.length <= 12, `manifest short_name <= 12 chars ("${manifest.short_name}")`);
 for (const icon of manifest.icons || []) {
-  const diskPath = path.join(root, 'public', icon.src);
+  const diskPath = path.join(root, 'public', icon.src.replace(/^\.\//, ''));
   assert(fs.existsSync(diskPath), `Manifest icon exists: ${icon.src}`);
 }
 assert(fs.existsSync(path.join(root, 'public', 'apple-touch-icon.png')), 'apple-touch-icon.png exists');
 assert(fs.existsSync(path.join(root, 'public', 'sw.js')), 'sw.js exists');
+assert(manifest.start_url === './' && manifest.scope === './', 'manifest.json uses subpath-safe relative start_url and scope');
+assert(fs.existsSync(path.join(root, 'public', '_headers')), 'public/_headers exists for Netlify/Cloudflare Pages');
+assert(fs.existsSync(path.join(root, 'public', '.nojekyll')), 'public/.nojekyll exists for GitHub Pages');
+assert(fs.existsSync(path.join(root, 'vercel.json')), 'vercel.json exists for Vercel');
 
 // 6. Verify all 5 ALV perk quest IDs exist in WORLD_ITEMS and all 4 endings exist in campaign.ts
 const campaignText = read('src/game/campaign.ts');

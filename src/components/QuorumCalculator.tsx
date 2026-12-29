@@ -40,7 +40,14 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
   const approvedWith = validVotesWith > 0 && votesForWith > votesAgainstWith;
 
   const updateNumber = (key: keyof QuorumCalculation, raw: string) => {
-    const parsed = Math.max(0, Number.parseInt(raw || '0', 10) || 0);
+    let parsed = Number.parseInt(raw || '0', 10) || 0;
+    if (key === 'totalVotes') {
+      parsed = Math.max(1, parsed);
+    } else if (key === 'quorumPercentage') {
+      parsed = Math.min(100, Math.max(1, parsed));
+    } else {
+      parsed = Math.max(0, parsed);
+    }
     onChange({ ...calc, [key]: parsed });
   };
 
@@ -288,7 +295,11 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
                       : 'Verworpen'}
                   </td>
                   <td className="px-6 py-3.5 text-right font-medium text-stone-900">
-                    {approvedWith ? 'Gepresenteerd als goedgekeurd' : 'Verworpen'}
+                    {!quorumMetWith
+                      ? 'Nietig / vernietigbaar (geen quorum)'
+                      : approvedWith
+                      ? 'Gepresenteerd als goedgekeurd'
+                      : 'Verworpen'}
                   </td>
                 </tr>
               </tbody>

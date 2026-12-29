@@ -200,6 +200,9 @@ export const STUNT_ITEM_IDS = new Set([
   'stunt-standleiding-baksteen',
   'stunt-gordijnrail-23-1',
   'stunt-pet-en-website',
+  'stunt-quorum-volmacht',
+  'stunt-dubbele-uitbetaling',
+  'stunt-justen-handtekening',
 ]);
 
 export interface CompleteStuntPayload {
@@ -557,7 +560,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let shakeTrauma = 0;
     let walkCycle = 0;
     let invulnerableTimer = 0;
-    let stuntCooldown = 0;
+    let stuntCooldown = 1.8;
+    let prevOverlayActive = overlayActiveRef.current;
     let bounceCooldown = 0;
     let puddleSplashCooldown = 0;
     const hazardStunTimers = new Map<string, number>();
@@ -1427,7 +1431,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (allowStunt && STUNT_ITEM_IDS.has(itemId) && onTriggerStuntRef.current) {
         if (!manual && suppressedStuntIds.has(itemId)) return;
         if ((manual || stuntCooldown <= 0) && !overlayActiveRef.current) {
-          stuntCooldown = 0.8;
+          stuntCooldown = 5.5;
           suppressedStuntIds.add(itemId);
           onTriggerStuntRef.current(itemId);
         }
@@ -1639,7 +1643,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       score = 0;
       elapsedSeconds = 0;
       invulnerableTimer = 0;
-      stuntCooldown = 0;
+      stuntCooldown = 1.8;
       bounceCooldown = 0;
       puddleSplashCooldown = 0;
       hazardStunTimers.clear();
@@ -2090,6 +2094,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
         }
       });
+
+      // Detect overlay closing so a fresh 5.5s breathing room applies before auto-triggering another mini-game
+      if (prevOverlayActive && !overlayActiveRef.current) {
+        stuntCooldown = Math.max(stuntCooldown, 5.5);
+      }
+      prevOverlayActive = overlayActiveRef.current;
 
       // Player Movement & Physics when playing (paused while a stunt/boss modal is open)
       if (phaseRef.current === 'playing' && !overlayActiveRef.current) {
@@ -2870,7 +2880,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           b.root.style.display = 'none';
           return;
         }
-        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, 88, Math.max(88, vw - 88));
+        const halfBubbleW = Math.min(vw * 0.48, (b.root.offsetWidth || 230) * 0.5 + 8);
+        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, halfBubbleW, Math.max(halfBubbleW, vw - halfBubbleW));
         const sy = (-_projPos.y * 0.5 + 0.5) * vh;
         if (sy < -80 || sy > vh + 80) {
           b.root.style.display = 'none';
@@ -2893,7 +2904,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           b.root.style.display = 'none';
           return;
         }
-        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, 88, Math.max(88, vw - 88));
+        const halfBubbleW = Math.min(vw * 0.48, (b.root.offsetWidth || 220) * 0.5 + 8);
+        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, halfBubbleW, Math.max(halfBubbleW, vw - halfBubbleW));
         const sy = (-_projPos.y * 0.5 + 0.5) * vh;
         if (sy < -80 || sy > vh + 80) {
           b.root.style.display = 'none';

@@ -5,15 +5,19 @@ import {
   ClipboardCheck,
   ExternalLink,
   Feather,
+  FileSearch,
   Grid3x3,
+  ReceiptEuro,
   Scale,
+  Vote,
   Wrench,
   X,
 } from 'lucide-react';
 import { gameAudio } from '../game/audio';
+import { assetUrl } from '../utils/assetUrl';
 
 const HAGEMAN_PDF_PATH =
-  '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf';
+  assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf');
 
 interface QuizFinding {
   unit: string;
@@ -102,6 +106,183 @@ const BINGO_LINES = [
   [2, 5, 8],
   [0, 4, 8],
   [2, 4, 6],
+];
+
+interface QuorumCard {
+  label: string;
+  votes: number;
+  detail: string;
+  valid: boolean;
+  rightNote: string;
+  wrongNote: string;
+}
+
+const QUORUM_CARDS: QuorumCard[] = [
+  {
+    label: 'Woonfonds Nederland 5B B.V. — volmacht 1 dag te laat',
+    votes: 108,
+    detail: 'ALV 9 dec 2026: na opening ontvangen (schriftelijk erkend op 21 dec 2026; stemaantal oefenvoorbeeld).',
+    valid: false,
+    rightNote: 'Goed gezien! Te laat ontvangen volmacht telt niet mee voor het quorum.',
+    wrongNote: 'Fout: op 21 dec erkende JVB dat een te late volmacht de ALV ongeldig maakt!',
+  },
+  {
+    label: 'Twee appartementen (nr. 3H & nr. 13-1) — ondertekende presentielijst',
+    votes: 18,
+    detail: '9 stemmen per woning, vóór aanvang op de presentielijst getekend (art. 33 lid 9 MR).',
+    valid: true,
+    rightNote: 'Telt mee! 2 × 9 = 18 geldige woningstemmen.',
+    wrongNote: 'Oeps! Deze eigenaren stonden keurig op tijd op de presentielijst.',
+  },
+  {
+    label: 'RVG Vastgoed — mondelinge toezegging zonder schriftelijke volmacht',
+    votes: 180,
+    detail: 'Art. 36 MR1992 eist een schriftelijke volmacht vóór aanvang (stemaantal oefenvoorbeeld).',
+    valid: false,
+    rightNote: 'Strak! Een mondelinge toezegging vervangt geen schriftelijke volmacht.',
+    wrongNote: 'Fout: zonder schriftelijke volmacht mogen deze stemmen niet meetellen.',
+  },
+  {
+    label: 'Bergingen (4 stuks) — aanwezig met 1 stem per berging',
+    votes: 4,
+    detail: 'Volgens art. 34 Akte van Splitsing: 9 stemmen per woning, 1 stem per berging.',
+    valid: true,
+    rightNote: 'Precies! Ook bergingen tellen mee (4 × 1 = 4 stemmen).',
+    wrongNote: 'Helaas: art. 34 geeft bergingen elk 1 geldige stem.',
+  },
+  {
+    label: 'Dubbele stemtelling op één appartementsrecht',
+    votes: 18,
+    detail: 'Twee bewoners van dezelfde woning brengen ieder apart 9 stemmen uit.',
+    valid: false,
+    rightNote: 'Scherp! Per woning mag maar één keer 9 stemmen worden geteld.',
+    wrongNote: 'Fout: één woning heeft samen 9 stemmen, niet 18!',
+  },
+];
+
+interface LedgerLine {
+  id: string;
+  date: string;
+  desc: string;
+  amount: string;
+  isError: boolean;
+  note: string;
+}
+
+const LEDGER_LINES: LedgerLine[] = [
+  {
+    id: 'jul',
+    date: '18-07-2026',
+    desc: 'VvE-bijdrage jul-2026 (regulier)',
+    amount: '€ 139,05 betaald',
+    isError: false,
+    note: 'Reguliere maandbijdrage is netjes betaald.',
+  },
+  {
+    id: 'sep-ok',
+    date: '08-09-2026',
+    desc: 'VvE-bijdrage aug & sep-2026',
+    amount: '2× € 139,05 betaald',
+    isError: false,
+    note: 'Beide maandbijdragen zijn volledig voldaan.',
+  },
+  {
+    id: 'tbot1',
+    date: '24-09-2026',
+    desc: 'Uitbetaling tbot78288534 (bereddering)',
+    amount: '+€ 392,48',
+    isError: true,
+    note: 'Eerste uitbetaling van exact hetzelfde bedrag (€ 392,48)!',
+  },
+  {
+    id: 'tbot2',
+    date: '24-09-2026',
+    desc: 'Uitbetaling tbot78279462 (dubbel!)',
+    amount: '+€ 392,48',
+    isError: true,
+    note: 'Tweede uitbetaling op dezelfde dag door JVB zelf!',
+  },
+  {
+    id: 'dec',
+    date: '19-12-2026',
+    desc: 'VvE-bijdrage dec-2026 (regulier)',
+    amount: '€ 139,05 betaald',
+    isError: false,
+    note: 'Ook december is gewoon op tijd voldaan.',
+  },
+  {
+    id: 'incasso',
+    date: '21-12-2026',
+    desc: 'Dreiging incassokosten (€ 58,87 + btw)',
+    amount: '+€ 71,23 → € 463,71',
+    isError: true,
+    note: 'Incassodreiging wegens eigen dubbele uitbetaling (zonder herinneringsdatum).',
+  },
+];
+
+interface ContradictionRound {
+  docA: string;
+  docB: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  rightNote: string;
+  wrongNote: string;
+}
+
+const CONTRADICTION_ROUNDS: ContradictionRound[] = [
+  {
+    docA: 'Notulen 9 dec 2026 (Geert): “Inmiddels is Justen niet meer bij JVB in dienst — excuses!”',
+    docB: 'Uitnodiging 2e ALV (22 dec): mailkop zegt “Contactpersoon: G. Bolsenbroek”, maar brief én mail tekenen vrolijk met “Justen van Leeuwen, VvE Manager”!',
+    question: 'Wat is hier 13 dagen later per ongeluk gebeurd?',
+    options: [
+      'Geert kopieerde de brief zónder Justen weg te halen — hij is ineens “terug”!',
+      'De vergadering begint om 15:00 uur in plaats van 19:30 uur',
+      'Het complexnummer is veranderd van 7020 naar 7021',
+    ],
+    correctIndex: 0,
+    rightNote: 'Dertien dagen later herrezen uit de notulen! Kopieer-plakken op z’n JVB’s.',
+    wrongNote: 'Nee, kijk wie Geert per ongeluk weer in dienst heeft getekend op 22 december!',
+  },
+  {
+    docA: 'E-mail 21 dec 2026: “ALV van 9 december is niet geldig — er komt een 2e ALV.”',
+    docB: 'Stemoverzicht Twinq (24 dec 2026 voor 11 jan 2027): “De ALV geeft unaniem akkoord…”',
+    question: 'Wat is er vreemd aan het Twinq-stemoverzicht?',
+    options: [
+      'Het pdf-bestand heeft 4 pagina’s in plaats van 2',
+      'De voorstellen staan alvast in de verleden tijd als “unaniem akkoord”',
+      'Er wordt gestemd met papieren stemkaarten in de berging',
+    ],
+    correctIndex: 1,
+    rightNote: 'Scherp! De teksten zijn letterlijk uit de ongeldige notulen gekopieerd.',
+    wrongNote: 'Niet helemaal — lees de voorstelteksten op 24 dec nog eens!',
+  },
+  {
+    docA: 'Dakinspectie 2022: alle onderdelen beoordeeld als “Oke”.',
+    docB: 'Dakinspectie 2026: dak & schoorstenen “Niet Oke” → mandaat € 75.000 excl. btw.',
+    question: 'Wat was de schoorsteen-beoordeling volgens de e-mail van 19 dec 2026?',
+    options: [
+      'Altijd in nieuwstaat gebleven tussen 2014 en 2026',
+      '2014 slecht → 2022 “Oke” → 2026 opnieuw slecht',
+      'In 2019 volledig gesloopt en vervangen door zonnepanelen',
+    ],
+    correctIndex: 1,
+    rightNote: 'Exact! Zonder tussenliggend onderhoudsrapport werd slecht plots “Oke” en weer slecht.',
+    wrongNote: 'Fout — het verloop in het dossier is: slecht → goed → weer slecht!',
+  },
+  {
+    docA: 'E-mail 17 sep 2022: verzoek aan TC/kascommissie om JVB (> € 10.000/jr) te evalueren.',
+    docB: 'Reactie JVB (19 & 20 sep 2022): “stemmingmakende mail van de heer Vechting”.',
+    question: 'Wat eiste JVB op 20 sep 2022 vóór ze telefonisch wilden overleggen?',
+    options: [
+      'Een taart bij clubhuis Blauw Wit',
+      'Een extra ledenvergadering binnen 7 dagen',
+      'Een schriftelijk excuus per e-mail (en stoppen met CC’en)',
+    ],
+    correctIndex: 2,
+    rightNote: '4/4! Dossier helemaal op orde!',
+    wrongNote: 'Bijna! JVB eiste eerst een schriftelijk excuus per e-mail.',
+  },
 ];
 
 const CENTER_OPPOSITE_PAIRS: [number, number][] = [
@@ -236,7 +417,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   const [charge, setCharge] = useState(8);
   const chargeRef = useRef(8);
   const [taps, setTaps] = useState(0);
-  chargeRef.current = charge;
+  useEffect(() => {
+    chargeRef.current = charge;
+  }, [charge]);
 
   // --- Stunt 3: Meeuwen van de schotel verjagen ---
   const [gulls, setGulls] = useState<GullTarget[]>(initialGulls);
@@ -281,6 +464,28 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     }
   }, [stuntId]);
 
+  // --- Stunt 8: Quorum-Check (721 stemmen) ---
+  const [quorumIdx, setQuorumIdx] = useState(0);
+  const [quorumVotes, setQuorumVotes] = useState(339);
+  const [quorumFeedback, setQuorumFeedback] = useState(
+    'Keur elke stemkaart of volmacht goed [1] of af [2]!'
+  );
+  const [quorumShake, setQuorumShake] = useState(false);
+
+  // --- Stunt 9: Kascontrole dubbele € 392,48 ---
+  const [foundErrors, setFoundErrors] = useState<string[]>([]);
+  const [ledgerFeedback, setLedgerFeedback] = useState(
+    'Klik de 3 fouten / dubbele boekingen op de specificatie van 21-12-2026 aan!'
+  );
+  const [ledgerShake, setLedgerShake] = useState(false);
+
+  // --- Stunt 10: Wie is de Afzender? (Tegenstrijdigheden-Sprint) ---
+  const [contraIdx, setContraIdx] = useState(0);
+  const [contraFeedback, setContraFeedback] = useState(
+    'Spot per ronde de echte tegenstrijdigheid uit het VvE-dossier!'
+  );
+  const [contraShake, setContraShake] = useState(false);
+
   const [won, setWon] = useState(false);
   const wonRef = useRef(false);
   const mountedRef = useRef(true);
@@ -321,7 +526,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
       gameAudio.playFanfare();
       scheduleTimeout(() => {
         onComplete(stuntId, bonus);
-      }, 950);
+      }, 1350);
     },
     [onComplete, scheduleTimeout, stuntId]
   );
@@ -546,6 +751,78 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     [bingoMarks, bingoPromptIdx, bingoPrompts, finishStunt, scheduleTimeout]
   );
 
+  const handleQuorumDecision = useCallback(
+    (approved: boolean) => {
+      if (wonRef.current) return;
+      const card = QUORUM_CARDS[quorumIdx];
+      if (!card) return;
+      if (approved === card.valid) {
+        gameAudio.playDrill();
+        setQuorumFeedback(`✓ ${card.rightNote}`);
+        if (card.valid) {
+          setQuorumVotes((prev) => Math.min(721, prev + card.votes));
+        }
+        const next = quorumIdx + 1;
+        if (next >= QUORUM_CARDS.length) {
+          finishStunt(240);
+        } else {
+          setQuorumIdx(next);
+        }
+      } else {
+        gameAudio.playBoing();
+        setQuorumFeedback(`✗ ${card.wrongNote}`);
+        setQuorumShake(true);
+        scheduleTimeout(() => setQuorumShake(false), 260);
+      }
+    },
+    [finishStunt, quorumIdx, scheduleTimeout]
+  );
+
+  const handleLedgerClick = useCallback(
+    (line: LedgerLine) => {
+      if (wonRef.current || foundErrors.includes(line.id)) return;
+      if (line.isError) {
+        gameAudio.playDrill();
+        const next = [...foundErrors, line.id];
+        setFoundErrors(next);
+        setLedgerFeedback(`✓ Fout ${next.length}/3: ${line.note}`);
+        if (next.length >= 3) {
+          finishStunt(250);
+        }
+      } else {
+        gameAudio.playBoing();
+        setLedgerFeedback(`✗ Geen fout: ${line.note}`);
+        setLedgerShake(true);
+        scheduleTimeout(() => setLedgerShake(false), 260);
+      }
+    },
+    [finishStunt, foundErrors, scheduleTimeout]
+  );
+
+  const handleContraAnswer = useCallback(
+    (optionIdx: number) => {
+      if (wonRef.current) return;
+      const round = CONTRADICTION_ROUNDS[contraIdx];
+      if (!round) return;
+      if (optionIdx === round.correctIndex) {
+        gameAudio.playDrill();
+        setContraFeedback(`✓ ${round.rightNote}`);
+        const next = contraIdx + 1;
+        if (next >= CONTRADICTION_ROUNDS.length) {
+          finishStunt(260);
+        } else {
+          setContraIdx(next);
+        }
+      } else {
+        gameAudio.playBoing();
+        setContraFeedback(`✗ ${round.wrongNote}`);
+        setContraShake(true);
+        scheduleTimeout(() => setContraShake(false), 260);
+      }
+    },
+    [contraIdx, finishStunt, scheduleTimeout]
+  );
+
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -575,6 +852,31 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         }
         return;
       }
+      if (stuntId === 'stunt-quorum-volmacht') {
+        if (e.repeat) return;
+        if (e.key === '1') {
+          e.preventDefault();
+          handleQuorumDecision(true);
+        } else if (e.key === '2') {
+          e.preventDefault();
+          handleQuorumDecision(false);
+        }
+        return;
+      }
+      if (stuntId === 'stunt-justen-handtekening') {
+        if (e.repeat) return;
+        if (e.key === '1') {
+          e.preventDefault();
+          handleContraAnswer(0);
+        } else if (e.key === '2') {
+          e.preventDefault();
+          handleContraAnswer(1);
+        } else if (e.key === '3') {
+          e.preventDefault();
+          handleContraAnswer(2);
+        }
+        return;
+      }
       if (stuntId === 'stunt-gordijnrail-23-1') {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
           e.preventDefault();
@@ -600,8 +902,10 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [
     handleCancelSafe,
+    handleContraAnswer,
     handleDynamoTap,
     handleHagemanAnswer,
+    handleQuorumDecision,
     handleRodNudge,
     handleScrewHit,
     handleStandAnswer,
@@ -651,6 +955,27 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
           accent: 'border-yellow-400',
           icon: <Grid3x3 className="h-5 w-5 text-yellow-300" aria-hidden="true" />,
         }
+      : stuntId === 'stunt-quorum-volmacht'
+      ? {
+          tag: 'BUURT-STUNT · QUORUM & VOLMACHTEN',
+          title: 'Quorum-Check: Tel de 721 Stemmen!',
+          accent: 'border-cyan-400',
+          icon: <Vote className="h-5 w-5 text-cyan-300" aria-hidden="true" />,
+        }
+      : stuntId === 'stunt-dubbele-uitbetaling'
+      ? {
+          tag: 'BUURT-STUNT · BRIEF 7020 (21 DEC 2026)',
+          title: 'Kascontrole: Zoek de Dubbele € 392,48!',
+          accent: 'border-lime-400',
+          icon: <ReceiptEuro className="h-5 w-5 text-lime-300" aria-hidden="true" />,
+        }
+      : stuntId === 'stunt-justen-handtekening'
+      ? {
+          tag: 'BUURT-STUNT · ARCHIEF 2016–2027',
+          title: 'Wie is de Afzender? (Dossier-Sprint)',
+          accent: 'border-fuchsia-400',
+          icon: <FileSearch className="h-5 w-5 text-fuchsia-300" aria-hidden="true" />,
+        }
       : {
           tag: 'BUURT-STUNT · DAK & SCHOTEL 2022',
           title: 'Verjaag de Slachtafval-Meeuwen!',
@@ -659,10 +984,18 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         };
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-2 sm:p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent p-2 sm:p-4">
       <div
         className={`max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-4 sm:p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
-          screwShake || hagemanShake || standShake || bingoShake ? 'translate-x-1.5 -rotate-1' : ''
+          screwShake ||
+          hagemanShake ||
+          standShake ||
+          bingoShake ||
+          quorumShake ||
+          ledgerShake ||
+          contraShake
+            ? 'translate-x-1.5 -rotate-1'
+            : ''
         }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3">
@@ -908,7 +1241,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               <>
                 <div className="flex flex-col gap-3 rounded-lg border-2 border-orange-500/40 bg-slate-900 p-3 sm:flex-row sm:items-center">
                   <img
-                    src="/assets/aistudio/IMG_6829_296e93d1.JPG"
+                    src={assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG')}
                     alt="Opengehakte standleiding-schacht bij 23-1 met enkele rode baksteen"
                     loading="lazy"
                     decoding="async"
@@ -972,7 +1305,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             {/* Visual window cutout + real photo backdrop + tilting curtain rod */}
             <div className="relative flex h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-white/20 bg-stone-900">
               <img
-                src="/assets/aistudio/IMG_6834_4deccd60.JPG"
+                src={assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG')}
                 alt="Gestripte betonstrook en gordijnroede boven het kozijn bij 23-1"
                 loading="lazy"
                 decoding="async"
@@ -1092,6 +1425,167 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             )}
 
             <p className="text-center text-xs font-semibold text-amber-200">{bingoFeedback}</p>
+          </div>
+        )}
+
+        {/* STUNT 8: QUORUM-CHECK (721 STEMMEN) */}
+        {stuntId === 'stunt-quorum-volmacht' && (
+          <div className="mt-4 space-y-3">
+            {!won ? (
+              <>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-cyan-200">
+                    <span>
+                      Kaart {quorumIdx + 1}/{QUORUM_CARDS.length}
+                    </span>
+                    <span>Quorum-meter (basis 339): {quorumVotes}/721 (361 nodig)</span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={`h-full transition-all ${
+                        quorumVotes >= 361 ? 'bg-emerald-400' : 'bg-cyan-400'
+                      }`}
+                      style={{ width: `${Math.min(100, Math.round((quorumVotes / 721) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-lg border-2 border-cyan-400/50 bg-slate-900 p-4 space-y-1.5">
+                  <p className="font-mono text-[11px] font-bold uppercase text-cyan-300">
+                    {QUORUM_CARDS[quorumIdx].votes} stemmen op tafel
+                  </p>
+                  <p className="text-sm font-black text-white">
+                    {QUORUM_CARDS[quorumIdx].label}
+                  </p>
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    {QUORUM_CARDS[quorumIdx].detail}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleQuorumDecision(true)}
+                    className="cursor-pointer rounded-lg border-2 border-emerald-400 bg-emerald-600/25 px-3 py-3 text-sm font-black text-emerald-100 hover:bg-emerald-600/40"
+                  >
+                    [1] Geldig ✓
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQuorumDecision(false)}
+                    className="cursor-pointer rounded-lg border-2 border-rose-400 bg-rose-600/25 px-3 py-3 text-sm font-black text-rose-100 hover:bg-rose-600/40"
+                  >
+                    [2] Ongeldig ✗
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
+                <p className="text-2xl font-black text-emerald-200">
+                  {alreadyCompleted ? 'QUORUM GECORRIGEERD! (OEFENRONDE)' : 'QUORUM-CHECK GEHAALD! +240!'}
+                </p>
+                <p className="text-xs text-slate-200">
+                  Alle 5 stemkaarten en volmachten juist beoordeeld — zonder spookstemmen!
+                </p>
+              </div>
+            )}
+            <p className="text-center text-xs font-semibold text-cyan-200">{quorumFeedback}</p>
+          </div>
+        )}
+
+        {/* STUNT 9: KASCONTROLE DUBBELE € 392,48 */}
+        {stuntId === 'stunt-dubbele-uitbetaling' && (
+          <div className="mt-4 space-y-3">
+            {!won ? (
+              <>
+                <div className="flex items-center justify-between font-mono text-[11px] text-lime-200">
+                  <span>Specificatie d.d. 21-12-2026</span>
+                  <span>Gevonden fouten: {foundErrors.length}/3</span>
+                </div>
+                <div className="space-y-2">
+                  {LEDGER_LINES.map((line) => {
+                    const found = foundErrors.includes(line.id);
+                    return (
+                      <button
+                        key={line.id}
+                        type="button"
+                        disabled={found}
+                        onClick={() => handleLedgerClick(line)}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-2 px-3 py-2.5 text-left transition-colors ${
+                          found
+                            ? 'border-emerald-300 bg-emerald-500/25 text-emerald-100'
+                            : 'border-white/15 bg-white/5 text-white hover:border-lime-400 hover:bg-lime-500/10'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="font-mono text-[10px] text-slate-400">{line.date}</p>
+                          <p className="truncate text-xs font-bold">{line.desc}</p>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs font-bold text-amber-200">
+                          {found ? '✓ FOUT' : line.amount}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
+                <p className="text-2xl font-black text-emerald-200">
+                  {alreadyCompleted ? 'KASCONTROLE OK! (OEFENRONDE)' : 'AANMANING ONTMASKERD! +250!'}
+                </p>
+                <p className="text-xs text-slate-200">
+                  Alle reguliere bijdragen waren betaald; € 392,48 ontstond door twee uitbetalingen op 24-09-2026.
+                </p>
+              </div>
+            )}
+            <p className="text-center text-xs font-semibold text-lime-200">{ledgerFeedback}</p>
+          </div>
+        )}
+
+        {/* STUNT 10: WIE IS DE AFZENDER? (TEGENSTRIJDIGHEDEN-SPRINT) */}
+        {stuntId === 'stunt-justen-handtekening' && (
+          <div className="mt-4 space-y-3">
+            {!won ? (
+              <>
+                <div className="flex items-center justify-between font-mono text-[11px] text-fuchsia-200">
+                  <span>
+                    Ronde {contraIdx + 1}/{CONTRADICTION_ROUNDS.length}
+                  </span>
+                  <span>Toetsen: 1 / 2 / 3</span>
+                </div>
+                <div className="space-y-2 rounded-lg border-2 border-fuchsia-400/50 bg-slate-900 p-3.5 text-xs leading-relaxed">
+                  <p className="text-amber-200">📄 {CONTRADICTION_ROUNDS[contraIdx].docA}</p>
+                  <p className="text-sky-200">📎 {CONTRADICTION_ROUNDS[contraIdx].docB}</p>
+                </div>
+                <p className="text-xs font-bold text-white">
+                  {CONTRADICTION_ROUNDS[contraIdx].question}
+                </p>
+                <div className="space-y-2">
+                  {CONTRADICTION_ROUNDS[contraIdx].options.map((opt, idx) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => handleContraAnswer(idx)}
+                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-3 py-2.5 text-left text-xs font-semibold text-white transition-colors hover:border-fuchsia-400 hover:bg-fuchsia-500/15"
+                    >
+                      <span className="mr-2 font-mono text-fuchsia-300">[{idx + 1}]</span>
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
+                <p className="text-2xl font-black text-emerald-200">
+                  {alreadyCompleted ? '4/4 GESPOT! (OEFENRONDE)' : 'DOSSIER OP ORDE! +260!'}
+                </p>
+                <p className="text-xs text-slate-200">
+                  Alle 4 de tegenstrijdigheden uit de notulen, brieven en e-mails feilloos gespot!
+                </p>
+              </div>
+            )}
+            <p className="text-center text-xs font-semibold text-fuchsia-200">{contraFeedback}</p>
           </div>
         )}
       </div>

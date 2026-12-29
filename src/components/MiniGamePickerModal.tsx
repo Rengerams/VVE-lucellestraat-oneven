@@ -59,6 +59,27 @@ const MINI_GAMES: MiniGameEntry[] = [
     bonus: '+240 ptn',
     accent: 'border-yellow-400/50 hover:border-yellow-300',
   },
+  {
+    id: 'stunt-quorum-volmacht',
+    title: 'Quorum-Check: 721 Stemmen',
+    subtitle: 'Keur stemkaarten & volmachten goed of af (361 nodig)',
+    bonus: '+240 ptn',
+    accent: 'border-cyan-400/50 hover:border-cyan-300',
+  },
+  {
+    id: 'stunt-dubbele-uitbetaling',
+    title: 'Kascontrole: Dubbele € 392,48',
+    subtitle: 'Ontmasker 3 spookposten op de aanmaning van 21 dec 2026',
+    bonus: '+250 ptn',
+    accent: 'border-lime-400/50 hover:border-lime-300',
+  },
+  {
+    id: 'stunt-justen-handtekening',
+    title: 'Wie is de Afzender?',
+    subtitle: 'Spot 4 echte tegenstrijdigheden uit het VvE-dossier',
+    bonus: '+260 ptn',
+    accent: 'border-fuchsia-400/50 hover:border-fuchsia-300',
+  },
 ];
 
 interface MiniGamePickerModalProps {
@@ -88,7 +109,7 @@ export const MiniGamePickerModal: React.FC<MiniGamePickerModalProps> = ({
       aria-modal="true"
       aria-label="Mini-games overzicht"
       onClick={onClose}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4"
+      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -102,7 +123,7 @@ export const MiniGamePickerModal: React.FC<MiniGamePickerModalProps> = ({
                 Direct spelen of opnieuw proberen ({doneCount}/{MINI_GAMES.length} behaald)
               </p>
               <h2 className="font-[var(--font-display)] text-xl font-bold leading-tight">
-                Alle 7 Buurt- &amp; ALV-Mini-games
+                Alle {MINI_GAMES.length} Buurt- &amp; ALV-Mini-games
               </h2>
             </div>
           </div>

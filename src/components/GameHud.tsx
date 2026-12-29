@@ -18,8 +18,10 @@ import {
   Megaphone,
   Menu,
   Music,
+  Play,
   RotateCcw,
   Smile,
+  Sparkles,
   Sun,
   Sunset,
   Swords,
@@ -80,6 +82,7 @@ interface GameHudProps {
   onOpenMap: () => void;
   onOpenMiniGamePicker: () => void;
   onSummonManager: () => void;
+  onTriggerJustenComeback: () => void;
   onStartBossPractice: () => void;
   bingoOpen: boolean;
   onBingoOpenChange: (open: boolean) => void;
@@ -118,6 +121,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onOpenMap,
   onOpenMiniGamePicker,
   onSummonManager,
+  onTriggerJustenComeback,
   onStartBossPractice,
   bingoOpen,
   onBingoOpenChange,
@@ -245,7 +249,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   const cardAccent =
     activeCard?.category === 'verhaal'
-      ? { border: 'border-purple-400/45', label: 'text-purple-300', tag: 'KRONIEK 2016–2026' }
+      ? { border: 'border-purple-400/45', label: 'text-purple-300', tag: 'KRONIEK 2016–2027' }
       : activeCard?.category === 'dakinspectie'
       ? { border: 'border-amber-400/45', label: 'text-amber-300', tag: 'DAKINSPECTIE' }
       : activeCard?.category === 'bewijs'
@@ -270,7 +274,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           <div className="pointer-events-auto min-w-0 flex-1 rounded-lg border border-white/12 bg-[#12161e]/92 px-3 py-1.5 text-white sm:px-4 sm:py-2.5">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-x-3 sm:gap-y-1">
               <span className="font-[var(--font-display)] text-sm font-semibold tracking-tight whitespace-nowrap sm:text-base">
-                Lucellestraat 1–35 · Jouw woning 23-1
+                VvE Lucellestraat 1–35
               </span>
               <span aria-hidden="true" className="text-white/30">
                 |
@@ -379,7 +383,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#12161e]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
               >
                 <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-                <span>Mini-games (7)</span>
+                <span>Mini-games (10)</span>
               </button>
             )}
 
@@ -444,7 +448,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 >
                   <span className="inline-flex items-center gap-2">
                     <BookOpen className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />
-                    <span>Kroniek 2016–2026</span>
+                    <span>Kroniek 2016–2027</span>
                   </span>
                   <span className="font-mono text-[11px] text-purple-300">
                     {storyCollected}/{storyTotal}
@@ -488,6 +492,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                     >
                       <Megaphone className="h-3.5 w-3.5 text-red-300" aria-hidden="true" />
                       <span>Roep beheerder!</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onTriggerJustenComeback();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left font-medium text-teal-200 hover:bg-teal-500/15"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
+                      <span>Justens Comeback! (22 dec)</span>
                     </button>
                   </>
                 )}
@@ -816,17 +832,16 @@ export const GameHud: React.FC<GameHudProps> = ({
       {snapshot.phase === 'intro' && (
         <div className="pointer-events-auto mx-auto max-h-[80dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-white/15 bg-[#12161e]/94 p-4 text-white sm:p-7">
           <p className="font-mono text-xs text-sky-300">
-            VvE Lucellestraat 1–35 · Archief 2016–2026 · "Alles onder controle"
+            VvE Lucellestraat 1–35 · Archief 2016–2027 · "Alles onder controle"
           </p>
           <h1 className="mt-2 font-[var(--font-display)] text-xl sm:text-3xl font-medium tracking-tight text-balance">
             Operatie Quorum, Dakinspectie &amp; VvE-Kroniek
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:mt-3 sm:text-sm">
             Welkom bij VvE Lucellestraat 1–35, waar daken in 2024 nog &ldquo;in goede staat&rdquo;
-            zijn en in 2026 plots € 75.000 kosten. Stap in de veiligheidsschoenen van Renger Vegting
-            (23-1), leg de dakgebreken vast, vorder de spoorloze 5:126 BW-stukken en geniet van
-            10 jaar aan onbetaalbare VvE-notulen — van 125 gestolen VanMoofs tot meeuwen op
-            slachtafval en spookvolmachten.
+            zijn en in 2026 plots € 75.000 kosten. Inspecteer namens de VvE het dak, vorder de
+            spoorloze 5:126 BW-stukken en duik in 10 jaar aan onbetaalbare VvE-notulen — van 125
+            gestolen VanMoofs tot meeuwen op slachtafval en spookvolmachten.
           </p>
 
           <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-b border-white/10 py-3 text-xs sm:mt-5 sm:grid-cols-2 sm:py-4 lg:grid-cols-4">
@@ -843,7 +858,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-purple-300">3. Kroniek 2016–26 ({storyTotal})</dt>
+              <dt className="font-medium text-purple-300">3. Kroniek 2016–27 ({storyTotal})</dt>
               <dd className="mt-0.5 text-slate-300">
                 VanMoofs, Van Leeuwen, meeuwen, wespennest, ceder &amp; schadefoto&rsquo;s 23-1.
               </dd>
@@ -856,25 +871,29 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
           </dl>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 sm:mt-5 sm:gap-4">
-            <span className="text-xs text-slate-300">
-              WASD / pijltjes · Spatie springen · E inspecteren of in- en uitstappen ·
-              F Koffie-Dash of claxon · Sleep om de camera te draaien
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mt-5 flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
               {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0) ? (
                 <>
                   <button
                     type="button"
                     onClick={onStartGame}
-                    className="rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#2549a8]"
+                    className="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded-xl border-3 border-stone-950 bg-amber-400 px-6 py-4 text-stone-950 shadow-[5px_5px_0px_#b91c1c] transition-transform hover:scale-[1.01] hover:bg-amber-300 active:translate-y-0.5"
                   >
-                    Hervat spel ({savedGame.collectedIds.length}/{WORLD_ITEMS.length} · {savedGame.score} ptn)
+                    <Play className="h-6 w-6 shrink-0 fill-stone-950" aria-hidden="true" />
+                    <span className="flex flex-col items-start text-left">
+                      <span className="font-[var(--font-display)] text-lg font-black uppercase leading-none sm:text-xl">
+                        Hervat spel
+                      </span>
+                      <span className="mt-0.5 font-mono text-[11px] font-bold text-stone-900/80">
+                        {savedGame.collectedIds.length}/{WORLD_ITEMS.length} · {savedGame.score} ptn
+                      </span>
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={onRestart}
-                    className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-white/20"
+                    className="cursor-pointer rounded-xl border-2 border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white whitespace-nowrap transition-colors hover:bg-white/20"
                   >
                     Nieuwe ronde
                   </button>
@@ -883,12 +902,24 @@ export const GameHud: React.FC<GameHudProps> = ({
                 <button
                   type="button"
                   onClick={onStartGame}
-                  className="rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#2549a8]"
+                  className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border-3 border-stone-950 bg-amber-400 px-8 py-4 text-stone-950 shadow-[5px_5px_0px_#b91c1c] transition-transform hover:scale-[1.01] hover:bg-amber-300 active:translate-y-0.5 sm:py-5"
                 >
-                  Start inspectie (+ muziek)
+                  <Play className="h-7 w-7 shrink-0 fill-stone-950" aria-hidden="true" />
+                  <span className="flex flex-col items-start text-left">
+                    <span className="font-[var(--font-display)] text-xl font-black uppercase leading-none tracking-wide sm:text-2xl">
+                      Start het spel
+                    </span>
+                    <span className="mt-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-stone-900/85">
+                      Inspecteer 3D-stad · met muziek
+                    </span>
+                  </span>
                 </button>
               )}
             </div>
+            <span className="text-center text-[11px] text-slate-300 sm:text-left sm:text-xs">
+              WASD / pijltjes · Spatie springen · E inspecteren of in- en uitstappen ·
+              F Koffie-Dash of claxon · Sleep om de camera te draaien
+            </span>
           </div>
         </div>
       )}
@@ -977,7 +1008,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onClick={onOpenKroniek}
                 className="rounded-lg border border-purple-400/35 bg-purple-500/10 px-4 py-2 text-xs font-medium text-purple-200 hover:bg-purple-500/20"
               >
-                Bekijk Kroniek 2016–2026
+                Bekijk Kroniek 2016–2027
               </button>
               <button
                 type="button"
@@ -1260,7 +1291,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   [
                     ['chase', 'Volgcamera'],
                     ['roof', 'Dakoverzicht'],
-                    ['home', 'Mijn 23-1'],
+                    ['home', 'Nr. 23-1'],
                     ['alv', 'ALV-Tafel'],
                   ] as const
                 ).map(([id, label]) => (

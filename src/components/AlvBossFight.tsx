@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileCheck2, Shield, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { gameAudio } from '../game/audio';
 import { AlvPerks, ENDING_DETAILS, EndingId, getEndingDetails, resolveEnding } from '../game/campaign';
+import { assetUrl } from '../utils/assetUrl';
 
 interface AlvBossFightProps {
   practice: boolean;
@@ -39,7 +40,7 @@ const ATTACK_POOL: Omit<BossAttack, 'id' | 'durationMs'>[] = [
   {
     kind: 'justen',
     headline: 'EXCUUS: JUSTEN',
-    quip: '“Dat had Justen nooit mogen beloven — hij werkt hier niet meer!”',
+    quip: '“Justen werkt hier niet meer!” — (Getekend: Justen van Leeuwen, 22 dec 2026)',
     badgeColor: 'bg-teal-500 border-teal-200 text-black',
   },
   {
@@ -81,7 +82,7 @@ const ACTIONS: {
     kind: 'justen',
     keyLabel: '3',
     label: 'ONGELDIG!',
-    sub: 'JVB blijft verantwoordelijk',
+    sub: '13 dagen later weer terug!',
     style: 'border-teal-200 bg-teal-400 hover:bg-teal-300 text-black',
   },
   {
@@ -296,11 +297,13 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
       }
 
       gameAudio.playHit();
+      comboRef.current = 0;
       setCombo(0);
       setShake(true);
       scheduleTimeout(() => setShake(false), 320);
       setFeedback(msg);
       const nextHp = Math.max(0, playerHpRef.current - 20);
+      playerHpRef.current = nextHp;
       setPlayerHp(nextHp);
       if (nextHp <= 0) {
         setResolvedEnding('slecht');
@@ -373,13 +376,17 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
     setUsedCardIds(nextUsed);
 
     const nextCombo = comboRef.current + 1;
+    comboRef.current = nextCombo;
     setCombo(nextCombo);
 
     const directCounter = !!(cur && chosenCard.matches === cur.kind);
     const dmg = directCounter ? 26 : 22;
     const nextBossHp = Math.max(0, bossHpRef.current - dmg);
+    bossHpRef.current = nextBossHp;
     setBossHp(nextBossHp);
-    setPlayerHp((hp) => Math.min(startingPlayerHp, hp + 8));
+    const nextPlayerHp = Math.min(startingPlayerHp, playerHpRef.current + 8);
+    playerHpRef.current = nextPlayerHp;
+    setPlayerHp(nextPlayerHp);
 
     gameAudio.playVictory();
     setShake(true);
@@ -405,6 +412,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
       const cur = attackRef.current;
       if (chosen === cur.kind) {
         const nextCombo = comboRef.current + 1;
+        comboRef.current = nextCombo;
         setCombo(nextCombo);
 
         const backingCount = ownedEvidenceCards.filter((c) => c.matches === cur.kind).length;
@@ -414,10 +422,13 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         if (perks.deurdranger) dmg += 5;
 
         const nextBossHp = Math.max(0, bossHpRef.current - dmg);
+        bossHpRef.current = nextBossHp;
         setBossHp(nextBossHp);
 
         if (perks.deurdranger && nextCombo >= 2 && playerHpRef.current < startingPlayerHp) {
-          setPlayerHp((hp) => Math.min(startingPlayerHp, hp + 5));
+          const nextPlayerHp = Math.min(startingPlayerHp, playerHpRef.current + 5);
+          playerHpRef.current = nextPlayerHp;
+          setPlayerHp(nextPlayerHp);
         }
 
         gameAudio.playBossHit();
@@ -485,7 +496,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   const endingDetail = getEndingDetails(resolvedEnding, perks);
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-1.5 sm:p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent p-1.5 sm:p-4">
       <div
         className={`relative flex max-h-[97dvh] w-full max-w-2xl flex-col overflow-y-auto rounded-xl border-4 border-amber-400 bg-[#141722] text-white shadow-[10px_10px_0px_#000] transition-transform ${
           compactLandscape ? 'p-2.5' : 'p-3 sm:p-5'
@@ -531,7 +542,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                   compactLandscape ? 'text-sm' : 'text-sm sm:text-xl'
                 }`}
               >
-                {practice && compactLandscape ? 'Oefen-ALV: ' : ''}Bolsenbroek &amp; Soomers vs. 23-1
+                {practice && compactLandscape ? 'Oefen-ALV: ' : ''}Bolsenbroek &amp; Soomers vs. de VvE
               </h2>
             </div>
           </div>
@@ -684,7 +695,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               <div className="flex items-center justify-center gap-3">
                 {attack.kind === 'blanco' && (
                   <img
-                    src="/assets/aistudio/IMG_0271_3ad549ca.JPG"
+                    src={assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG')}
                     alt="Gapend plafondgat Lucellestraat 23-1"
                     className="h-12 w-16 rounded border-2 border-white object-cover shadow-[3px_3px_0px_#000] sm:h-16 sm:w-20"
                   />

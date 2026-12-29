@@ -80,7 +80,7 @@ export const JVB_BINGO_TILES: BingoTile[] = [
 ];
 
 export const JVB_EXCUSE_GENERATOR: string[] = [
-  '"Dat komt door ex-medewerker Justen van Leeuwen. Inmiddels niet meer in dienst. Sorry!"',
+  '"Justen is niet meer in dienst. Sorry!" — (13 dagen later tekent hij tóch gewoon de 2e ALV-brief.)',
   '"Wij geven alleen advies en hebben geen stem — dus wij kunnen er helaas niets aan doen."',
   '"Die onderbouwing? Staat vermeld in het MJOP. En dat staat op de website."',
   '"Uitstekend idee! Leg dat maar voor aan de duurzaamheidscommissie."',
