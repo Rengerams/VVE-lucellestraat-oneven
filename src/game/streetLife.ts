@@ -31,7 +31,7 @@ export interface CoffeePickupActor {
   cooldown: number;
 }
 
-export type StreetEventKind = 'blz4' | 'vanmoof' | 'meeuwen' | 'koffiebus';
+export type StreetEventKind = 'blz4' | 'vanmoof' | 'meeuwen' | 'koffiebus' | 'copypaste' | 'kantoor';
 
 export interface ActiveStreetEventState {
   kind: StreetEventKind;
@@ -164,11 +164,22 @@ export function buildStreetLife(
   oppGroup.add(oppBody, oppPlinth, oppOverstek, oppRoof, oppSign);
 
   // Opposite souterrain piers & windows (Instanced)
+  const dummy = new THREE.Object3D();
+  const oppPierXs: number[] = [];
   for (let px = -14; px <= 14; px += 1.65) {
-    const pier = new THREE.Mesh(oppBrickGeo, shared.souterrainBrickMat);
-    pier.position.set(px, 0.52, 25.4);
-    oppGroup.add(pier);
+    oppPierXs.push(px);
   }
+  const oppPiersInst = new THREE.InstancedMesh(oppBrickGeo, shared.souterrainBrickMat, oppPierXs.length);
+  oppPierXs.forEach((px, i) => {
+    dummy.position.set(px, 0.52, 25.4);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    oppPiersInst.setMatrixAt(i, dummy.matrix);
+  });
+  oppPiersInst.instanceMatrix.needsUpdate = true;
+  oppPiersInst.computeBoundingSphere();
+  oppGroup.add(oppPiersInst);
 
   const oppWinCols = [-12.2, -9.2, -4.6, -0.5, 3.2, 7.6, 11.4];
   const oppFloorYs = [1.45, 2.75, 4.05];
@@ -181,7 +192,6 @@ export function buildStreetLife(
   const oppFrameInst = new THREE.InstancedMesh(winFrameGeo, shared.frameMat, oppWinCount);
   const oppPaneInst = new THREE.InstancedMesh(winPaneGeo, shared.windowGlassMat, oppWinCount);
   const oppSillInst = new THREE.InstancedMesh(winSillGeo, shared.sillMat, oppWinCount);
-  const dummy = new THREE.Object3D();
   let wIdx = 0;
   for (const fy of oppFloorYs) {
     for (const wx of oppWinCols) {
@@ -202,127 +212,197 @@ export function buildStreetLife(
     oppGroup.add(inst);
   });
 
-  // Opposite portiek entrances & hedges
+  // Opposite portiek entrances & hedges (Instanced)
   const oppDoorGeo = new THREE.BoxGeometry(0.92, 1.85, 0.14);
   const oppCanopyGeo = new THREE.CylinderGeometry(0.66, 0.66, 1.5, 12, 1, false, 0, Math.PI);
   const oppHedgeGeo = new THREE.BoxGeometry(4.6, 0.52, 0.55);
   disposables.push(oppDoorGeo, oppCanopyGeo, oppHedgeGeo);
-  [-7.2, 1.2, 9.6].forEach((px) => {
-    const door = new THREE.Mesh(oppDoorGeo, shared.darkMetalMat);
-    door.position.set(px, 0.95, 21.76);
-    const canopy = new THREE.Mesh(oppCanopyGeo, shared.aluminumMat);
-    canopy.rotation.z = Math.PI / 2;
-    canopy.rotation.y = Math.PI / 2;
-    canopy.position.set(px, 2.0, 21.52);
-    oppGroup.add(door, canopy);
+  const oppPortiekXs = [-7.2, 1.2, 9.6];
+  const oppDoorsInst = new THREE.InstancedMesh(oppDoorGeo, shared.darkMetalMat, oppPortiekXs.length);
+  const oppCanopiesInst = new THREE.InstancedMesh(oppCanopyGeo, shared.aluminumMat, oppPortiekXs.length);
+  oppPortiekXs.forEach((px, i) => {
+    dummy.position.set(px, 0.95, 21.76);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    oppDoorsInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(px, 2.0, 21.52);
+    dummy.rotation.set(0, Math.PI / 2, Math.PI / 2);
+    dummy.updateMatrix();
+    oppCanopiesInst.setMatrixAt(i, dummy.matrix);
   });
-  [-11.5, -3.0, 5.4, 12.6].forEach((hx) => {
-    const h = new THREE.Mesh(oppHedgeGeo, shared.hedgeMat);
-    h.position.set(hx, 0.26, 21.35);
-    oppGroup.add(h);
+  oppDoorsInst.instanceMatrix.needsUpdate = true;
+  oppCanopiesInst.instanceMatrix.needsUpdate = true;
+  oppDoorsInst.computeBoundingSphere();
+  oppCanopiesInst.computeBoundingSphere();
+  oppGroup.add(oppDoorsInst, oppCanopiesInst);
+
+  const oppHedgeXs = [-11.5, -3.0, 5.4, 12.6];
+  const oppHedgesInst = new THREE.InstancedMesh(oppHedgeGeo, shared.hedgeMat, oppHedgeXs.length);
+  oppHedgeXs.forEach((hx, i) => {
+    dummy.position.set(hx, 0.26, 21.35);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    oppHedgesInst.setMatrixAt(i, dummy.matrix);
+  });
+  oppHedgesInst.instanceMatrix.needsUpdate = true;
+  oppHedgesInst.computeBoundingSphere();
+  oppGroup.add(oppHedgesInst);
+
+  oppGroup.traverse((child) => {
+    child.matrixAutoUpdate = false;
+    child.updateMatrix();
   });
   scene.add(oppGroup);
 
   // 2. Street Furniture: Underground Waste Containers, Benches, Bike Racks & Amsterdammertjes
-  const steelDrumMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.65 });
-  const binGreenMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 });
-  const binBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 });
-  const binAmberMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5 });
+  const binBodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.25 });
   const benchWoodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.72 });
   const bollardRedMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.55, metalness: 0.35 });
   const crossWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-  disposables.push(
-    steelDrumMat,
-    binGreenMat,
-    binBlueMat,
-    binAmberMat,
-    benchWoodMat,
-    bollardRedMat,
-    crossWhiteMat
-  );
+  disposables.push(binBodyMat, benchWoodMat, bollardRedMat, crossWhiteMat);
 
-  // Underground Amsterdam waste containers
+  const staticDummy = new THREE.Object3D();
+  const binTint = new THREE.Color();
+
+  // Underground Amsterdam waste containers (instanced: 15 -> 3 draw calls)
   const basePlateGeo = new THREE.BoxGeometry(1.15, 0.06, 1.15);
   const binColumnGeo = new THREE.CylinderGeometry(0.28, 0.32, 0.92, 12);
   const binHoodGeo = new THREE.BoxGeometry(0.56, 0.34, 0.48);
   disposables.push(basePlateGeo, binColumnGeo, binHoodGeo);
-  [
-    { x: -17.6, z: 16.4, mat: steelDrumMat },
-    { x: -16.1, z: 16.4, mat: binBlueMat },
-    { x: -14.6, z: 16.4, mat: binAmberMat },
-    { x: 16.8, z: 16.4, mat: binGreenMat },
-    { x: 18.2, z: 16.4, mat: steelDrumMat },
-  ].forEach((b) => {
-    const bin = new THREE.Group();
-    const plate = new THREE.Mesh(basePlateGeo, shared.concreteMat);
-    plate.position.y = 0.03;
-    const col = new THREE.Mesh(binColumnGeo, b.mat);
-    col.position.y = 0.48;
-    col.castShadow = true;
-    const hood = new THREE.Mesh(binHoodGeo, b.mat);
-    hood.position.y = 0.98;
-    hood.castShadow = true;
-    bin.add(plate, col, hood);
-    bin.position.set(b.x, 0, b.z);
-    scene.add(bin);
+  const binDefs = [
+    { x: -17.6, z: 16.4, color: 0x475569 },
+    { x: -16.1, z: 16.4, color: 0x1d4ed8 },
+    { x: -14.6, z: 16.4, color: 0xd97706 },
+    { x: 16.8, z: 16.4, color: 0x15803d },
+    { x: 18.2, z: 16.4, color: 0x475569 },
+  ];
+  const binPlatesInst = new THREE.InstancedMesh(basePlateGeo, shared.concreteMat, binDefs.length);
+  const binColsInst = new THREE.InstancedMesh(binColumnGeo, binBodyMat, binDefs.length);
+  binColsInst.castShadow = true;
+  const binHoodsInst = new THREE.InstancedMesh(binHoodGeo, binBodyMat, binDefs.length);
+  binDefs.forEach((b, i) => {
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.scale.set(1, 1, 1);
+
+    staticDummy.position.set(b.x, 0.03, b.z);
+    staticDummy.updateMatrix();
+    binPlatesInst.setMatrixAt(i, staticDummy.matrix);
+
+    staticDummy.position.set(b.x, 0.48, b.z);
+    staticDummy.updateMatrix();
+    binColsInst.setMatrixAt(i, staticDummy.matrix);
+
+    staticDummy.position.set(b.x, 0.98, b.z);
+    staticDummy.updateMatrix();
+    binHoodsInst.setMatrixAt(i, staticDummy.matrix);
+
+    binTint.setHex(b.color);
+    binColsInst.setColorAt(i, binTint);
+    binHoodsInst.setColorAt(i, binTint);
+  });
+  if (binColsInst.instanceColor) binColsInst.instanceColor.needsUpdate = true;
+  if (binHoodsInst.instanceColor) binHoodsInst.instanceColor.needsUpdate = true;
+  [binPlatesInst, binColsInst, binHoodsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.matrixAutoUpdate = false;
+    inst.updateMatrix();
+    scene.add(inst);
   });
 
-  // Two street benches along the opposite sidewalk
+  // Two street benches along the opposite sidewalk (instanced: 8 -> 3 draw calls)
   const seatGeo = new THREE.BoxGeometry(1.75, 0.08, 0.52);
   const backGeo = new THREE.BoxGeometry(1.75, 0.38, 0.08);
   const benchLegGeo = new THREE.BoxGeometry(0.1, 0.44, 0.46);
   disposables.push(seatGeo, backGeo, benchLegGeo);
-  [-3.8, 5.2].forEach((bx) => {
-    const bench = new THREE.Group();
-    const seat = new THREE.Mesh(seatGeo, benchWoodMat);
-    seat.position.set(0, 0.46, 0);
-    seat.castShadow = true;
-    const back = new THREE.Mesh(backGeo, benchWoodMat);
-    back.position.set(0, 0.72, 0.22);
-    back.rotation.x = 0.14;
-    const legL = new THREE.Mesh(benchLegGeo, shared.darkMetalMat);
-    legL.position.set(-0.7, 0.22, 0);
-    const legR = new THREE.Mesh(benchLegGeo, shared.darkMetalMat);
-    legR.position.set(0.7, 0.22, 0);
-    bench.add(seat, back, legL, legR);
-    bench.position.set(bx, 0, 16.55);
-    scene.add(bench);
+  const benchXs = [-3.8, 5.2];
+  const benchSeatsInst = new THREE.InstancedMesh(seatGeo, benchWoodMat, benchXs.length);
+  benchSeatsInst.castShadow = true;
+  const benchBacksInst = new THREE.InstancedMesh(backGeo, benchWoodMat, benchXs.length);
+  const benchLegsInst = new THREE.InstancedMesh(benchLegGeo, shared.darkMetalMat, benchXs.length * 2);
+  let legIdx = 0;
+  benchXs.forEach((bx, i) => {
+    staticDummy.scale.set(1, 1, 1);
+
+    staticDummy.position.set(bx, 0.46, 16.55);
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.updateMatrix();
+    benchSeatsInst.setMatrixAt(i, staticDummy.matrix);
+
+    staticDummy.position.set(bx, 0.72, 16.55 + 0.22);
+    staticDummy.rotation.set(0.14, 0, 0);
+    staticDummy.updateMatrix();
+    benchBacksInst.setMatrixAt(i, staticDummy.matrix);
+
+    staticDummy.rotation.set(0, 0, 0);
+    for (const lx of [-0.7, 0.7]) {
+      staticDummy.position.set(bx + lx, 0.22, 16.55);
+      staticDummy.updateMatrix();
+      benchLegsInst.setMatrixAt(legIdx++, staticDummy.matrix);
+    }
+  });
+  [benchSeatsInst, benchBacksInst, benchLegsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.matrixAutoUpdate = false;
+    inst.updateMatrix();
+    scene.add(inst);
   });
 
-  // Amsterdammertjes bollards along the sidewalk curbs (outside driving lanes)
+  // Amsterdammertjes bollards along the sidewalk curbs (instanced for low draw calls)
   const bollardGeo = new THREE.CylinderGeometry(0.085, 0.115, 0.84, 10);
   const bollardRingGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.05, 10);
   disposables.push(bollardGeo, bollardRingGeo);
-  [
+  const bollardCoords: [number, number][] = [
     [-19.5, 9.05],
     [-14.2, 9.05],
     [13.4, 9.05],
     [18.8, 9.05],
     [-19.5, 15.15],
     [18.8, 15.15],
-  ].forEach(([ax, az]) => {
-    const bGroup = new THREE.Group();
-    const post = new THREE.Mesh(bollardGeo, bollardRedMat);
-    post.position.y = 0.42;
-    post.castShadow = true;
-    const stripe = new THREE.Mesh(bollardRingGeo, crossWhiteMat);
-    stripe.position.y = 0.62;
-    bGroup.add(post, stripe);
-    bGroup.position.set(ax, 0, az);
-    scene.add(bGroup);
+  ];
+  const bollardPostsInst = new THREE.InstancedMesh(bollardGeo, bollardRedMat, bollardCoords.length);
+  const bollardStripesInst = new THREE.InstancedMesh(bollardRingGeo, crossWhiteMat, bollardCoords.length);
+  bollardCoords.forEach(([ax, az], i) => {
+    staticDummy.position.set(ax, 0.42, az);
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.scale.set(1, 1, 1);
+    staticDummy.updateMatrix();
+    bollardPostsInst.setMatrixAt(i, staticDummy.matrix);
+    staticDummy.position.set(ax, 0.62, az);
+    staticDummy.updateMatrix();
+    bollardStripesInst.setMatrixAt(i, staticDummy.matrix);
+  });
+  [bollardPostsInst, bollardStripesInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.matrixAutoUpdate = false;
+    inst.updateMatrix();
+    scene.add(inst);
   });
 
-  // Metal bike racks ("Nietjes") + extra parked bikes near portieken
+  // Metal bike racks ("Nietjes", instanced)
   const rackGeo = new THREE.TorusGeometry(0.36, 0.032, 8, 14, Math.PI);
   disposables.push(rackGeo);
-  [-11.8, -10.8, 8.6, 9.6].forEach((rx) => {
-    const rack = new THREE.Mesh(rackGeo, shared.aluminumMat);
-    rack.position.set(rx, 0.35, 7.6);
-    rack.castShadow = true;
-    scene.add(rack);
+  const rackXs = [-11.8, -10.8, 8.6, 9.6];
+  const racksInst = new THREE.InstancedMesh(rackGeo, shared.aluminumMat, rackXs.length);
+  rackXs.forEach((rx, i) => {
+    staticDummy.position.set(rx, 0.35, 7.6);
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.scale.set(1, 1, 1);
+    staticDummy.updateMatrix();
+    racksInst.setMatrixAt(i, staticDummy.matrix);
   });
+  racksInst.instanceMatrix.needsUpdate = true;
+  racksInst.computeBoundingSphere();
+  racksInst.matrixAutoUpdate = false;
+  racksInst.updateMatrix();
+  scene.add(racksInst);
 
-  // Classic Amsterdam streetlamps along the curb with reactive evening/rain glow
+  // Classic Amsterdam streetlamps along the curb with reactive evening/rain glow (instanced)
   const lampPostGeo = new THREE.CylinderGeometry(0.06, 0.09, 3.6, 10);
   const lampCapGeo = new THREE.ConeGeometry(0.26, 0.22, 8);
   const lampBulbGeo = new THREE.CylinderGeometry(0.16, 0.12, 0.28, 8);
@@ -341,21 +421,35 @@ export function buildStreetLife(
   });
   disposables.push(lampPostGeo, lampCapGeo, lampBulbGeo, lampBulbMat, lampPoolGeo, lampPoolMat);
 
-  [-13.5, 0.5, 13.8].forEach((lx) => {
-    const postGroup = new THREE.Group();
-    const pole = new THREE.Mesh(lampPostGeo, shared.darkMetalMat);
-    pole.position.y = 1.8;
-    pole.castShadow = true;
-    const bulb = new THREE.Mesh(lampBulbGeo, lampBulbMat);
-    bulb.position.y = 3.72;
-    const cap = new THREE.Mesh(lampCapGeo, shared.darkMetalMat);
-    cap.position.y = 3.96;
-    const pool = new THREE.Mesh(lampPoolGeo, lampPoolMat);
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.y = 0.03;
-    postGroup.add(pole, bulb, cap, pool);
-    postGroup.position.set(lx, 0, 15.15);
-    scene.add(postGroup);
+  const lampXs = [-13.5, 0.5, 13.8];
+  const lampPolesInst = new THREE.InstancedMesh(lampPostGeo, shared.darkMetalMat, lampXs.length);
+  lampPolesInst.castShadow = true;
+  const lampBulbsInst = new THREE.InstancedMesh(lampBulbGeo, lampBulbMat, lampXs.length);
+  const lampCapsInst = new THREE.InstancedMesh(lampCapGeo, shared.darkMetalMat, lampXs.length);
+  const lampPoolsInst = new THREE.InstancedMesh(lampPoolGeo, lampPoolMat, lampXs.length);
+  lampXs.forEach((lx, i) => {
+    staticDummy.position.set(lx, 1.8, 15.15);
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.scale.set(1, 1, 1);
+    staticDummy.updateMatrix();
+    lampPolesInst.setMatrixAt(i, staticDummy.matrix);
+    staticDummy.position.set(lx, 3.72, 15.15);
+    staticDummy.updateMatrix();
+    lampBulbsInst.setMatrixAt(i, staticDummy.matrix);
+    staticDummy.position.set(lx, 3.96, 15.15);
+    staticDummy.updateMatrix();
+    lampCapsInst.setMatrixAt(i, staticDummy.matrix);
+    staticDummy.position.set(lx, 0.03, 15.15);
+    staticDummy.rotation.set(-Math.PI / 2, 0, 0);
+    staticDummy.updateMatrix();
+    lampPoolsInst.setMatrixAt(i, staticDummy.matrix);
+  });
+  [lampPolesInst, lampBulbsInst, lampCapsInst, lampPoolsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.matrixAutoUpdate = false;
+    inst.updateMatrix();
+    scene.add(inst);
   });
 
   // 3. Rain-Triggered Dynamic Leaks & Puddles (visible & dripping when mood === 'regen')
@@ -437,22 +531,41 @@ export function buildStreetLife(
 
   const buildScaffoldBay = (centerX: number, withBanner: boolean): THREE.Group => {
     const bay = new THREE.Group();
+    const polesInst = new THREE.InstancedMesh(poleGeo, scaffoldMat, 6);
+    let poleIdx = 0;
     [-2.5, 0, 2.5].forEach((ox) => {
       [6.25, 7.1].forEach((pz) => {
-        const pole = new THREE.Mesh(poleGeo, scaffoldMat);
-        pole.position.set(ox, 3.1, pz);
-        pole.castShadow = true;
-        bay.add(pole);
+        staticDummy.position.set(ox, 3.1, pz);
+        staticDummy.rotation.set(0, 0, 0);
+        staticDummy.scale.set(1, 1, 1);
+        staticDummy.updateMatrix();
+        polesInst.setMatrixAt(poleIdx++, staticDummy.matrix);
       });
     });
-    [2.1, 4.2, 6.1].forEach((py) => {
-      const deck = new THREE.Mesh(deckGeo, plankMat);
-      deck.position.set(0, py, 6.68);
-      deck.castShadow = true;
-      const rail = new THREE.Mesh(railGeo, scaffoldMat);
-      rail.position.set(0, py + 0.85, 7.1);
-      bay.add(deck, rail);
+    polesInst.instanceMatrix.needsUpdate = true;
+    polesInst.computeBoundingSphere();
+
+    const decksInst = new THREE.InstancedMesh(deckGeo, plankMat, 3);
+    decksInst.castShadow = true;
+    const railsInst = new THREE.InstancedMesh(railGeo, scaffoldMat, 3);
+    [2.1, 4.2, 6.1].forEach((py, i) => {
+      staticDummy.rotation.set(0, 0, 0);
+      staticDummy.scale.set(1, 1, 1);
+
+      staticDummy.position.set(0, py, 6.68);
+      staticDummy.updateMatrix();
+      decksInst.setMatrixAt(i, staticDummy.matrix);
+
+      staticDummy.position.set(0, py + 0.85, 7.1);
+      staticDummy.updateMatrix();
+      railsInst.setMatrixAt(i, staticDummy.matrix);
     });
+    decksInst.instanceMatrix.needsUpdate = true;
+    decksInst.computeBoundingSphere();
+    railsInst.instanceMatrix.needsUpdate = true;
+    railsInst.computeBoundingSphere();
+
+    bay.add(polesInst, decksInst, railsInst);
     if (withBanner) {
       const banner = new THREE.Mesh(bannerGeo, scaffoldBannerMat);
       banner.position.set(0, 4.75, 7.16);
@@ -830,9 +943,9 @@ export function buildStreetLife(
   };
 
   const triggerRandomEvent: StreetLifeController['triggerRandomEvent'] = (state) => {
-    const pool: StreetEventKind[] = (['blz4', 'vanmoof', 'meeuwen', 'koffiebus'] as StreetEventKind[]).filter(
-      (k) => k !== lastEventKind
-    );
+    const pool: StreetEventKind[] = (
+      ['blz4', 'vanmoof', 'meeuwen', 'koffiebus', 'copypaste', 'kantoor'] as StreetEventKind[]
+    ).filter((k) => k !== lastEventKind);
     const kind = pool[Math.floor(Math.random() * pool.length)];
     lastEventKind = kind;
 
@@ -922,6 +1035,62 @@ export function buildStreetLife(
         headline: 'MEEUWEN-SLACHTAFVAL ALARM!',
         detail: 'Willekeurig straatevent: Ruim het meeuwenvoer op de stoep op binnen 18s (+65 ptn)!',
         colorHex: 0xf87171,
+      };
+    }
+
+    if (kind === 'copypaste') {
+      eventCoreMat.color.setHex(0xc084fc);
+      eventCoreMat.emissive.setHex(0x7e22ce);
+      eventRingMat.color.setHex(0xe9d5ff);
+      eventTokenGroup.position.set(spot.x, 0.72, spot.z);
+      eventTokenGroup.visible = true;
+      activeEvent = {
+        kind: 'copypaste',
+        headline: 'JVB COPY-PASTE FOUT!',
+        label: 'Foute Justen-handtekening van 22 dec (+70 ptn)',
+        timeLeft: 18,
+        tokenActive: true,
+        tokenX: spot.x,
+        tokenZ: spot.z,
+        points: 70,
+        heal: 5,
+        colorHex: 0xc084fc,
+      };
+      windowResidents.forEach((res, i) => {
+        if (i % 2 === 0 && !res.activeQuote) {
+          res.activeQuote = 'Haha! Geert heeft Justen weer per ongeluk onderaan de brief geplakt!';
+          res.quoteTimer = 4.6;
+        }
+      });
+      return {
+        headline: 'JUSTEN COPY-PASTE ALARM!',
+        detail: 'JVB heeft per ongeluk een oud sjabloon verzonden — pak de foute handtekening binnen 18s (+70 ptn)!',
+        colorHex: 0xc084fc,
+      };
+    }
+
+    if (kind === 'kantoor') {
+      eventCoreMat.color.setHex(0x38bdf8);
+      eventCoreMat.emissive.setHex(0x0369a1);
+      eventRingMat.color.setHex(0xbae6fd);
+      eventTokenGroup.position.set(spot.x, 0.72, spot.z);
+      eventTokenGroup.visible = true;
+      activeEvent = {
+        kind: 'kantoor',
+        headline: '(MEDEWERKER KANTOOR)!',
+        label: 'Post-it uit 2025 gevonden (+65 ptn & +10% Geduld)',
+        timeLeft: 19,
+        tokenActive: true,
+        tokenX: spot.x,
+        tokenZ: spot.z,
+        points: 65,
+        heal: 10,
+        colorHex: 0x38bdf8,
+      };
+      return {
+        headline: '(MEDEWERKER KANTOOR) GESPOT!',
+        detail: 'Iemand van kantoor verloor een gele post-it uit nov 2025 — raap het spookbriefje op (+65 ptn)!',
+        colorHex: 0x38bdf8,
       };
     }
 

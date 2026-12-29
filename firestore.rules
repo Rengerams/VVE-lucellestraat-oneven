@@ -1,0 +1,202 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedSignedIn() && (
+        request.auth.token.email == 'Renger.vegting@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSafeUrl(value) {
+      return value is string
+        && value.size() <= 240
+        && (value == '' || value.matches('^(/assets/|https://).*'));
+    }
+
+    function isValidPollVote(data, voteId) {
+      return data.keys().hasAll([
+          'voteId',
+          'ownerUid',
+          'unit',
+          'ubo',
+          'quorum',
+          'justen',
+          'speed',
+          'quote',
+          'priority',
+          'appSatireRating',
+          'comment',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'voteId',
+          'ownerUid',
+          'unit',
+          'ubo',
+          'quorum',
+          'justen',
+          'speed',
+          'quote',
+          'priority',
+          'appSatireRating',
+          'comment',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.voteId is string && data.voteId == voteId && isValidId(data.voteId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.unit is string && data.unit.size() <= 24
+        && data.ubo in ['coincidence', 'invisible', 'suspicious', 'unacceptable']
+        && data.quorum in ['time_travel', 'napkin', 'show_list', 'fine']
+        && data.justen in ['schrodinger', 'ghostwriter', 'copy_paste', 'needs_answer']
+        && data.speed in ['incasso', 'review_email', 'roof_excuse', 'apology_demand']
+        && data.quote in ['stemmingmakend', 'spelling', 'no_comment', 'sustainability']
+        && data.priority in ['tender', 'ubo_audit', 'quorum_proof', 'roof_repairs']
+        && data.appSatireRating is int && data.appSatireRating >= 1 && data.appSatireRating <= 5
+        && data.comment is string && data.comment.size() <= 400
+        && data.visibility == 'shared'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerification(data, recordId) {
+      return data.keys().hasAll([
+          'recordId',
+          'ownerUid',
+          'status',
+          'referenceCode',
+          'sourceUrl',
+          'verifierLabel',
+          'note',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'recordId',
+          'ownerUid',
+          'status',
+          'referenceCode',
+          'sourceUrl',
+          'verifierLabel',
+          'note',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.recordId is string && data.recordId == recordId && data.recordId.size() <= 64 && isValidId(data.recordId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.status in ['pending_delivery', 'unverified', 'verified', 'disputed']
+        && data.referenceCode is string && data.referenceCode.size() <= 120
+        && isValidSafeUrl(data.sourceUrl)
+        && data.verifierLabel is string && data.verifierLabel.size() <= 48
+        && data.note is string && data.note.size() <= 500
+        && data.visibility == 'shared'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /pollVotes/{voteId} {
+      allow get: if isSignedIn() && isValidId(voteId)
+        && (resource == null || voteId == request.auth.uid || existing().visibility == 'shared');
+      allow list: if isSignedIn() && existing().visibility == 'shared';
+      allow create: if isVerifiedSignedIn()
+        && isValidId(voteId)
+        && voteId == request.auth.uid
+        && isValidPollVote(incoming(), voteId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(voteId)
+        && isValidPollVote(incoming(), voteId)
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().voteId == existing().voteId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'unit',
+          'ubo',
+          'quorum',
+          'justen',
+          'speed',
+          'quote',
+          'priority',
+          'appSatireRating',
+          'comment',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedSignedIn()
+        && isValidId(voteId)
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /dossierVerifications/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId)
+        && (resource == null || existing().ownerUid == request.auth.uid || existing().visibility == 'shared');
+      allow list: if isSignedIn() && existing().visibility == 'shared';
+      allow create: if isVerifiedSignedIn()
+        && isValidId(recordId)
+        && isValidVerification(incoming(), recordId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(recordId)
+        && isValidVerification(incoming(), recordId)
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().recordId == existing().recordId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'referenceCode',
+          'sourceUrl',
+          'verifierLabel',
+          'note',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedSignedIn()
+        && isValidId(recordId)
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (adminId == request.auth.uid || isAdmin());
+      allow list, write: if false;
+    }
+  }
+}

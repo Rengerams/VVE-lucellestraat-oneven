@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "PollVote": {
+      "title": "PollVote",
+      "description": "A verified apartment-owner vote in the VvE Lucellestraat 1-35 poll.",
+      "type": "object",
+      "properties": {
+        "voteId": {
+          "type": "string",
+          "description": "Deterministic vote document ID matching owner UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the voting owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unit": {
+          "type": "string",
+          "description": "Optional apartment label provided by the owner.",
+          "maxLength": 24
+        },
+        "ubo": {
+          "type": "string",
+          "enum": ["coincidence", "invisible", "suspicious", "unacceptable"]
+        },
+        "quorum": {
+          "type": "string",
+          "enum": ["time_travel", "napkin", "show_list", "fine"]
+        },
+        "justen": {
+          "type": "string",
+          "enum": ["schrodinger", "ghostwriter", "copy_paste", "needs_answer"]
+        },
+        "speed": {
+          "type": "string",
+          "enum": ["incasso", "review_email", "roof_excuse", "apology_demand"]
+        },
+        "quote": {
+          "type": "string",
+          "enum": ["stemmingmakend", "spelling", "no_comment", "sustainability"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["tender", "ubo_audit", "quorum_proof", "roof_repairs"]
+        },
+        "appSatireRating": {
+          "type": "integer",
+          "description": "Satire preference score from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional ALV note or roast line.",
+          "maxLength": 400
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["shared"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "voteId",
+        "ownerUid",
+        "unit",
+        "ubo",
+        "quorum",
+        "justen",
+        "speed",
+        "quote",
+        "priority",
+        "appSatireRating",
+        "comment",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DossierVerification": {
+      "title": "DossierVerification",
+      "description": "Verification status and official reference metadata for KvK filings, accounts, and Art. 5:126 BW records.",
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "description": "Canonical identifier for the verification item.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitting owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_delivery", "unverified", "verified", "disputed"]
+        },
+        "referenceCode": {
+          "type": "string",
+          "description": "KvK number, filing reference, or document timestamp.",
+          "maxLength": 120
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Optional local PDF asset path or HTTPS link.",
+          "maxLength": 240
+        },
+        "verifierLabel": {
+          "type": "string",
+          "description": "Optional apartment unit or reviewer tag (no PII).",
+          "maxLength": 48
+        },
+        "note": {
+          "type": "string",
+          "description": "Verification finding or discrepancy note.",
+          "maxLength": 500
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["shared"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordId",
+        "ownerUid",
+        "status",
+        "referenceCode",
+        "sourceUrl",
+        "verifierLabel",
+        "note",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/pollVotes/{voteId}": {
+      "schema": {
+        "$ref": "#/entities/PollVote"
+      },
+      "description": "Shared multi-owner poll votes keyed by Firebase Auth UID (zero PII stored)."
+    },
+    "/dossierVerifications/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/DossierVerification"
+      },
+      "description": "Shared verification statuses for KvK filings, JVB accounts, and Art. 5:126 BW records."
+    }
+  }
+}

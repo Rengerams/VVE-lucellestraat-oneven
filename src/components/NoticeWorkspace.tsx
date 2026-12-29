@@ -12,6 +12,7 @@ interface NoticeWorkspaceProps {
   onUpdateField: <K extends keyof NoticeFields>(key: K, value: NoticeFields[K]) => void;
   onResetDefaults: () => void;
   composedText: string;
+  lang?: 'en' | 'nl';
 }
 
 export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
@@ -22,9 +23,11 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
   onUpdateField,
   onResetDefaults,
   composedText,
+  lang = 'en',
 }) => {
   const [mode, setMode] = useState<'preview' | 'edit'>('preview');
   const [copied, setCopied] = useState(false);
+  const en = lang === 'en';
 
   const responseDeadline = addWorkingDays(fields.sendDate, 5);
   const allFixesApplied = appliedFixIds.length === TEXT_IMPROVEMENTS.length;
@@ -62,7 +65,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
             }`}
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Briefweergave</span>
+            <span>{en ? 'Letter Preview' : 'Briefweergave'}</span>
           </button>
           <button
             type="button"
@@ -74,7 +77,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
             }`}
           >
             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Tekst bewerken</span>
+            <span>{en ? 'Edit Text' : 'Tekst bewerken'}</span>
           </button>
         </div>
 
@@ -89,7 +92,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
             ) : (
               <Copy className="h-3.5 w-3.5 text-stone-600" aria-hidden="true" />
             )}
-            <span>{copied ? 'Gekopieerd' : 'Kopieer tekst'}</span>
+            <span>{copied ? (en ? 'Copied' : 'Gekopieerd') : en ? 'Copy Text' : 'Kopieer tekst'}</span>
           </button>
 
           <a
@@ -97,7 +100,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
             className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
           >
             <Mail className="h-3.5 w-3.5 text-stone-600" aria-hidden="true" />
-            <span>Open in e-mail</span>
+            <span>{en ? 'Open in Email' : 'Open in e-mail'}</span>
           </a>
 
           <button
@@ -106,7 +109,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
             className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
           >
             <Printer className="h-3.5 w-3.5 text-stone-600" aria-hidden="true" />
-            <span>Afdrukken / PDF</span>
+            <span>{en ? 'Print / PDF' : 'Afdrukken / PDF'}</span>
           </button>
 
           <button
@@ -115,7 +118,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
             className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-stone-600 whitespace-nowrap shrink-0 transition-colors hover:bg-stone-200/60 hover:text-stone-900"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Herstel origineel</span>
+            <span>{en ? 'Reset Original' : 'Herstel origineel'}</span>
           </button>
         </div>
       </div>
@@ -127,17 +130,22 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
           {mode === 'preview' ? (
             <article className="print-sheet rounded-lg border border-stone-200 bg-white p-8 sm:p-12">
               <div className="max-w-[68ch] space-y-6">
+                {en && (
+                  <p className="no-print rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+                    The formal notice below stays in legally binding Dutch (Art. 5:126 / 5:130 BW) for Dutch VvE correspondence and Subdistrict Court filing.
+                  </p>
+                )}
                 <header className="space-y-3 border-b border-stone-200 pb-6">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
                     <span className="font-mono tabular-nums">
-                      Verzenddatum: {formatDutchDate(fields.sendDate)}
+                      {en ? 'Sent:' : 'Verzenddatum:'} {formatDutchDate(fields.sendDate)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">
-                      Reactietermijn: {formatDutchDate(responseDeadline)}
+                      {en ? 'Response deadline:' : 'Reactietermijn:'} {formatDutchDate(responseDeadline)}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>Ex art. 5:126 BW</span>
+                    <span>{en ? 'Under Art. 5:126 BW' : 'Ex art. 5:126 BW'}</span>
                   </div>
 
                   <h1 className="font-[var(--font-display)] text-2xl sm:text-[28px] leading-snug font-medium text-stone-900 text-balance">
@@ -146,13 +154,15 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
 
                   <dl className="grid grid-cols-1 gap-2 pt-2 text-xs text-stone-600 sm:grid-cols-2">
                     <div>
-                      <dt className="font-medium text-stone-500">Afzender</dt>
+                      <dt className="font-medium text-stone-500">{en ? 'Sender' : 'Afzender'}</dt>
                       <dd className="text-stone-900">
                         {fields.senderName} ({fields.senderUnit})
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-medium text-stone-500">Betrokken rechtspersoon-bestuurder</dt>
+                      <dt className="font-medium text-stone-500">
+                        {en ? 'Corporate Managing Entity' : 'Betrokken rechtspersoon-bestuurder'}
+                      </dt>
                       <dd className="text-stone-900">{fields.managerEntity}</dd>
                     </div>
                   </dl>
@@ -222,7 +232,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                  <span>Verzenddatum ingebrekestelling</span>
+                  <span>{en ? 'Notice send date' : 'Verzenddatum ingebrekestelling'}</span>
                   <input
                     type="date"
                     value={fields.sendDate}
@@ -232,10 +242,18 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
                 </label>
 
                 <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                  <span>E-mailadres(sen) geadresseerden (voor mailto)</span>
+                  <span>
+                    {en
+                      ? 'Recipient email address(es) (for mailto)'
+                      : 'E-mailadres(sen) geadresseerden (voor mailto)'}
+                  </span>
                   <input
                     type="text"
-                    placeholder="bijv. g.bolsenbroek@..., t.soomers@..."
+                    placeholder={
+                      en
+                        ? 'e.g. g.bolsenbroek@..., t.soomers@...'
+                        : 'bijv. g.bolsenbroek@..., t.soomers@...'
+                    }
                     value={fields.recipientEmails}
                     onChange={(e) => onUpdateField('recipientEmails', e.target.value)}
                     className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#1E3A8A] focus:outline-none"
@@ -244,7 +262,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
               </div>
 
               <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                <span>Onderwerp</span>
+                <span>{en ? 'Subject' : 'Onderwerp'}</span>
                 <input
                   type="text"
                   value={fields.subject}
@@ -254,7 +272,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
               </label>
 
               <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                <span>Aanhef</span>
+                <span>{en ? 'Salutation' : 'Aanhef'}</span>
                 <input
                   type="text"
                   value={fields.salutation}
@@ -264,7 +282,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
               </label>
 
               <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                <span>Constatering ter vergadering</span>
+                <span>{en ? 'Meeting observations' : 'Constatering ter vergadering'}</span>
                 <textarea
                   rows={3}
                   value={fields.introParagraph}
@@ -274,7 +292,11 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
               </label>
 
               <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                <span>Juridische kwalificatie (nietigheid / vernietigbaarheid)</span>
+                <span>
+                  {en
+                    ? 'Legal basis (nullity / voidability)'
+                    : 'Juridische kwalificatie (nietigheid / vernietigbaarheid)'}
+                </span>
                 <textarea
                   rows={3}
                   value={fields.legalBasisParagraph}
@@ -285,16 +307,22 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
 
               <div className="space-y-4 border-t border-stone-200 pt-4">
                 <h3 className="text-sm font-semibold text-stone-900">
-                  Opgevraagde bescheiden (art. 5:126 BW)
+                  {en ? 'Requested records (Art. 5:126 BW)' : 'Opgevraagde bescheiden (art. 5:126 BW)'}
                 </h3>
 
-                {(
-                  [
-                    ['item1Title', 'item1Body', '1. Presentielijst'],
-                    ['item2Title', 'item2Body', '2. Volmachten en ontvangstbewijs'],
-                    ['item3Title', 'item3Body', '3. Stemtellingen'],
-                    ['item4Title', 'item4Body', '4. Vertegenwoordigingsbevoegdheid'],
-                  ] as const
+                {(en
+                  ? ([
+                      ['item1Title', 'item1Body', '1. Attendance sheet'],
+                      ['item2Title', 'item2Body', '2. Proxies & receipt timestamp'],
+                      ['item3Title', 'item3Body', '3. Vote tallies'],
+                      ['item4Title', 'item4Body', '4. Signing & representation authority'],
+                    ] as const)
+                  : ([
+                      ['item1Title', 'item1Body', '1. Presentielijst'],
+                      ['item2Title', 'item2Body', '2. Volmachten en ontvangstbewijs'],
+                      ['item3Title', 'item3Body', '3. Stemtellingen'],
+                      ['item4Title', 'item4Body', '4. Vertegenwoordigingsbevoegdheid'],
+                    ] as const)
                 ).map(([titleKey, bodyKey, label]) => (
                   <div key={titleKey} className="space-y-2">
                     <label className="block text-xs font-medium text-stone-700">{label}</label>
@@ -316,7 +344,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
 
               <div className="space-y-4 border-t border-stone-200 pt-4">
                 <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                  <span>Aanzegging ongeldigheid</span>
+                  <span>{en ? 'Notice of invalidity' : 'Aanzegging ongeldigheid'}</span>
                   <textarea
                     rows={3}
                     value={fields.escalationPara1}
@@ -326,7 +354,11 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
                 </label>
 
                 <label className="block space-y-1.5 text-xs font-medium text-stone-700">
-                  <span>Sommatie Tweede ALV & Kantonrechter</span>
+                  <span>
+                    {en
+                      ? 'Second AGM & Subdistrict Court summons'
+                      : 'Sommatie Tweede ALV & Kantonrechter'}
+                  </span>
                   <textarea
                     rows={3}
                     value={fields.escalationPara2}
@@ -339,16 +371,18 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
           )}
         </div>
 
-        {/* Margin Column: Redactie-Audit & Wettelijke Grondslagen */}
+        {/* Margin Column: Editorial Audit & Statutory Grounds */}
         <aside className="no-print space-y-6 lg:col-span-4">
           <section className="rounded-lg border border-stone-200 bg-white p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-stone-900">
-                  Redactie- en rechtsaudit
+                  {en ? 'Editorial & Legal Audit' : 'Redactie- en rechtsaudit'}
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-stone-600">
-                  Drie tekstuele en procesrechtelijke aanscherpingen op uw conceptbrief.
+                  {en
+                    ? 'Three textual and procedural-law refinements for your draft notice.'
+                    : 'Drie tekstuele en procesrechtelijke aanscherpingen op uw conceptbrief.'}
                 </p>
               </div>
             </div>
@@ -359,7 +393,7 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
                 onClick={onApplyAllFixes}
                 className="w-full rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#172D6E] whitespace-nowrap"
               >
-                Pas alle 3 correcties toe
+                {en ? 'Apply all 3 corrections' : 'Pas alle 3 correcties toe'}
               </button>
             )}
 
@@ -389,7 +423,13 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
                           : 'border-stone-300 bg-white text-stone-800 hover:bg-stone-50'
                       }`}
                     >
-                      {isApplied ? 'Correctie actief (herstel origineel)' : 'Pas correctie toe'}
+                      {isApplied
+                        ? en
+                          ? 'Correction active (reset)'
+                          : 'Correctie actief (herstel origineel)'
+                        : en
+                        ? 'Apply correction'
+                        : 'Pas correctie toe'}
                     </button>
                   </div>
                 );
@@ -398,7 +438,9 @@ export const NoticeWorkspace: React.FC<NoticeWorkspaceProps> = ({
           </section>
 
           <section className="rounded-lg border border-stone-200 bg-white p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-stone-900">Wettelijk kader</h2>
+            <h2 className="text-sm font-semibold text-stone-900">
+              {en ? 'Statutory Framework' : 'Wettelijk kader'}
+            </h2>
             <dl className="divide-y divide-stone-200">
               {LEGAL_REFERENCES.map((ref) => (
                 <div key={ref.article} className="py-3.5 first:pt-0 last:pb-0 space-y-1">

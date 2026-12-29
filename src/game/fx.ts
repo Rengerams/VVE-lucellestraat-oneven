@@ -38,6 +38,7 @@ export function createParticleSystem(scene: THREE.Scene, maxParticles = 160): Pa
   const mesh = new THREE.InstancedMesh(geo, mat, maxParticles);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;
+  mesh.visible = false;
   scene.add(mesh);
 
   const slots: ParticleSlot[] = [];
@@ -64,6 +65,7 @@ export function createParticleSystem(scene: THREE.Scene, maxParticles = 160): Pa
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 
   let cursor = 0;
+  let activeCount = 0;
 
   const spawnBurst = (
     x: number,
@@ -79,7 +81,9 @@ export function createParticleSystem(scene: THREE.Scene, maxParticles = 160): Pa
     let dirtyColor = false;
     for (let n = 0; n < count; n += 1) {
       const slot = slots[cursor];
+      const idx = cursor;
       cursor = (cursor + 1) % maxParticles;
+      if (!slot.active) activeCount += 1;
       const angle = Math.random() * Math.PI * 2;
       const radial = (0.35 + Math.random() * 0.65) * speed;
       slot.active = true;
@@ -95,15 +99,19 @@ export function createParticleSystem(scene: THREE.Scene, maxParticles = 160): Pa
       slot.gravity = 13 + Math.random() * 4;
       slot.rot = Math.random() * Math.PI;
       slot.rotSpeed = (Math.random() - 0.5) * 14;
-      mesh.setColorAt(cursor === 0 ? maxParticles - 1 : cursor - 1, tempColor);
+      mesh.setColorAt(idx, tempColor);
       dirtyColor = true;
     }
     if (dirtyColor && mesh.instanceColor) {
       mesh.instanceColor.needsUpdate = true;
     }
+    if (activeCount > 0) {
+      mesh.visible = true;
+    }
   };
 
   const update = (delta: number) => {
+    if (activeCount <= 0) return;
     let anyDirty = false;
     for (let i = 0; i < maxParticles; i += 1) {
       const s = slots[i];
@@ -112,6 +120,7 @@ export function createParticleSystem(scene: THREE.Scene, maxParticles = 160): Pa
       s.life += delta;
       if (s.life >= s.maxLife) {
         s.active = false;
+        activeCount = Math.max(0, activeCount - 1);
         mesh.setMatrixAt(i, zeroMatrix);
         continue;
       }
@@ -127,6 +136,9 @@ export function createParticleSystem(scene: THREE.Scene, maxParticles = 160): Pa
     }
     if (anyDirty) {
       mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (activeCount <= 0) {
+      mesh.visible = false;
     }
   };
 
@@ -169,6 +181,7 @@ export function createRainSystem(scene: THREE.Scene, dropCount = 380): RainSyste
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.computeBoundingSphere();
   let activeDrops = dropCount;
   geo.setDrawRange(0, activeDrops * 2);
   const mat = new THREE.LineBasicMaterial({

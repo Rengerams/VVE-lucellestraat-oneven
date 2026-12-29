@@ -21,6 +21,7 @@ import {
   saveSavedGame,
   type EndingId,
   type QualityMode,
+  type RenderScale,
 } from './campaign';
 
 export type CameraPreset = 'chase' | 'roof' | 'home' | 'alv';
@@ -190,6 +191,8 @@ export interface GameActionQueue {
   interact: boolean;
   dashOrHorn: boolean;
   startCarMission?: boolean;
+  focusGoal?: boolean;
+  toggleGtaLock?: boolean;
 }
 
 export const STUNT_ITEM_IDS = new Set([
@@ -224,6 +227,7 @@ interface GameCanvasProps {
   cameraPreset: CameraPreset;
   mood?: GameMood;
   qualityMode?: QualityMode;
+  renderScale?: RenderScale;
   cinematicMode: boolean;
   resetToken: number;
   summonNpcToken?: number;
@@ -236,6 +240,8 @@ interface GameCanvasProps {
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   actionQueueRef: React.MutableRefObject<GameActionQueue>;
   onSnapshot: (snapshot: GameHudSnapshot) => void;
+  onGtaLockChange?: (locked: boolean) => void;
+  onReady?: () => void;
 }
 
 // Pre-allocated zero-GC helpers outside loop
@@ -247,12 +253,137 @@ const _camDesiredPos = new THREE.Vector3();
 const _mouseNdc = new THREE.Vector2();
 const _npcHeadPos = new THREE.Vector3();
 const _projPos = new THREE.Vector3();
+const _frustum = new THREE.Frustum();
+const _projScreenMatrix = new THREE.Matrix4();
+const _cullSphere = new THREE.Sphere();
+
+function rayBoxHitT(
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
+  minZ: number,
+  maxZ: number
+): number | null {
+  let tmin = 0;
+  let tmax = 1;
+
+  if (Math.abs(dx) < 1e-6) {
+    if (ox < minX || ox > maxX) return null;
+  } else {
+    const inv = 1 / dx;
+    let t1 = (minX - ox) * inv;
+    let t2 = (maxX - ox) * inv;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+
+  if (Math.abs(dy) < 1e-6) {
+    if (oy < minY || oy > maxY) return null;
+  } else {
+    const inv = 1 / dy;
+    let t1 = (minY - oy) * inv;
+    let t2 = (maxY - oy) * inv;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+
+  if (Math.abs(dz) < 1e-6) {
+    if (oz < minZ || oz > maxZ) return null;
+  } else {
+    const inv = 1 / dz;
+    let t1 = (minZ - oz) * inv;
+    let t2 = (maxZ - oz) * inv;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+
+  return tmin > 0 && tmin <= 1 ? tmin : null;
+}
+
+function clipCameraAgainstBuildings(
+  ax: number,
+  ay: number,
+  az: number,
+  desired: THREE.Vector3
+) {
+  const dx = desired.x - ax;
+  const dy = desired.y - ay;
+  const dz = desired.z - az;
+  let bestT = 1;
+
+  // Main Lucellestraat 1-35 apartment building AABB
+  const hitMain = rayBoxHitT(
+    ax,
+    ay,
+    az,
+    dx,
+    dy,
+    dz,
+    BUILDING_BOUNDS.minX - 0.35,
+    BUILDING_BOUNDS.maxX + 0.35,
+    0,
+    BUILDING_BOUNDS.roofY - 0.25,
+    BUILDING_BOUNDS.minZ - 0.35,
+    BUILDING_BOUNDS.maxZ + 0.35
+  );
+  if (hitMain !== null && hitMain < bestT) bestT = hitMain;
+
+  // Opposite Lucellestraat 2-28 apartment block AABB
+  const hitOpp = rayBoxHitT(
+    ax,
+    ay,
+    az,
+    dx,
+    dy,
+    dz,
+    -15.2,
+    15.2,
+    0,
+    5.45,
+    21.65,
+    29.15
+  );
+  if (hitOpp !== null && hitOpp < bestT) bestT = hitOpp;
+
+  if (bestT < 1) {
+    const pulledT = Math.max(0.22, bestT * 0.88);
+    desired.set(ax + dx * pulledT, ay + dy * pulledT, az + dz * pulledT);
+    const minY = groundHeightAt(desired.x, desired.z) + 0.55;
+    if (desired.y < minY) desired.y = minY;
+  }
+}
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
   phase,
   cameraPreset,
   mood = 'zon',
   qualityMode = 'auto',
+  renderScale = 1,
   cinematicMode,
   resetToken,
   summonNpcToken = 0,
@@ -265,6 +396,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   virtualInputRef,
   actionQueueRef,
   onSnapshot,
+  onGtaLockChange,
+  onReady,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const bubbleLayerRef = useRef<HTMLDivElement | null>(null);
@@ -272,26 +405,35 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const cameraPresetRef = useRef(cameraPreset);
   const moodRef = useRef<GameMood>(mood);
   const qualityModeRef = useRef<QualityMode>(qualityMode);
+  const renderScaleRef = useRef<number>(renderScale);
   const cinematicModeRef = useRef(cinematicMode);
   const overlayActiveRef = useRef(overlayActive);
   const onSnapshotRef = useRef(onSnapshot);
+  const onGtaLockChangeRef = useRef(onGtaLockChange);
   const onTriggerStuntRef = useRef(onTriggerStunt);
   const onTriggerBossRef = useRef(onTriggerBoss);
   const onRestoreMoodRef = useRef(onRestoreMood);
+  const onReadyRef = useRef(onReady);
+  const didSignalReadyRef = useRef(false);
 
   phaseRef.current = phase;
   cameraPresetRef.current = cameraPreset;
   moodRef.current = mood;
   qualityModeRef.current = qualityMode;
+  renderScaleRef.current = renderScale;
   cinematicModeRef.current = cinematicMode;
   overlayActiveRef.current = overlayActive;
   onSnapshotRef.current = onSnapshot;
+  onGtaLockChangeRef.current = onGtaLockChange;
   onTriggerStuntRef.current = onTriggerStunt;
   onTriggerBossRef.current = onTriggerBoss;
   onRestoreMoodRef.current = onRestoreMood;
+  onReadyRef.current = onReady;
 
   const resetHandlerRef = useRef<(() => void) | null>(null);
   const summonHandlerRef = useRef<(() => void) | null>(null);
+  const syncCanvasSizeRef = useRef<((force?: boolean) => void) | null>(null);
+  const applyQualityRef = useRef<((force?: boolean) => void) | null>(null);
   const completeStuntHandlerRef = useRef<((id: string, bonus: number) => void) | null>(null);
   const bossResultHandlerRef = useRef<((res: BossResultPayload) => void) | null>(null);
   const lastStuntTokenRef = useRef(0);
@@ -302,6 +444,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       resetHandlerRef.current();
     }
   }, [resetToken]);
+
+  useEffect(() => {
+    syncCanvasSizeRef.current?.(true);
+  }, [renderScale]);
+
+  useEffect(() => {
+    applyQualityRef.current?.(true);
+  }, [qualityMode]);
 
   useEffect(() => {
     if (summonNpcToken > 0 && summonHandlerRef.current) {
@@ -361,6 +511,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     renderer.toneMappingExposure = initialMood.exposure;
     renderer.shadowMap.enabled = !initialLowSpec;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = !initialLowSpec;
     renderer.domElement.style.position = 'absolute';
     renderer.domElement.style.inset = '0';
     renderer.domElement.style.display = 'block';
@@ -383,7 +535,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       52,
       cachedViewportW / cachedViewportH,
       0.2,
-      140
+      105
     );
     camera.position.set(-16, 11.5, 20);
 
@@ -396,16 +548,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const keyLight = new THREE.DirectionalLight(initialMood.keyColor, initialMood.keyIntensity);
     keyLight.position.set(18, 28, 18);
     keyLight.castShadow = !initialLowSpec;
-    keyLight.shadow.mapSize.width = 1536;
-    keyLight.shadow.mapSize.height = 1536;
+    const initialShadowSize = qualityModeRef.current === 'hoog' ? 1536 : 1024;
+    keyLight.shadow.mapSize.width = initialShadowSize;
+    keyLight.shadow.mapSize.height = initialShadowSize;
     keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 75;
-    keyLight.shadow.camera.left = -26;
-    keyLight.shadow.camera.right = 26;
-    keyLight.shadow.camera.top = 26;
-    keyLight.shadow.camera.bottom = -26;
+    keyLight.shadow.camera.far = 66;
+    keyLight.shadow.camera.left = -22;
+    keyLight.shadow.camera.right = 22;
+    keyLight.shadow.camera.top = 22;
+    keyLight.shadow.camera.bottom = -22;
     keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(initialMood.rimColor, initialMood.rimIntensity);
@@ -429,7 +582,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     // Build crisp 2D comic speech bubble DOM elements (zero React re-renders, zero backdrop-blur)
     const bubbleLayer = bubbleLayerRef.current;
-    const bubbleEls = new Map<string, { root: HTMLDivElement; text: HTMLSpanElement }>();
+    const bubbleEls = new Map<string, { root: HTMLDivElement; text: HTMLSpanElement; shown: boolean }>();
     if (bubbleLayer) {
       bubbleLayer.innerHTML = '';
       world.npcs.forEach((npc) => {
@@ -478,7 +631,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         el.appendChild(textSpan);
         el.appendChild(tail);
         bubbleLayer.appendChild(el);
-        bubbleEls.set(npc.config.id, { root: el, text: textSpan });
+        bubbleEls.set(npc.config.id, { root: el, text: textSpan, shown: false });
       });
 
       world.streetLife.windowResidents.forEach((res) => {
@@ -527,7 +680,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         el.appendChild(textSpan);
         el.appendChild(tail);
         bubbleLayer.appendChild(el);
-        bubbleEls.set(res.id, { root: el, text: textSpan });
+        bubbleEls.set(res.id, { root: el, text: textSpan, shown: false });
       });
     }
 
@@ -538,11 +691,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     // 6. Mutable Game State inside loop (decoupled from React re-renders)
     const keys: Record<string, boolean> = {};
-    let cameraYaw = 0.35;
+    let cameraYaw = 0.8 + Math.PI;
     let cameraPitch = 0.42;
-    let cameraDist = 10.5;
+    let cameraDist = 11.2;
+    let manualCamTimer = 0;
     let isDragging = false;
     let dragMoved = false;
+    let dragButton = 0;
+    let isPointerLocked = false;
     let lastPointerX = 0;
     let lastPointerY = 0;
 
@@ -600,13 +756,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let fpsAccum = 0;
     let fpsFrames = 0;
     let lastAppliedQualitySig = '';
+    let lastShadowSize = initialShadowSize;
+    let shadowRefreshTimer = 0;
+    let shadowDirty = true;
     const syncCanvasSize = (force = false) => {
       const nextW = Math.max(1, container.clientWidth || window.innerWidth);
       const nextH = Math.max(1, container.clientHeight || window.innerHeight);
       const mode = qualityModeRef.current;
+      const scale = Math.max(0.5, Math.min(1.25, renderScaleRef.current || 1));
       const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
       const maxDpr = mode === 'hoog' ? 1.85 : 1.45;
-      const nextDpr = desiredLow ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr);
+      const baseDpr = desiredLow ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr);
+      const nextDpr = isSoftwareGl
+        ? Math.max(0.5, Math.min(1, scale))
+        : Math.max(0.5, Math.min(2.0, Number((baseDpr * scale).toFixed(2))));
       if (!force && nextW === cachedViewportW && nextH === cachedViewportH && nextDpr === cachedDpr) {
         return;
       }
@@ -620,19 +783,32 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       camera.aspect = nextW / nextH;
       camera.updateProjectionMatrix();
     };
+    syncCanvasSizeRef.current = syncCanvasSize;
 
     const applyQualityProfile = (force = false) => {
       const mode = qualityModeRef.current;
       const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
-      const sig = `${mode}:${desiredLow ? 1 : 0}`;
+      const desiredShadowSize = mode === 'hoog' ? 1536 : 1024;
+      const sig = `${mode}:${desiredLow ? 1 : 0}:${desiredShadowSize}`;
       if (!force && sig === lastAppliedQualitySig) return;
       lastAppliedQualitySig = sig;
       effectiveLowSpec = desiredLow;
       renderer.shadowMap.enabled = !desiredLow;
       keyLight.castShadow = !desiredLow;
+      if (!desiredLow && desiredShadowSize !== lastShadowSize) {
+        lastShadowSize = desiredShadowSize;
+        keyLight.shadow.mapSize.set(desiredShadowSize, desiredShadowSize);
+        if (keyLight.shadow.map) {
+          keyLight.shadow.map.dispose();
+          keyLight.shadow.map = null;
+        }
+      }
+      shadowDirty = !desiredLow;
+      renderer.shadowMap.needsUpdate = !desiredLow;
       rain.setDensityRatio(desiredLow ? 0.42 : 1.0);
       syncCanvasSize(true);
     };
+    applyQualityRef.current = applyQualityProfile;
     applyQualityProfile(true);
 
     const getQualityLabel = () => {
@@ -1420,6 +1596,43 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           'Bergingslamp brandt op eigen AA-batterij! Voorzitter tevreden: precies 0 watt VvE-stroom verbruikt.';
       }
 
+      // Milestone celebrations (25% / 50% / 75% / 100%)
+      const totalItems = world.collectibles.length;
+      const prevCount = collectedSet.size - 1;
+      const prevPct = Math.floor((prevCount / totalItems) * 100);
+      const nextPct = Math.floor((collectedSet.size / totalItems) * 100);
+      const hitMilestone = [25, 50, 75, 100].find((m) => prevPct < m && nextPct >= m);
+      if (hitMilestone) {
+        const milestoneBonus = hitMilestone === 100 ? 300 : 100;
+        score += milestoneBonus;
+        recordHighScore(false);
+        shakeTrauma = Math.max(shakeTrauma, 0.28);
+        fx.spawnBurst(
+          world.player.root.position.x,
+          world.player.root.position.y + 1.5,
+          world.player.root.position.z,
+          hitMilestone === 100 ? 0xfbbf24 : 0x38bdf8,
+          hitMilestone === 100 ? 36 : 24,
+          7.0,
+          5.8,
+          1.15
+        );
+        popups.spawn(
+          world.player.root.position.x,
+          world.player.root.position.y + 2.75,
+          world.player.root.position.z,
+          hitMilestone === 100
+            ? `DOSSIER 100%! +${milestoneBonus}`
+            : `MIJLPAAL ${hitMilestone}%! +${milestoneBonus}`,
+          '#fde047'
+        );
+        lastEvent =
+          hitMilestone === 100
+            ? `Compleet dossier (100%)! +${milestoneBonus} bonuspunten — klaar voor de ALV-confrontatie!`
+            : `Dossier-mijlpaal ${hitMilestone}% bereikt! +${milestoneBonus} bonuspunten!`;
+        if (bonusPoints <= 0) gameAudio.playVictory();
+      }
+
       persistSavegame(true);
       emitSnapshot(true);
     };
@@ -1619,6 +1832,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     resetHandlerRef.current = () => {
       clearSavedGame();
+      shadowDirty = true;
       if (drivingCar) {
         gameAudio.stopEngine();
         drivingCar = null;
@@ -1685,12 +1899,31 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       world.player.root.rotation.y = 0.8;
       world.player.root.rotation.z = 0;
       world.player.root.visible = true;
+      cameraYaw = world.player.root.rotation.y + Math.PI;
+      cameraPitch = 0.42;
+      manualCamTimer = 0;
       lastEvent =
         'Nieuwe ronde! Volg de gouden pijl boven je hoofd. Druk F voor Koffie-Dash!';
       emitSnapshot(true);
     };
 
     // 7. Input Listeners
+    const toggleGtaPointerLock = () => {
+      if (phaseRef.current !== 'playing' || overlayActiveRef.current) return;
+      try {
+        if (document.pointerLockElement === renderer.domElement) {
+          document.exitPointerLock?.();
+        } else {
+          const maybePromise = renderer.domElement.requestPointerLock?.() as unknown;
+          if (maybePromise && typeof (maybePromise as Promise<void>).catch === 'function') {
+            (maybePromise as Promise<void>).catch(() => undefined);
+          }
+        }
+      } catch {
+        // Fallback smoothly to click-drag GTA orbit when iframe restricts Pointer Lock
+      }
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (overlayActiveRef.current) return;
       keys[e.code] = true;
@@ -1706,6 +1939,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         e.preventDefault();
         if (!e.repeat) startCarMissionRun();
       }
+      if (e.code === 'KeyG' && phaseRef.current === 'playing') {
+        e.preventDefault();
+        if (!e.repeat) actionQueueRef.current.focusGoal = true;
+      }
+      if (e.code === 'KeyC' && phaseRef.current === 'playing') {
+        e.preventDefault();
+        if (!e.repeat) toggleGtaPointerLock();
+      }
       if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
         tryInteract();
       }
@@ -1716,27 +1957,66 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        toggleGtaPointerLock();
+        return;
+      }
       isDragging = true;
       dragMoved = false;
+      dragButton = e.button;
       lastPointerX = e.clientX;
       lastPointerY = e.clientY;
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (overlayActiveRef.current) return;
+      if (isPointerLocked) {
+        const dx = e.movementX || 0;
+        const dy = e.movementY || 0;
+        if (dx !== 0 || dy !== 0) {
+          cameraYaw -= dx * 0.0038;
+          cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.0032, -0.24, 1.22);
+          manualCamTimer = 2.6;
+        }
+        return;
+      }
       if (!isDragging) return;
       const dx = e.clientX - lastPointerX;
       const dy = e.clientY - lastPointerY;
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
         dragMoved = true;
       }
+      manualCamTimer = 2.6;
       cameraYaw -= dx * 0.0065;
-      cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.005, 0.14, 1.15);
+      cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.0052, -0.24, 1.22);
       lastPointerX = e.clientX;
       lastPointerY = e.clientY;
     };
 
+    const onContextMenu = (e: MouseEvent) => {
+      if (phaseRef.current === 'playing' && !overlayActiveRef.current) {
+        e.preventDefault();
+      }
+    };
+
+    const onPointerLockChange = () => {
+      isPointerLocked = document.pointerLockElement === renderer.domElement;
+      if (isPointerLocked) {
+        manualCamTimer = 2.6;
+      }
+      onGtaLockChangeRef.current?.(isPointerLocked);
+    };
+
     const onPointerUp = (e: PointerEvent) => {
-      if (isDragging && !dragMoved && !drivingCar && phaseRef.current === 'playing' && !overlayActiveRef.current) {
+      if (
+        isDragging &&
+        dragButton === 0 &&
+        !dragMoved &&
+        !drivingCar &&
+        phaseRef.current === 'playing' &&
+        !overlayActiveRef.current
+      ) {
         // Click raycast to collect nearby item or poke NPC / window resident
         const rect = renderer.domElement.getBoundingClientRect();
         _mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1813,7 +2093,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     const onWheel = (e: WheelEvent) => {
-      cameraDist = THREE.MathUtils.clamp(cameraDist + e.deltaY * 0.008, 6, 22);
+      if (phaseRef.current === 'playing' && !overlayActiveRef.current) {
+        e.preventDefault();
+        cameraDist = THREE.MathUtils.clamp(cameraDist + e.deltaY * 0.008, 5.5, 24);
+      }
     };
 
     const onResize = () => {
@@ -1843,9 +2126,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
-    renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
+    document.addEventListener('pointerlockchange', onPointerLockChange);
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
@@ -1953,6 +2238,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         actionQueueRef.current.dashOrHorn = false;
         actionQueueRef.current.interact = false;
         actionQueueRef.current.startCarMission = false;
+        actionQueueRef.current.focusGoal = false;
+        actionQueueRef.current.toggleGtaLock = false;
       } else {
         if (actionQueueRef.current.jump) {
           actionQueueRef.current.jump = false;
@@ -1969,6 +2256,33 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         if (actionQueueRef.current.startCarMission) {
           actionQueueRef.current.startCarMission = false;
           startCarMissionRun();
+        }
+        if (actionQueueRef.current.toggleGtaLock) {
+          actionQueueRef.current.toggleGtaLock = false;
+          toggleGtaPointerLock();
+        }
+        if (actionQueueRef.current.focusGoal) {
+          actionQueueRef.current.focusGoal = false;
+          if (!drivingCar && phaseRef.current === 'playing') {
+            const px = world.player.root.position.x;
+            const pz = world.player.root.position.z;
+            const py = world.player.root.position.y;
+            computeNextGoal(px, py, pz);
+            // Position camera behind the player looking straight at the next objective
+            const dx = currentGoalX - px;
+            const dz = currentGoalZ - pz;
+            if (Math.hypot(dx, dz) > 0.6) {
+              cameraYaw = Math.atan2(-dx, -dz);
+              cameraPitch = 0.34;
+              manualCamTimer = 2.0;
+            }
+            const beaconY = groundHeightAt(currentGoalX, currentGoalZ);
+            fx.spawnBurst(currentGoalX, beaconY + 1.2, currentGoalZ, 0xfbbf24, 18, 4.5, 5.5, 0.9);
+            popups.spawn(currentGoalX, beaconY + 2.4, currentGoalZ, 'VOLGENDE DOEL', '#fde047');
+            gameAudio.playWackyPop(true);
+            lastEvent = `Camera gericht op: ${currentGoalLabel} (${currentGoalDist}m)`;
+            emitSnapshot(true);
+          }
         }
       }
 
@@ -2068,12 +2382,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             while (diff < -Math.PI) diff += Math.PI * 2;
             npc.group.rotation.y += diff * Math.min(1, delta * 8);
           }
-          npc.walkCycle += delta * 7.2;
-          const swing = Math.sin(npc.walkCycle) * 0.55;
-          npc.leftLeg.rotation.x = swing;
-          npc.rightLeg.rotation.x = -swing;
-          npc.leftArm.rotation.x = -swing * 0.45;
-          npc.rightArm.rotation.x = swing * 0.45;
+          // Only update limb swing animations when resident is on-screen or near player
+          _cullSphere.set(npc.group.position, 2.2);
+          const distSqToPlayer =
+            (npc.group.position.x - plx) * (npc.group.position.x - plx) +
+            (npc.group.position.z - plz) * (npc.group.position.z - plz);
+          if (distSqToPlayer < 484 || _frustum.intersectsSphere(_cullSphere)) {
+            npc.walkCycle += delta * 7.2;
+            const swing = Math.sin(npc.walkCycle) * 0.55;
+            npc.leftLeg.rotation.x = swing;
+            npc.rightLeg.rotation.x = -swing;
+            npc.leftArm.rotation.x = -swing * 0.45;
+            npc.rightArm.rotation.x = swing * 0.45;
+          }
 
           // Spontaneous funny chatter!
           npc.nextSpeakTimer -= delta;
@@ -2783,22 +3104,52 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         world.compassArrow.rotation.y += arrowDiff * Math.min(1, delta * 11);
       }
 
-      // Smooth Camera Choreography (Damped Chase / Roof / ALV / Auto-Cinema)
+      if (overlayActiveRef.current && isPointerLocked) {
+        document.exitPointerLock?.();
+      }
+
+      // Smooth GTA-Style Camera Choreography (Free 360° Mouse Look + Auto-Behind Recovery)
       const preset = cameraPresetRef.current;
       if (drivingCar) {
         const carYaw = drivingCar.group.rotation.y;
         const forwardX = Math.cos(carYaw);
         const forwardZ = -Math.sin(carYaw);
         const speedFactor = Math.min(1, Math.abs(carSpeed) / 15);
+        const carCamDist = Math.max(7.2, Math.min(16, cameraDist * 0.85)) + speedFactor * 0.9;
+
+        if (!isPointerLocked && !isDragging) {
+          if (manualCamTimer > 0) {
+            manualCamTimer = Math.max(0, manualCamTimer - delta);
+          } else if (carSpeed >= -0.2) {
+            const targetBehindYaw = Math.atan2(-forwardX, -forwardZ);
+            let yawDiff = targetBehindYaw - cameraYaw;
+            while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+            while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+            cameraYaw += yawDiff * Math.min(1, delta * (Math.abs(carSpeed) > 0.5 ? 3.8 : 2.0));
+            cameraPitch = THREE.MathUtils.damp(cameraPitch, 0.3, 2.4, delta);
+          }
+        }
+
+        const horiz = Math.cos(cameraPitch) * carCamDist;
+        const vert = Math.sin(cameraPitch) * carCamDist;
+        const cx = drivingCar.group.position.x + Math.sin(cameraYaw) * horiz;
+        const cz = drivingCar.group.position.z + Math.cos(cameraYaw) * horiz;
+        const minCamY = groundHeightAt(cx, cz) + 0.55;
         _camDesiredPos.set(
-          drivingCar.group.position.x - forwardX * (8.2 + speedFactor * 0.9),
-          3.8 + speedFactor * 0.35,
-          drivingCar.group.position.z - forwardZ * (8.2 + speedFactor * 0.9)
+          cx,
+          Math.max(minCamY, drivingCar.group.position.y + 1.35 + vert + speedFactor * 0.25),
+          cz
+        );
+        clipCameraAgainstBuildings(
+          drivingCar.group.position.x,
+          drivingCar.group.position.y + 1.25,
+          drivingCar.group.position.z,
+          _camDesiredPos
         );
         _camLookTarget.set(
-          drivingCar.group.position.x + forwardX * 3.2,
-          1.25,
-          drivingCar.group.position.z + forwardZ * 3.2
+          drivingCar.group.position.x - Math.sin(cameraYaw) * 2.4,
+          drivingCar.group.position.y + 1.25,
+          drivingCar.group.position.z - Math.cos(cameraYaw) * 2.4
         );
       } else if (phaseRef.current === 'intro') {
         const orbitAngle = elapsed * 0.16;
@@ -2817,14 +3168,59 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const px = world.player.root.position.x;
         const py = world.player.root.position.y;
         const pz = world.player.root.position.z;
+        const playerYaw = world.player.root.rotation.y;
+
+        // Free 360° GTA mouse look (drag or pointer lock), smoothly re-centering behind player after idle timeout
+        if (phaseRef.current === 'playing' && !overlayActiveRef.current) {
+          if (!isPointerLocked && !isDragging) {
+            if (manualCamTimer > 0) {
+              manualCamTimer = Math.max(0, manualCamTimer - delta);
+            } else {
+              const backingUpOnly =
+                (keys['KeyS'] || keys['ArrowDown'] || virtualInputRef.current.moveY < -0.25) &&
+                !(keys['KeyW'] || keys['ArrowUp'] || keys['KeyA'] || keys['KeyD'] || keys['ArrowLeft'] || keys['ArrowRight']) &&
+                Math.abs(virtualInputRef.current.moveX) < 0.25 &&
+                dashTimer <= 0;
+              if (!backingUpOnly) {
+                const targetBehindYaw = playerYaw + Math.PI;
+                let yawDiff = targetBehindYaw - cameraYaw;
+                while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+                while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+                const isActivelyMoving =
+                  dashTimer > 0 ||
+                  keys['KeyW'] ||
+                  keys['ArrowUp'] ||
+                  keys['KeyA'] ||
+                  keys['KeyD'] ||
+                  keys['ArrowLeft'] ||
+                  keys['ArrowRight'] ||
+                  Math.hypot(virtualInputRef.current.moveX, virtualInputRef.current.moveY) > 0.15;
+                const alignSpeed = dashTimer > 0 ? 5.2 : isActivelyMoving ? 3.2 : 2.1;
+                cameraYaw += yawDiff * Math.min(1, delta * alignSpeed);
+                cameraPitch = THREE.MathUtils.damp(cameraPitch, 0.42, 2.2, delta);
+              }
+            }
+          }
+        }
+
         const horiz = Math.cos(cameraPitch) * cameraDist;
         const vert = Math.sin(cameraPitch) * cameraDist;
+        const cx = px + Math.sin(cameraYaw) * horiz;
+        const cz = pz + Math.cos(cameraYaw) * horiz;
+        const minCamY = groundHeightAt(cx, cz) + 0.55;
         _camDesiredPos.set(
-          px + Math.sin(cameraYaw) * horiz,
-          py + 1.8 + vert,
-          pz + Math.cos(cameraYaw) * horiz
+          cx,
+          Math.max(minCamY, py + 1.85 + vert),
+          cz
         );
-        _camLookTarget.set(px, py + 1.4, pz);
+        clipCameraAgainstBuildings(px, py + 1.45, pz, _camDesiredPos);
+        // Look ahead along camera direction so tilting up/around shows the street, balconies & roof cleanly
+        const pitchLookBoost = cameraPitch < 0 ? -cameraPitch * 3.8 : 0;
+        _camLookTarget.set(
+          px - Math.sin(cameraYaw) * 1.4,
+          py + 1.55 + pitchLookBoost,
+          pz - Math.cos(cameraYaw) * 1.4
+        );
       }
 
       camera.position.x = THREE.MathUtils.damp(camera.position.x, _camDesiredPos.x, 7, delta);
@@ -2855,9 +3251,27 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
 
       camera.lookAt(_camLookTarget);
+      camera.updateMatrixWorld();
+      _projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      _frustum.setFromProjectionMatrix(_projScreenMatrix);
       fx.update(delta);
 
+      // Throttled shadow map updates (~15 Hz during active play, ~4 Hz in intro orbit)
+      if (renderer.shadowMap.enabled) {
+        shadowRefreshTimer += delta;
+        const interval = phaseRef.current === 'playing' && !overlayActiveRef.current ? 0.066 : 0.25;
+        if (shadowDirty || shadowRefreshTimer >= interval) {
+          renderer.shadowMap.needsUpdate = true;
+          shadowRefreshTimer = 0;
+          shadowDirty = false;
+        }
+      }
+
       renderer.render(scene, camera);
+      if (!didSignalReadyRef.current) {
+        didSignalReadyRef.current = true;
+        onReadyRef.current?.();
+      }
 
       // Update projected crisp 2D comic speech bubbles & floating score popups (zero GC!)
       const vw = cachedViewportW;
@@ -2867,7 +3281,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const b = bubbleEls.get(npc.config.id);
         if (!b) return;
         if (!npc.group.visible || !npc.activeQuote) {
-          b.root.style.display = 'none';
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
           return;
         }
         _npcHeadPos.set(
@@ -2875,19 +3292,40 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           npc.group.position.y + npc.config.headHeight * npc.popupScale,
           npc.group.position.z
         );
+        _cullSphere.set(_npcHeadPos, 1.5);
+        if (!_frustum.intersectsSphere(_cullSphere)) {
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
+          return;
+        }
         _projPos.copy(_npcHeadPos).project(camera);
         if (_projPos.z > 1 || _projPos.z < -1) {
-          b.root.style.display = 'none';
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
           return;
         }
         const halfBubbleW = Math.min(vw * 0.48, (b.root.offsetWidth || 230) * 0.5 + 8);
-        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, halfBubbleW, Math.max(halfBubbleW, vw - halfBubbleW));
+        const sx = THREE.MathUtils.clamp(
+          (_projPos.x * 0.5 + 0.5) * vw,
+          halfBubbleW,
+          Math.max(halfBubbleW, vw - halfBubbleW)
+        );
         const sy = (-_projPos.y * 0.5 + 0.5) * vh;
         if (sy < -80 || sy > vh + 80) {
-          b.root.style.display = 'none';
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
           return;
         }
-        b.root.style.display = 'block';
+        if (!b.shown) {
+          b.root.style.display = 'block';
+          b.shown = true;
+        }
         b.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       });
 
@@ -2895,23 +3333,47 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const b = bubbleEls.get(res.id);
         if (!b) return;
         if (!res.activeQuote) {
-          b.root.style.display = 'none';
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
+          return;
+        }
+        _cullSphere.set(res.worldAnchor, 1.5);
+        if (!_frustum.intersectsSphere(_cullSphere)) {
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
           return;
         }
         b.text.textContent = `“${res.activeQuote}”`;
         _projPos.copy(res.worldAnchor).project(camera);
         if (_projPos.z > 1 || _projPos.z < -1) {
-          b.root.style.display = 'none';
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
           return;
         }
         const halfBubbleW = Math.min(vw * 0.48, (b.root.offsetWidth || 220) * 0.5 + 8);
-        const sx = THREE.MathUtils.clamp((_projPos.x * 0.5 + 0.5) * vw, halfBubbleW, Math.max(halfBubbleW, vw - halfBubbleW));
+        const sx = THREE.MathUtils.clamp(
+          (_projPos.x * 0.5 + 0.5) * vw,
+          halfBubbleW,
+          Math.max(halfBubbleW, vw - halfBubbleW)
+        );
         const sy = (-_projPos.y * 0.5 + 0.5) * vh;
         if (sy < -80 || sy > vh + 80) {
-          b.root.style.display = 'none';
+          if (b.shown) {
+            b.root.style.display = 'none';
+            b.shown = false;
+          }
           return;
         }
-        b.root.style.display = 'block';
+        if (!b.shown) {
+          b.root.style.display = 'block';
+          b.shown = true;
+        }
         b.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       });
 
@@ -2935,8 +3397,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
+      if (document.pointerLockElement === renderer.domElement) {
+        document.exitPointerLock?.();
+      }
+      onGtaLockChangeRef.current?.(false);
       renderer.domElement.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
@@ -2949,6 +3417,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       rain.dispose();
       if (bubbleLayer) {
         bubbleLayer.innerHTML = '';
+      }
+      syncCanvasSizeRef.current = null;
+      applyQualityRef.current = null;
+      if (keyLight.shadow.map) {
+        keyLight.shadow.map.dispose();
+        keyLight.shadow.map = null;
       }
       world.disposables.forEach((d) => d.dispose());
       envTex.dispose();

@@ -1,13 +1,20 @@
 import React from 'react';
 import { DAMAGE_PHOTOS, type DamagePhotoEntry } from '../data/damagePhotos';
+import { assetUrl } from '../utils/assetUrl';
 
 interface DossierGalleryProps {
   variant: 'detailed' | 'compact';
   onSelectPhoto: (photo: { src: string; title: string; caption?: string }) => void;
+  lang?: 'en' | 'nl';
 }
 
-export const DossierGallery: React.FC<DossierGalleryProps> = ({ variant, onSelectPhoto }) => {
+export const DossierGallery: React.FC<DossierGalleryProps> = ({
+  variant,
+  onSelectPhoto,
+  lang = 'en',
+}) => {
   const isCompact = variant === 'compact';
+  const en = lang === 'en';
 
   return (
     <div
@@ -36,10 +43,10 @@ export const DossierGallery: React.FC<DossierGalleryProps> = ({ variant, onSelec
               })
             }
             className="group relative block w-full cursor-zoom-in overflow-hidden bg-stone-900 text-left"
-            aria-label={`Vergroot foto: ${photo.title}`}
+            aria-label={`${en ? 'Enlarge photo' : 'Vergroot foto'}: ${photo.title}`}
           >
             <img
-              src={photo.src}
+              src={assetUrl(photo.src)}
               alt={isCompact ? photo.label : photo.title}
               loading="lazy"
               decoding="async"
@@ -48,7 +55,7 @@ export const DossierGallery: React.FC<DossierGalleryProps> = ({ variant, onSelec
               } w-full object-cover transition-transform duration-200 group-hover:scale-105`}
             />
             <span className="absolute bottom-2 right-2 rounded bg-black/75 px-2 py-0.5 font-mono text-[11px] font-medium text-white">
-              Vergroot
+              {en ? 'Enlarge' : 'Vergroot'}
             </span>
           </button>
           {isCompact ? (

@@ -1,16 +1,19 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Copy, Download, ExternalLink, Search, Upload, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Link2, Search, Upload, X } from 'lucide-react';
 import { CinematicOverlay } from './components/CinematicOverlay';
 import { DossierGallery } from './components/DossierGallery';
 import { EpicIntro } from './components/EpicIntro';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ForensicAuditView } from './components/ForensicAuditView';
+import { OwnerFeedbackSurvey } from './components/OwnerFeedbackSurvey';
 import { GameHud } from './components/GameHud';
 import { JustenReentranceOverlay } from './components/JustenReentranceOverlay';
 import { MiniGamePickerModal } from './components/MiniGamePickerModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { VVE_ARCHIVE_TIMELINE } from './data/archiveStories';
 import { DAMAGE_PHOTOS } from './data/damagePhotos';
+import { assetUrl } from './utils/assetUrl';
 import {
   INITIAL_CORRESPONDENCE_LOG,
   INITIAL_DOCUMENTS,
@@ -26,6 +29,7 @@ import {
   loadSavedGame,
   type EndingId,
   type QualityMode,
+  type RenderScale,
 } from './game/campaign';
 import type {
   BossResultPayload,
@@ -37,7 +41,6 @@ import type {
   VirtualInputState,
 } from './game/GameCanvas';
 import { WORLD_ITEMS } from './game/gameData';
-import { assetUrl } from './utils/assetUrl';
 
 const GameCanvas = lazy(() =>
   import('./game/GameCanvas').then((m) => ({ default: m.GameCanvas }))
@@ -73,6 +76,7 @@ import {
 
 const STORAGE_KEY = 'vve-dossier-lucellestraat-23-1-v1';
 const MODE_PREF_KEY = 'vve-preferred-mode-v1';
+const DOSSIER_LANG_KEY = 'vve-dossier-lang-v1';
 
 interface PersistedState {
   fields: NoticeFields;
@@ -114,217 +118,217 @@ const ATTACHED_PDFS = [
   {
     title: 'Agenda Tweede ALV / Schriftelijke stemming (11 jan 2027)',
     docNr: 'Digitaal via Twinq · 15:00 uur · Voorzitter G. Bolsenbroek',
-    path: assetUrl('/assets/aistudio/Agenda_Schriftelijke_vergadering___stemming_11-01-2027_fad078c6.pdf'),
+    path: '/assets/aistudio/Agenda_Schriftelijke_vergadering___stemming_11-01-2027_fad078c6.pdf',
     summary:
       'Tweede verplichte ALV zonder video-ondersteuning ("er wordt niets inhoudelijk meer besproken"). Ingekomen stukken 3H/23-1/13-1, herhalingsbesluiten, € 75.000 dakmandaat en begroting 2026–2027 m.i.v. 1 jan 2027.',
   },
   {
     title: 'Stemoverzicht Twinq Tweede ALV (24 dec 2026)',
     docNr: '2 blz. · Voorstelteksten voor stemming 11 jan 2027 · Contactpersoon blanco',
-    path: assetUrl('/assets/aistudio/354_4b02c03e.pdf'),
+    path: '/assets/aistudio/354_4b02c03e.pdf',
     summary:
       'Stemsamenvatting voor de schriftelijke Tweede ALV van 11-01-2027 (nr. 23-1). Opvallend: de voorstelteksten staan alvast in de verleden tijd met "unaniem akkoord" / "verworpen", letterlijk overgenomen uit de ongeldig verklaarde notulen van 9 dec 2026. Stemmen: 3.1/3.3/7.d.1 Voor, 5.1 Blanco, 3.2/4.1/6.1/7.b.1/7.c.1 Tegen.',
   },
   {
     title: 'Uitnodiging schriftelijke Tweede ALV (22 dec 2026)',
     docNr: 'Brief 7020 · Ondertekend door Justen van Leeuwen',
-    path: assetUrl('/assets/aistudio/Brief_7020_20261222_61617113_cdadc82d.pdf'),
+    path: '/assets/aistudio/Brief_7020_20261222_61617113_cdadc82d.pdf',
     summary:
       'Formele oproep voor de tweede ALV op 11 jan 2027 wegens onvoldoende quorum op 9 dec. Opvallend: ondertekend door Justen van Leeuwen ("VvE Manager"), terwijl de notulen van 9 dec stelden dat hij niet meer bij JVB werkt.',
   },
   {
     title: 'E-mail uitnodiging schriftelijke vergadering (22 dec 2026)',
     docNr: 'Gmail · info@jansenvvebeheer.nl (11:33 uur)',
-    path: assetUrl('/assets/aistudio/Gmail_-_Uitnodiging_voor_schriftelijke_vergadering_b38ff6a6.pdf'),
+    path: '/assets/aistudio/Gmail_-_Uitnodiging_voor_schriftelijke_vergadering_b38ff6a6.pdf',
     summary:
       'Companion-mail met de oproep tot inloggen op vergaderen.twinq.nl (contactpersoon G. Bolsenbroek, ondertekening Justen van Leeuwen) met bijlagen Agenda 11-01-2027 en Brief 7020.',
   },
   {
     title: 'E-mailreeks quorum & ongeldige ALV 9 dec (19–22 dec 2026)',
     docNr: 'Gmail · 5 berichten (10 blz.) · R. Vegting ↔ JVB',
-    path: assetUrl('/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf'),
+    path: '/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf',
     summary:
       'Formeel verzoek om presentielijst, volmachten en legitimatieketen (termijn 24 dec). Op 21 dec erkent G. Bolsenbroek schriftelijk dat de volmacht van de grooteigenaar een dag te laat was → ALV 9 dec ongeldig. Op 22 dec breidt Vegting het inzageverzoek historisch uit.',
   },
   {
     title: 'Aanmaning € 392,48 & specificatie dubbele uitbetaling (21 dec 2026)',
     docNr: 'Brief 7020 · Jansen VvE Beheer · Dreiging incasso € 463,71',
-    path: assetUrl('/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf'),
+    path: '/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf',
     summary:
       'Aanmaning wegens openstaand saldo € 392,48 (dreiging incasso € 463,71 excl. rente binnen 15 dagen). Pagina 2 toont dat alle reguliere bijdragen jul–dec 2026 zijn betaald en dat JVB op 24-09-2026 zelf tweemaal € 392,48 uitbetaalde.',
   },
   {
     title: 'Ingekomen Agenderingsverzoek 23-1 (16 nov 2026)',
     docNr: 'R.A. Vegting · € 4.906,36, bouwkundig onderzoek & standleidingen',
-    path: assetUrl('/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf'),
+    path: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
     summary:
       'Formeel verzoek tot drie afzonderlijke besluitpunten (in de mail alle drie genummerd "1."): Lengkeek-uitkering € 4.906,36, onafhankelijk onderzoek gebreken/vocht en onafhankelijke toetsing standleidingen-offerte vs. uitvoering.',
   },
   {
     title: 'Ingekomen Stuk 3H — Verduurzaming op eigen kosten (16 nov 2026)',
     docNr: 'Luke Schut & Hidde Uittenbosch · Vloerisolatie & HR++ glas',
-    path: assetUrl('/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf'),
+    path: '/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf',
     summary:
       'Verzoek tot toestemming voor vloerisolatie boven de onverwarmde bergingen (cellulose/glaswol) en HR++-beglazing met behoud van kunststof kozijnen (verwijzend naar nr. 33HS in 2024).',
   },
   {
     title: 'Ingekomen Stuk 13-1 — Ventilatie badkamer & toilet (27 nov 2026)',
     docNr: 'Niko Kettunen & Vilma Heimonen · De Goede Bouw (incl. tekening)',
-    path: assetUrl('/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf'),
+    path: '/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf',
     summary:
       'Verzoek om toestemming in één keer voor beide opties: (1) aansluiten op bestaand ventilatiekanaal (evt. dakuitmonding openen), of (2) eigen kanaal Ø 150 mm via slaapkamer & CV naar het balkon met RVS gevelkap.',
   },
   {
     title: 'Notulen & Besluitenlijst ALV (9 dec 2026)',
     docNr: 'VvE Lucellestraat 1 t/m 35 · Jansen VvE Beheer',
-    path: assetUrl('/assets/aistudio/Notulen_Algemene_ledenvergadering_09-12-2026_aeea9b5d.pdf'),
+    path: '/assets/aistudio/Notulen_Algemene_ledenvergadering_09-12-2026_aeea9b5d.pdf',
     summary:
       '391 van 721 stemmen (54,23%). Voorzitter G. Bolsenbroek, notulist T. Soomers. € 75.000 dakmandaat en schoorsteenonderhoud aangenomen; 23-1 verzoeken verworpen.',
   },
   {
     title: 'Notulen ALV 9 dec 2026 — extra kopie (notulen2026)',
     docNr: '6 blz. · incl. blanco blz. 4, Besluitenlijst & Actiepuntenlijst',
-    path: assetUrl('/assets/aistudio/notulen2026_41ee20c7.pdf'),
+    path: '/assets/aistudio/notulen2026_41ee20c7.pdf',
     summary:
       'Tweede exemplaar van de notulen, besluitenlijst en actiepuntenlijst (deurdranger hek en rondschrijven spullen bergingsgang) van de later ongeldig verklaarde ALV van 9 december 2026.',
   },
   {
     title: 'Agenda ALV (9 dec 2026)',
     docNr: 'Clubhuis Blauw Wit · 19:30 uur',
-    path: assetUrl('/assets/aistudio/Agenda_09_12_2026_d4e0951a.pdf'),
+    path: '/assets/aistudio/Agenda_09_12_2026_d4e0951a.pdf',
     summary:
       'Oorspronkelijke agenda met ingekomen stukken 3H, 23-1, 13-1 en voorstel € 75.000 dakafwerking.',
   },
   {
     title: 'Dakinspectie VvE Lucellestraat (25 nov 2026)',
     docNr: 'TTC 20000132 · R. Lucas',
-    path: assetUrl('/assets/aistudio/Dak_Inspectie_VvE_Lucellestraat_8de1c1a9.pdf'),
+    path: '/assets/aistudio/Dak_Inspectie_VvE_Lucellestraat_8de1c1a9.pdf',
     summary:
       'Doorgeschroefd kaal bitumen en schoorstenen "Verouderd / plooivorming / Niet Oke". Advies: dakbedekking, isolatie en daktrim binnen 1 jaar vervangen.',
   },
   {
     title: 'Dakinspectie Total Top Care (19 dec 2022)',
     docNr: 'TTC 20000038 · Krzysztof Tomkowski',
-    path: assetUrl('/assets/aistudio/Dakinspectie__2__ee66f922.pdf'),
+    path: '/assets/aistudio/Dakinspectie__2__ee66f922.pdf',
     summary:
       'Lucellestraat 1–35, niet gemineraliseerd bitumen zonder grind. Alle onderdelen in 2022 beoordeeld als "Oke".',
   },
   {
     title: 'Notulen & Agenda ALV 2025 (26 nov 2025)',
     docNr: '381 / 721 stemmen (52,84%) · 125 gestolen VanMoofs',
-    path: assetUrl('/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf'),
+    path: '/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf',
     summary:
       'Politie voert tweemaal gestolen VanMoof-fietsen uit souterrain af (85 + 40); unaniem besluit voor deurdranger hek nr. 1.',
   },
   {
     title: 'Notulen & Agenda ALV 2024 (3 dec 2024)',
     docNr: '472 / 721 stemmen (65,46%) · Dak "in goede staat"',
-    path: assetUrl('/assets/aistudio/Notulen_03_12_2024_86772e08.pdf'),
+    path: '/assets/aistudio/Notulen_03_12_2024_86772e08.pdf',
     summary:
       'Justen van Leeuwen verklaart het dak nog in goede staat en schuift dakonderhoud door; mandaat standleidingen 29/31 en 33/35.',
   },
   {
     title: 'Notulen & Agenda ALV 2023 (29 nov 2023)',
     docNr: '402 / 721 stemmen (55,76%) · Intercom & LED',
-    path: assetUrl('/assets/aistudio/Notulen_29_11_2023_129ea8d6.pdf'),
+    path: '/assets/aistudio/Notulen_29_11_2023_129ea8d6.pdf',
     summary:
       'Aftreden dhr. Vegting uit Technische Commissie; € 50.000 nieuw intercomsysteem en € 12.000 LED-verlichting.',
   },
   {
     title: 'Notulen & Agenda ALV 2022 (23 nov 2022)',
     docNr: '450 / 721 stemmen (62,41%) · Meeuwen, schotels & glasvezel',
-    path: assetUrl('/assets/aistudio/notulen_23_11_2022_5c1cea2a.pdf'),
+    path: '/assets/aistudio/notulen_23_11_2022_5c1cea2a.pdf',
     summary:
       'Verbod op meeuwen voeren met slachtafval en tv-schotels aan de voorgevel; goedkeuring glasvezel dhr. Vegting; € 67.056 schilderwerk.',
   },
   {
     title: 'E-mailreeks verzoek tot evaluatie JVB (17–21 sep 2022)',
     docNr: 'Gmail · 6 berichten · TC, kascommissie & JVB',
-    path: assetUrl('/assets/aistudio/Gmail_-_verzoek_tot_evaluatie_JVB_3c2554b6.pdf'),
+    path: '/assets/aistudio/Gmail_-_verzoek_tot_evaluatie_JVB_3c2554b6.pdf',
     summary:
       'R. Vegting vraagt om evaluatie van JVB (> € 10.000/jr, gemiste extra ALV, balkoncoating/betonrot). JVB noemt de mail "stemmingmakend", spelt "Vechting" en weigert overleg zonder schriftelijk excuus.',
   },
   {
     title: 'E-mailreeks Agendapunten ALV — TC & JVB (4 jul – 18 sep 2022)',
     docNr: 'Gmail · 7 blz. · R. Vegting, C. Borren & JVB',
-    path: assetUrl('/assets/aistudio/Gmail_-_Agendapunten_ALV_-_Lucellestraat_VVE_6191223f.pdf'),
+    path: '/assets/aistudio/Gmail_-_Agendapunten_ALV_-_Lucellestraat_VVE_6191223f.pdf',
     summary:
       'Glasvezel, zonnepanelencommissie, planning standleidingen (2 portieken in 2020, 1 in 2021, 1 gepland in 2022), duurzaamheids-MJOP (F→A) en uitblijvende extra maart-ALV met spaarscenario’s.',
   },
   {
     title: 'Notulen & Agenda ALV 2021 (2 nov 2021)',
     docNr: '450 / 721 stemmen (62,41%) · Portiek 5/7 & dakterras',
-    path: assetUrl('/assets/aistudio/notulen_02_11_2021_60cf9f96.pdf'),
+    path: '/assets/aistudio/notulen_02_11_2021_60cf9f96.pdf',
     summary:
       'Aanstelling G. Bolsenbroek als accountmanager; "vuil-water-gevecht" portiek 5/7; afwijzing dakterras LU 35-3 i.v.m. zonnepanelen.',
   },
   {
     title: 'Notulen & Agenda Corona-ALV (21 mei 2021)',
     docNr: '461 / 721 stemmen (63,94%) · Benoeming Vegting in TC',
-    path: assetUrl('/assets/aistudio/Notulen_21_05_2021_d922fc8d.pdf'),
+    path: '/assets/aistudio/Notulen_21_05_2021_d922fc8d.pdf',
     summary:
       'Schriftelijke digitale ALV via Twinq; benoeming R.A. Vegting als technisch commissielid.',
   },
   {
     title: 'Offerte E&E Leidingrenovatie EE2020004 (7 mei 2020)',
     docNr: '5 blz. · € 15.500 excl. btw/portiek · 36 standleidingen',
-    path: assetUrl('/assets/aistudio/7020_-_Offerte_E_E_EE2020004_-_VvE_Lucellestraat_1-35_te_Amsterdam_-_Th_Jansen_Beheer_BV_07052020__2__679ccb05.pdf'),
+    path: '/assets/aistudio/7020_-_Offerte_E_E_EE2020004_-_VvE_Lucellestraat_1-35_te_Amsterdam_-_Th_Jansen_Beheer_BV_07052020__2__679ccb05.pdf',
     summary:
       'Renovatie 36 gietijzeren standleidingen (9 portieken, ca. 12 m) met BRAWO-liner® kousmethode en PVC-liggende leidingen in bergingen. Meerwerk € 100/inlaat, € 395/reparatie; indexering 3%/jr na 01-01-2022.',
   },
   {
     title: 'Notulen Tweede ALV (25 nov 2019)',
     docNr: '391 / 721 stemmen (54,23%) · Portiek 13/15 om 11:00 uur',
-    path: assetUrl('/assets/aistudio/Notulen_25_11_2019_b03550dc.pdf'),
+    path: '/assets/aistudio/Notulen_25_11_2019_b03550dc.pdf',
     summary:
       'Statutair precedent: Tweede ALV na onvoldoende quorum op 14 okt 2019 ter bekrachtiging van jaarrekening, MJOP en standleidingen.',
   },
   {
     title: 'Notulen Eerste ALV (14 okt 2019)',
     docNr: '171 / 721 stemmen (23,72%) · Géén quorum',
-    path: assetUrl('/assets/aistudio/Notulen_14_10_2019_3b5ee5bf.pdf'),
+    path: '/assets/aistudio/Notulen_14_10_2019_3b5ee5bf.pdf',
     summary:
       'Ongeldig quorum (23,72%); Hageman-rapport binnenmuurtjes; standleidingen "grijs gebied".',
   },
   {
     title: 'Hageman-rapport Scheurvorming (25 jan 2019)',
     docNr: 'Dossier 10079 · Adviesbureau ir. J.G. Hageman B.V. (13 blz.)',
-    path: assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf'),
+    path: '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf',
     summary:
       'Inspectie 3-II, 7-III, 23-I en 31-hs (okt 2018). Constatering corrosie stalen liggers in gevels/balkons (o.a. foto 8 bij 23-I en foto 10 lasreparatie) en advies tot hydrofoberen of passieve kathodische bescherming (zinkblokjes).',
   },
   {
     title: 'Notulen ALV 2018 (17 okt 2018)',
     docNr: '481 / 721 stemmen (66,71%) · Woonfonds-volmacht & wespennest',
-    path: assetUrl('/assets/aistudio/Notulen_17_10_2018_cbbd1ed2.pdf'),
+    path: '/assets/aistudio/Notulen_17_10_2018_cbbd1ed2.pdf',
     summary:
       'Klein Tuente noteert dat Woonfonds-volmacht bij vergadering ontbrak; wespennest tussen 15 en 17; scheurenonderzoek.',
   },
   {
     title: 'Notulen ALV 2017 (9 okt 2017)',
     docNr: '471 / 721 stemmen (65,33%) · Ceder, Piggelmee & Liander',
-    path: assetUrl('/assets/aistudio/Notulen_09_10_2017_7740cc1c.pdf'),
+    path: '/assets/aistudio/Notulen_09_10_2017_7740cc1c.pdf',
     summary:
       'Ceder Granidastraat € 1.288,65 gedeeld; recht van overpad Piggelmee; Liander-claim struiken afgewezen.',
   },
   {
     title: 'Notulen Tweede ALV 2016 (14 nov 2016)',
     docNr: '411 / 721 stemmen (57%) · 6 blz. incl. Besluiten- & Actiepuntenlijst',
-    path: assetUrl('/assets/aistudio/notulen2016-2_a8f8c19b.pdf'),
+    path: '/assets/aistudio/notulen2016-2_a8f8c19b.pdf',
     summary:
       'Tweede ALV na onvoldoende 2/3-quorum op 10 okt 2016; bekrachtiging Jaarplan 2017. Actielijst vermeldt afwijzing garantie balkoncoating door Almex (24-09-2018), rookgasafvoeren Ø 50 mm en eerste standleidingsegment portiek 33/35.',
   },
   {
     title: 'Notulen Eerste ALV 2016 (10 okt 2016)',
     docNr: '441 / 721 stemmen (61,17%) · 6 blz. incl. Besluiten- & Actiepuntenlijst',
-    path: assetUrl('/assets/aistudio/notulen2016_e8fcc1e4.pdf'),
+    path: '/assets/aistudio/notulen2016_e8fcc1e4.pdf',
     summary:
       'Te weinig stemmen voor 2/3-quorum → Tweede ALV op 14 nov 2016. Illegale stroomaftap in bergingen, ratten/Rentokil, tuinhekslot, € 710 camera-onderzoek rookgasafvoeren (te klein bevonden) en boekjaar ongewijzigd (art. 45.3 AvS).',
   },
   {
     title: 'Agenda ALV 2016 (10 okt 2016)',
     docNr: 'Oudste stuk in dossier · Waternet & boekjaar',
-    path: assetUrl('/assets/aistudio/Agenda_10_10_2016_6e763fa2.pdf'),
+    path: '/assets/aistudio/Agenda_10_10_2016_6e763fa2.pdf',
     summary:
       'Overstap naar rechtstreekse Waternet-incasso en toetsing boekjaar vs. art. 45.3 Akte van Splitsing.',
   },
@@ -344,6 +348,8 @@ export default function App() {
   const [musicTrack, setMusicTrack] = useState<MusicTrackId>('bossa');
   const [dossierOpen, setDossierOpen] = useState<boolean>(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'dossier') return true;
       return window.localStorage.getItem(MODE_PREF_KEY) === 'dossier';
     } catch {
       return false;
@@ -351,11 +357,14 @@ export default function App() {
   });
   const [showEpicIntro, setShowEpicIntro] = useState<boolean>(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'dossier') return false;
       return window.localStorage.getItem(MODE_PREF_KEY) !== 'dossier';
     } catch {
       return true;
     }
   });
+  const [formalLinkCopied, setFormalLinkCopied] = useState(false);
   const [cinematicMode, setCinematicMode] = useState(() => {
     try {
       return window.localStorage.getItem('vve-cinematic-mode') !== 'off';
@@ -371,12 +380,22 @@ export default function App() {
       return 'auto';
     }
   });
+  const [renderScale, setRenderScale] = useState<RenderScale>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('vve-render-scale'));
+      if (saved === 0.5 || saved === 0.75 || saved === 1 || saved === 1.25) return saved;
+      return 1;
+    } catch {
+      return 1;
+    }
+  });
   const [savedGame, setSavedGame] = useState(() => loadSavedGame());
   const [miniGamePickerOpen, setMiniGamePickerOpen] = useState(false);
   const pickerLaunchTimerRef = useRef<number | null>(null);
   const [justenReentranceOpen, setJustenReentranceOpen] = useState(false);
   const justenAutoShownRef = useRef(false);
   const [confirmRestartMode, setConfirmRestartMode] = useState<'game' | 'intro-new' | null>(null);
+  const [sceneReady, setSceneReady] = useState(false);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [hudPhotoOpen, setHudPhotoOpen] = useState(false);
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
@@ -471,6 +490,14 @@ export default function App() {
       // Ignore storage restrictions
     }
   }, [qualityMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('vve-render-scale', String(renderScale));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [renderScale]);
 
   useEffect(() => {
     return () => {
@@ -654,9 +681,51 @@ export default function App() {
     }));
   }, [bossState.practice, restoreTrackAfterBoss]);
 
-  // Legal Dossier State (persisted in localStorage)
-  const [activeTab, setActiveTab] = useState<ViewTab | 'kroniek' | 'kaart' | 'bronnen'>('brief');
+  // Legal Dossier State (persisted in localStorage, supports ?tab=ubo / ?tab=poll deep links)
+  const [activeTab, setActiveTab] = useState<
+    ViewTab | 'kroniek' | 'ubo' | 'poll' | 'kaart' | 'bronnen'
+  >(() => {
+    try {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (
+        tab === 'brief' ||
+        tab === 'stukken' ||
+        tab === 'termijnen' ||
+        tab === 'quorum' ||
+        tab === 'kroniek' ||
+        tab === 'ubo' ||
+        tab === 'poll' ||
+        tab === 'kaart' ||
+        tab === 'bronnen'
+      ) {
+        return tab;
+      }
+      if (new URLSearchParams(window.location.search).get('mode') === 'dossier') {
+        return 'ubo';
+      }
+      return 'brief';
+    } catch {
+      return 'brief';
+    }
+  });
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+  const [gtaLocked, setGtaLocked] = useState(false);
+  const [dossierLang, setDossierLang] = useState<'en' | 'nl'>(() => {
+    try {
+      return window.localStorage.getItem(DOSSIER_LANG_KEY) === 'nl' ? 'nl' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const en = dossierLang === 'en';
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(DOSSIER_LANG_KEY, dossierLang);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [dossierLang]);
 
   useEffect(() => {
     const onQuota = () => setGmpQuotaExceeded(true);
@@ -697,9 +766,9 @@ export default function App() {
     a.download = `vve-dossier-23-1-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setBackupNotice('Back-up gedownload als JSON.');
+    setBackupNotice(en ? 'Backup downloaded as JSON.' : 'Back-up gedownload als JSON.');
     window.setTimeout(() => setBackupNotice(null), 3000);
-  }, [fields, appliedFixIds, documents, logs, quorumCalc]);
+  }, [fields, appliedFixIds, documents, logs, quorumCalc, en]);
 
   const handleImportBackup = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -710,7 +779,7 @@ export default function App() {
       try {
         const parsed: unknown = JSON.parse(String(reader.result));
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          setBackupNotice('Ongeldig back-upbestand.');
+          setBackupNotice(en ? 'Invalid backup file.' : 'Ongeldig back-upbestand.');
           window.setTimeout(() => setBackupNotice(null), 3500);
           return;
         }
@@ -721,7 +790,7 @@ export default function App() {
           Array.isArray(data.fields) ||
           !Array.isArray(data.documents)
         ) {
-          setBackupNotice('Ongeldig back-upbestand.');
+          setBackupNotice(en ? 'Invalid backup file.' : 'Ongeldig back-upbestand.');
           window.setTimeout(() => setBackupNotice(null), 3500);
           return;
         }
@@ -734,14 +803,16 @@ export default function App() {
         if (data.quorumCalc && typeof data.quorumCalc === 'object' && !Array.isArray(data.quorumCalc)) {
           setQuorumCalc({ ...INITIAL_QUORUM_CALC, ...data.quorumCalc });
         }
-        setBackupNotice('Dossier succesvol hersteld vanuit JSON.');
+        setBackupNotice(
+          en ? 'Dossier successfully restored from JSON.' : 'Dossier succesvol hersteld vanuit JSON.'
+        );
       } catch {
-        setBackupNotice('Kon JSON-bestand niet lezen.');
+        setBackupNotice(en ? 'Could not read JSON file.' : 'Kon JSON-bestand niet lezen.');
       }
       window.setTimeout(() => setBackupNotice(null), 3500);
     };
     reader.readAsText(file);
-  }, []);
+  }, [en]);
 
   useEffect(() => {
     try {
@@ -846,15 +917,32 @@ export default function App() {
     setLogs((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const navItems: { id: ViewTab | 'kroniek' | 'kaart' | 'bronnen'; label: string }[] = [
-    { id: 'brief', label: 'Brief & Tekst' },
-    { id: 'stukken', label: 'Stukken (5:126 BW)' },
-    { id: 'termijnen', label: 'Termijnen' },
-    { id: 'quorum', label: 'Stemtelling & Quorum' },
-    { id: 'kroniek', label: 'Kroniek (2016–2027)' },
-    { id: 'kaart', label: 'Kaart' },
-    { id: 'bronnen', label: "Bronstukken (PDF's)" },
-  ];
+  const navItems: {
+    id: ViewTab | 'kroniek' | 'ubo' | 'poll' | 'kaart' | 'bronnen';
+    label: string;
+  }[] = en
+    ? [
+        { id: 'brief', label: 'Notice & Text' },
+        { id: 'stukken', label: 'Records (5:126 BW)' },
+        { id: 'termijnen', label: 'Deadlines' },
+        { id: 'quorum', label: 'Voting & Quorum' },
+        { id: 'kroniek', label: 'Chronicle (2016–2027)' },
+        { id: 'ubo', label: 'UBO & Conflict Audit' },
+        { id: 'poll', label: 'Owner Poll' },
+        { id: 'kaart', label: 'Map' },
+        { id: 'bronnen', label: 'Source PDFs' },
+      ]
+    : [
+        { id: 'brief', label: 'Brief & tekst' },
+        { id: 'stukken', label: 'Stukken (5:126 BW)' },
+        { id: 'termijnen', label: 'Termijnen' },
+        { id: 'quorum', label: 'Stemming & quorum' },
+        { id: 'kroniek', label: 'Kroniek (2016–2027)' },
+        { id: 'ubo', label: 'UBO- & belangenonderzoek' },
+        { id: 'poll', label: 'Eigenarenpeiling' },
+        { id: 'kaart', label: 'Kaart' },
+        { id: 'bronnen', label: 'Bronstukken' },
+      ];
 
   const storyItems = useMemo(
     () => WORLD_ITEMS.filter((item) => item.category === 'verhaal'),
@@ -930,12 +1018,12 @@ export default function App() {
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
-              href="https://developers.google.com/maps/documentation/javascript/error-messages#over-query-limit"
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-amber-950 underline hover:text-amber-800"
             >
-              Google Maps documentation
+              maps developer site
             </a>{' '}
             for instructions to update your account.
           </span>
@@ -963,11 +1051,7 @@ export default function App() {
       >
         <Suspense
           fallback={
-            <div className="flex h-full w-full items-center justify-center bg-[#7bb2e8] text-white">
-              <p className="rounded-lg bg-slate-900/40 px-4 py-2 text-sm font-medium backdrop-blur-sm">
-                3D-wereld laden…
-              </p>
-            </div>
+            <div className="flex h-full w-full items-center justify-center bg-[#0a0f18]" />
           }
         >
           <GameCanvas
@@ -975,6 +1059,7 @@ export default function App() {
             cameraPreset={cameraPreset}
             mood={mood}
             qualityMode={qualityMode}
+            renderScale={renderScale}
             cinematicMode={cinematicMode}
             resetToken={resetToken}
             summonNpcToken={summonNpcToken}
@@ -997,6 +1082,8 @@ export default function App() {
             virtualInputRef={virtualInputRef}
             actionQueueRef={actionQueueRef}
             onSnapshot={handleSnapshot}
+            onGtaLockChange={setGtaLocked}
+            onReady={() => setSceneReady(true)}
           />
         </Suspense>
       </ErrorBoundary>
@@ -1006,40 +1093,46 @@ export default function App() {
         snapshot={snapshot}
       />
 
-      {/* Ultimate Pre-Game Loading Screen & Wacky Intro Montage */}
-      {showEpicIntro && !dossierOpen && (
-        <EpicIntro
-          muted={muted}
-          savedGame={savedGame}
-          onToggleMute={handleToggleMute}
-          onStart={() => {
-            gameAudio.playFanfare();
-            if (musicOn && !muted) {
+      {/* Redesigned Instant-Start Opening Screen over live 3D scene */}
+      <AnimatePresence>
+        {showEpicIntro && !dossierOpen && (
+          <EpicIntro
+            key="epic-intro"
+            muted={muted}
+            sceneReady={sceneReady}
+            savedGame={savedGame}
+            lang={dossierLang}
+            onToggleLang={() => setDossierLang((prev) => (prev === 'en' ? 'nl' : 'en'))}
+            onToggleMute={handleToggleMute}
+            onStart={() => {
+              gameAudio.muted = false;
+              setMuted(false);
+              setMusicOn(true);
+              gameAudio.playFanfare();
               gameAudio.startTrack(musicTrack);
-            } else {
+              setShowEpicIntro(false);
+              setPhase('playing');
+            }}
+            onStartNew={handleStartNew}
+            onSkip={() => {
+              if (musicOn && !muted) {
+                gameAudio.startTrack(musicTrack);
+              } else {
+                gameAudio.stopMusic();
+              }
+              handleSetPreferredMode('game');
+              setShowEpicIntro(false);
+            }}
+            onOpenDossier={() => {
               gameAudio.stopMusic();
-            }
-            setShowEpicIntro(false);
-            setPhase('playing');
-          }}
-          onStartNew={handleStartNew}
-          onSkip={() => {
-            if (musicOn && !muted) {
-              gameAudio.startTrack(musicTrack);
-            } else {
-              gameAudio.stopMusic();
-            }
-            handleSetPreferredMode('game');
-            setShowEpicIntro(false);
-          }}
-          onOpenDossier={() => {
-            gameAudio.stopMusic();
-            handleSetPreferredMode('dossier');
-            setShowEpicIntro(false);
-            setDossierOpen(true);
-          }}
-        />
-      )}
+              handleSetPreferredMode('dossier');
+              setActiveTab('ubo');
+              setShowEpicIntro(false);
+              setDossierOpen(true);
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Non-occluding Game HUD */}
       {!dossierOpen && !showEpicIntro && (
@@ -1048,17 +1141,21 @@ export default function App() {
           cameraPreset={cameraPreset}
           mood={mood}
           qualityMode={qualityMode}
+          renderScale={renderScale}
           savedGame={savedGame}
           muted={muted}
           musicOn={musicOn}
           musicTrack={musicTrack}
           cinematicMode={cinematicMode}
+          lang={dossierLang}
+          onToggleLang={() => setDossierLang((prev) => (prev === 'en' ? 'nl' : 'en'))}
           onToggleCinematic={() => setCinematicMode((value) => !value)}
           onStartGame={handleStartGame}
           onRestart={handleRestart}
           onChangeCamera={setCameraPreset}
           onCycleMood={handleCycleMood}
           onCycleQuality={handleCycleQuality}
+          onChangeRenderScale={setRenderScale}
           onToggleMute={handleToggleMute}
           onToggleMusic={handleToggleMusic}
           onCycleTrack={handleCycleTrack}
@@ -1081,6 +1178,10 @@ export default function App() {
           bingoOpen={bingoOpen}
           onBingoOpenChange={setBingoOpen}
           onPhotoLightboxChange={setHudPhotoOpen}
+          gtaLocked={gtaLocked}
+          onToggleGtaLock={() => {
+            actionQueueRef.current.toggleGtaLock = true;
+          }}
           virtualInputRef={virtualInputRef}
           actionQueueRef={actionQueueRef}
         />
@@ -1241,12 +1342,12 @@ export default function App() {
       {dossierOpen && (
         <div className="fixed inset-0 z-30 overflow-y-auto bg-[#F8F7F4] text-[#1C1917]">
           <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white">
-            <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
+            <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-6 py-4">
               <span className="font-[var(--font-display)] text-lg font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0">
                 VvE Dossier
               </span>
 
-              <nav aria-label="Dossieronderdelen" className="hidden xl:flex items-center gap-5">
+              <nav aria-label="Dossieronderdelen" className="hidden lg:flex items-center gap-3.5 xl:gap-5">
                 {navItems.map((item) => {
                   const isActive = activeTab === item.id;
                   return (
@@ -1254,7 +1355,7 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveTab(item.id)}
-                      className={`border-b-2 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      className={`border-b-2 py-1 text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                         isActive
                           ? 'border-[#1E3A8A] text-stone-900'
                           : 'border-transparent text-stone-600 hover:text-stone-900'
@@ -1267,26 +1368,51 @@ export default function App() {
               </nav>
 
               <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                <div
+                  role="group"
+                  aria-label={en ? 'Dossier language' : 'Dossiertaalschakelaar'}
+                  className="inline-flex rounded-lg border border-stone-300 bg-stone-100 p-0.5 text-[11px] font-semibold"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setDossierLang('en')}
+                    className={`rounded-md px-2 py-1 transition-colors ${
+                      en ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDossierLang('nl')}
+                    className={`rounded-md px-2 py-1 transition-colors ${
+                      !en ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    NL
+                  </button>
+                </div>
+
                 <PWAInstallButton />
 
                 <button
                   type="button"
                   onClick={handleExportBackup}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap hover:bg-stone-50"
-                  title="Exporteer dossierstatus als JSON-back-up"
+                  title={en ? 'Export dossier state as JSON backup' : 'Exporteer dossierstatus als JSON-back-up'}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Exporteer</span>
+                  <span className="hidden sm:inline">{en ? 'Export' : 'Exporteer'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => importInputRef.current?.click()}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap hover:bg-stone-50"
-                  title="Importeer JSON-back-up"
+                  title={en ? 'Import JSON backup' : 'Importeer JSON-back-up'}
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Importeer</span>
+                  <span className="hidden sm:inline">{en ? 'Import' : 'Importeer'}</span>
                 </button>
                 <input
                   ref={importInputRef}
@@ -1298,6 +1424,37 @@ export default function App() {
 
                 <button
                   type="button"
+                  onClick={() => {
+                    const url = `${window.location.origin}${window.location.pathname}?mode=dossier&tab=${activeTab}`;
+                    navigator.clipboard?.writeText(url).catch(() => undefined);
+                    setFormalLinkCopied(true);
+                    window.setTimeout(() => setFormalLinkCopied(false), 2000);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-950 whitespace-nowrap hover:bg-amber-100"
+                  title={
+                    en
+                      ? 'Copy direct formal dossier link (skips game intro)'
+                      : 'Kopieer directe formele dossierlink (zonder game-intro)'
+                  }
+                >
+                  {formalLinkCopied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {formalLinkCopied
+                      ? en
+                        ? 'Link copied'
+                        : 'Link gekopieerd'
+                      : en
+                        ? 'Formal Link'
+                        : 'Formele link'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleCopyFromHeader}
                   className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 whitespace-nowrap hover:bg-stone-50"
                 >
@@ -1306,7 +1463,9 @@ export default function App() {
                   ) : (
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  <span>{headerCopied ? 'Gekopieerd' : 'Kopieer e-mail'}</span>
+                  <span>
+                    {headerCopied ? (en ? 'Copied' : 'Gekopieerd') : en ? 'Copy Email' : 'Kopieer e-mail'}
+                  </span>
                 </button>
 
                 <button
@@ -1319,7 +1478,7 @@ export default function App() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white whitespace-nowrap hover:bg-[#172D6E]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Terug naar 3D-spel</span>
+                  <span>{en ? 'Back to 3D Game' : 'Terug naar 3D-spel'}</span>
                 </button>
               </div>
             </div>
@@ -1329,7 +1488,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="flex xl:hidden items-center overflow-x-auto sm:flex-wrap sm:overflow-visible border-t border-stone-200 px-4 sm:px-6 gap-x-5 gap-y-0">
+            <div className="flex lg:hidden overflow-x-auto border-t border-stone-200 px-6 gap-5">
               {navItems.map((item) => {
                 const isActive = activeTab === item.id;
                 return (
@@ -1352,13 +1511,17 @@ export default function App() {
 
           <main className="mx-auto max-w-[1200px] px-6 py-8">
             <ErrorBoundary
-              title="Dossieronderdeel kon niet worden geladen"
-              description="Probeer het onderdeel opnieuw te openen of kies een ander tabblad."
+              title={en ? 'Dossier module failed to load' : 'Dossieronderdeel kon niet worden geladen'}
+              description={
+                en
+                  ? 'Try reopening this section or switch to another tab.'
+                  : 'Probeer het onderdeel opnieuw te openen of kies een ander tabblad.'
+              }
             >
               <Suspense
                 fallback={
                   <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-                    Onderdeel laden…
+                    {en ? 'Loading section…' : 'Onderdeel laden…'}
                   </div>
                 }
               >
@@ -1371,6 +1534,7 @@ export default function App() {
                     onUpdateField={handleUpdateField}
                     onResetDefaults={handleResetDefaults}
                     composedText={composedText}
+                    lang={dossierLang}
                   />
                 )}
 
@@ -1381,15 +1545,24 @@ export default function App() {
                     logs={logs}
                     onAddLog={handleAddLog}
                     onDeleteLog={handleDeleteLog}
+                    lang={dossierLang}
                   />
                 )}
 
                 {activeTab === 'termijnen' && (
-                  <TimelineCalendar fields={effectiveFields} onUpdateField={handleUpdateField} />
+                  <TimelineCalendar
+                    fields={effectiveFields}
+                    onUpdateField={handleUpdateField}
+                    lang={dossierLang}
+                  />
                 )}
 
                 {activeTab === 'quorum' && (
-                  <QuorumCalculator calc={quorumCalc} onChange={setQuorumCalc} />
+                  <QuorumCalculator
+                    calc={quorumCalc}
+                    onChange={setQuorumCalc}
+                    lang={dossierLang}
+                  />
                 )}
               </Suspense>
             </ErrorBoundary>
@@ -1398,11 +1571,14 @@ export default function App() {
               <div className="space-y-8">
                 <div>
                   <h2 className="font-[var(--font-display)] text-2xl font-medium text-stone-900">
-                    VvE-Kroniek Lucellestraat 1–35 (2016–2027)
+                    {en
+                      ? 'VvE Chronicle Lucellestraat 1–35 (2016–2027)'
+                      : 'VvE-Kroniek Lucellestraat 1–35 (2016–2027)'}
                   </h2>
                   <p className="mt-1 text-sm text-stone-600">
-                    Alle {storyItems.length} historische verhalen uit het 3D-spel, de schadefoto&rsquo;s
-                    van 23-1 en de volledige tijdlijn van ruim 10 jaar ALV-notulen (721 stemmen totaal).
+                    {en
+                      ? `All ${storyItems.length} archival stories from the 3D world, 23-1 damage photos, and the 10-year AGM minutes timeline (721 total votes).`
+                      : `Alle ${storyItems.length} historische verhalen uit het 3D-spel, de schadefoto’s van 23-1 en de volledige tijdlijn van ruim 10 jaar ALV-notulen (721 stemmen totaal).`}
                   </p>
                 </div>
 
@@ -1412,22 +1588,25 @@ export default function App() {
                     <div className="md:col-span-7 bg-stone-100">
                       <img
                         src={assetUrl('/assets/aistudio/image_29e23d0b.png')}
-                        alt="Straataanzicht VvE Lucellestraat 1 t/m 35 te Amsterdam"
+                        alt={
+                          en
+                            ? 'Street facade VvE Lucellestraat 1 to 35 in Amsterdam'
+                            : 'Straataanzicht VvE Lucellestraat 1 t/m 35 te Amsterdam'
+                        }
                         className="h-64 w-full object-cover md:h-72"
                       />
                     </div>
                     <figcaption className="flex flex-col justify-center space-y-2 p-6 md:col-span-5">
                       <p className="font-mono text-xs uppercase tracking-wider text-stone-500">
-                        Straatbeeld &amp; Gevelreferentie
+                        {en ? 'Streetscape & Facade Reference' : 'Straatbeeld & Gevelreferentie'}
                       </p>
                       <h3 className="text-lg font-semibold text-stone-900">
-                        VvE Lucellestraat 1 t/m 35 (Amsterdam)
+                        VvE Lucellestraat 1–35 (Amsterdam)
                       </h3>
                       <p className="text-sm leading-relaxed text-stone-600">
-                        De 3D-wereld is gemodelleerd naar het werkelijke portiekcomplex: zandgele
-                        baksteen, witte kunststof kozijnen, souterrain-pijlers, verticale
-                        trappenhuisramen met gebogen portiekluifels, crèmekleurig dakoverstek,
-                        gevelgroen en de klinkerstraat met drempelmarkering.
+                        {en
+                          ? 'The 3D world is modeled directly on the actual portico block: sand-yellow brick, white window frames, basement piers, vertical stairwell glazing with arched portico canopies, cream eaves, facade greenery, and the brick street with speed-hump markings.'
+                          : 'De 3D-wereld is gemodelleerd naar het werkelijke portiekcomplex: zandgele baksteen, witte kunststof kozijnen, souterrain-pijlers, verticale trappenhuisramen met gebogen portiekluifels, crèmekleurig dakoverstek, gevelgroen en de klinkerstraat met drempelmarkering.'}
                       </p>
                     </figcaption>
                   </div>
@@ -1437,7 +1616,9 @@ export default function App() {
                 <section className="space-y-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-[#1E3A8A]">
-                      Eigendomsstructuur, bestuur &amp; financiële aandachtspunten
+                      {en
+                        ? 'Ownership structure, governance & financial focus points'
+                        : 'Eigendomsstructuur, bestuur & financiële aandachtspunten'}
                     </h3>
                     <span className="font-mono text-xs text-stone-500">
                       JVB KvK 85147850 · Cavides Holding KvK 64648656
@@ -1452,7 +1633,11 @@ export default function App() {
                     >
                       <img
                         src={assetUrl('/assets/aistudio/Eigendom_en_bestuur_VvE_Lucellestraat_a867add6.png')}
-                        alt="Schema eigendomsstructuur, bestuur en financiële aandachtspunten VvE Lucellestraat"
+                        alt={
+                          en
+                            ? 'Ownership, governance and financial focus chart VvE Lucellestraat'
+                            : 'Schema eigendomsstructuur, bestuur en financiële aandachtspunten VvE Lucellestraat'
+                        }
                         className="w-full object-contain"
                       />
                     </a>
@@ -1460,39 +1645,43 @@ export default function App() {
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div className="rounded border border-stone-200 bg-stone-50 p-3">
                           <p className="font-mono text-[11px] font-semibold uppercase text-stone-500">
-                            Financiële positie JVB (2024)
+                            {en ? 'JVB Financial Position (2024)' : 'Financiële positie JVB (2024)'}
                           </p>
                           <p className="mt-1 text-sm font-semibold text-stone-900">
-                            Eigen vermogen: –€ 21.906
-                          </p>
-                          <p className="text-stone-600">Liquide middelen (31-12-2024): € 380</p>
-                        </div>
-                        <div className="rounded border border-stone-200 bg-stone-50 p-3">
-                          <p className="font-mono text-[11px] font-semibold uppercase text-stone-500">
-                            Schadedossier 2026
-                          </p>
-                          <p className="mt-1 text-sm font-semibold text-stone-900">
-                            Taxatie: € 4.906,36
+                            {en ? 'Equity: –€21,906' : 'Eigen vermogen: –€ 21.906'}
                           </p>
                           <p className="text-stone-600">
-                            Keukenafwerking € 4.513,88 · Beredding € 392,48
+                            {en ? 'Liquid cash (31-12-2024): €380' : 'Liquide middelen (31-12-2024): € 380'}
                           </p>
                         </div>
                         <div className="rounded border border-stone-200 bg-stone-50 p-3">
                           <p className="font-mono text-[11px] font-semibold uppercase text-stone-500">
-                            Onderzoeksvragen
+                            {en ? '2026 Damage Claim' : 'Schadedossier 2026'}
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-stone-900">
+                            {en ? 'Valuation: €4,906.36' : 'Taxatie: € 4.906,36'}
+                          </p>
+                          <p className="text-stone-600">
+                            {en
+                              ? 'Kitchen finishing €4,513.88 · Emergency works €392.48'
+                              : 'Keukenafwerking € 4.513,88 · Beredding € 392,48'}
+                          </p>
+                        </div>
+                        <div className="rounded border border-stone-200 bg-stone-50 p-3">
+                          <p className="font-mono text-[11px] font-semibold uppercase text-stone-500">
+                            {en ? 'Audit Questions' : 'Onderzoeksvragen'}
                           </p>
                           <p className="mt-1 text-stone-700">
-                            Transparantie opdrachtverlening, marktconformiteit offertes, onafhankelijk
-                            toezicht, bestemming uitkering &amp; mogelijke belangenverstrengeling.
+                            {en
+                              ? 'Contracting transparency, market-rate quotes, independent oversight, payout destination & potential conflicts of interest.'
+                              : 'Transparantie opdrachtverlening, marktconformiteit offertes, onafhankelijk toezicht, bestemming uitkering & mogelijke belangenverstrengeling.'}
                           </p>
                         </div>
                       </div>
                       <p className="italic text-stone-500">
-                        Bronvermelding &amp; voorbehoud: op basis van aangeleverde tekstsamenvatting;
-                        onderliggende KvK-stukken, jaarrekening en taxatie zijn nog niet onafhankelijk
-                        gecontroleerd. Verwevenheid en financiële cijfers bewijzen op zichzelf geen
-                        fraude of onrechtmatige geldstromen.
+                        {en
+                          ? 'Source & disclaimer: based on supplied text summaries; underlying KvK filings, financial statements, and valuations have not yet been independently audited. Corporate links and figures do not by themselves prove fraud or unlawful cash flows.'
+                          : 'Bronvermelding & voorbehoud: op basis van aangeleverde tekstsamenvatting; onderliggende KvK-stukken, jaarrekening en taxatie zijn nog niet onafhankelijk gecontroleerd. Verwevenheid en financiële cijfers bewijzen op zichzelf geen fraude of onrechtmatige geldstromen.'}
                       </p>
                     </figcaption>
                   </figure>
@@ -1502,24 +1691,30 @@ export default function App() {
                 <section className="space-y-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-red-800">
-                      Schadefoto&rsquo;s 23-1 vs. Notulen &ldquo;op dit moment geen gebreken&rdquo;
+                      {en
+                        ? 'Damage Photos 23-1 vs. Minutes “op dit moment geen gebreken”'
+                        : 'Schadefoto’s 23-1 vs. Notulen “op dit moment geen gebreken”'}
                     </h3>
                     <span className="font-mono text-xs text-stone-500">
-                      ALV 9 dec 2026 · Foto’s 18 dec 2026 · € 4.906,36 dossier
+                      {en
+                        ? 'AGM 9 Dec 2026 · Photos 18 Dec 2026 · €4,906.36 file'
+                        : 'ALV 9 dec 2026 · Foto’s 18 dec 2026 · € 4.906,36 dossier'}
                     </span>
                   </div>
-                  <DossierGallery variant="detailed" onSelectPhoto={setLightboxPhoto} />
+                  <DossierGallery variant="detailed" onSelectPhoto={setLightboxPhoto} lang={dossierLang} />
                 </section>
 
                 {/* In-Game 3D Chronicle Stories */}
                 <section className="space-y-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-700">
-                      {storyItems.length} Archiefverhalen in de 3D-wereld
+                      {en
+                        ? `${storyItems.length} Archival Stories in the 3D World`
+                        : `${storyItems.length} Archiefverhalen in de 3D-wereld`}
                     </h3>
                     <span className="font-mono text-xs tabular-nums text-stone-500">
                       {storyItems.filter((s) => snapshot.collectedIds.includes(s.id)).length} /{' '}
-                      {storyItems.length} gevonden in 3D
+                      {storyItems.length} {en ? 'discovered in 3D' : 'gevonden in 3D'}
                     </span>
                   </div>
 
@@ -1527,16 +1722,16 @@ export default function App() {
                     <div className="inline-flex rounded-lg bg-stone-200/70 p-1">
                       {(
                         [
-                          { id: 'alle', label: `Alle (${storyItems.length})` },
+                          { id: 'alle', label: `${en ? 'All' : 'Alle'} (${storyItems.length})` },
                           {
                             id: 'gevonden',
-                            label: `Ontdekt (${
+                            label: `${en ? 'Discovered' : 'Ontdekt'} (${
                               storyItems.filter((s) => snapshot.collectedIds.includes(s.id)).length
                             })`,
                           },
                           {
                             id: 'open',
-                            label: `Nog op kaart (${
+                            label: `${en ? 'On map' : 'Nog op kaart'} (${
                               storyItems.filter((s) => !snapshot.collectedIds.includes(s.id)).length
                             })`,
                           },
@@ -1566,8 +1761,10 @@ export default function App() {
                         type="search"
                         value={storyQuery}
                         onChange={(e) => setStoryQuery(e.target.value)}
-                        placeholder="Zoek op jaar, code of trefwoord..."
-                        aria-label="Zoek archiefverhalen"
+                        placeholder={
+                          en ? 'Search by year, code, or keyword...' : 'Zoek op jaar, code of trefwoord...'
+                        }
+                        aria-label={en ? 'Search archive stories' : 'Zoek archiefverhalen'}
                         className="w-full rounded-lg border border-stone-200 bg-white py-1.5 pl-8 pr-3 text-xs text-stone-800 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
                       />
                     </div>
@@ -1576,7 +1773,9 @@ export default function App() {
                   {filteredStories.length === 0 ? (
                     <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
                       <p className="text-sm text-stone-600">
-                        Geen archiefverhalen gevonden voor deze filtercombinatie.
+                        {en
+                          ? 'No archival stories match this filter combination.'
+                          : 'Geen archiefverhalen gevonden voor deze filtercombinatie.'}
                       </p>
                       <button
                         type="button"
@@ -1586,7 +1785,7 @@ export default function App() {
                         }}
                         className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
                       >
-                        Filters wissen
+                        {en ? 'Clear filters' : 'Filters wissen'}
                       </button>
                     </div>
                   ) : (
@@ -1611,7 +1810,13 @@ export default function App() {
                                   found ? 'text-emerald-700' : 'text-stone-400'
                                 }`}
                               >
-                                {found ? 'Ontdekt in 3D' : 'Nog op de kaart'}
+                                {found
+                                  ? en
+                                    ? 'Discovered in 3D'
+                                    : 'Ontdekt in 3D'
+                                  : en
+                                    ? 'Still on map'
+                                    : 'Nog op de kaart'}
                               </span>
                             </div>
                             <h4 className="mt-1.5 text-base font-semibold text-stone-900">
@@ -1635,10 +1840,10 @@ export default function App() {
                                       })
                                     }
                                     className="group relative overflow-hidden rounded border border-stone-200 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                                    title={`Vergroot: ${photo.caption}`}
+                                    title={`${en ? 'Enlarge' : 'Vergroot'}: ${photo.caption}`}
                                   >
                                     <img
-                                      src={photo.src}
+                                      src={assetUrl(photo.src)}
                                       alt={photo.caption}
                                       className="h-20 w-full object-cover transition-transform duration-200 group-hover:scale-105"
                                     />
@@ -1656,7 +1861,9 @@ export default function App() {
                 {/* Complete 2016-2026 Chronological ALV Archive */}
                 <section className="space-y-3">
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-700">
-                    Volledige Notulen-, E-mail- &amp; Quorumtijdlijn (2016–2027)
+                    {en
+                      ? 'Complete Minutes, Email & Quorum Timeline (2016–2027)'
+                      : 'Volledige Notulen-, E-mail- & Quorumtijdlijn (2016–2027)'}
                   </h3>
                   <div className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
                     {VVE_ARCHIVE_TIMELINE.map((entry) => (
@@ -1679,7 +1886,7 @@ export default function App() {
 
                           {entry.pdfPath && (
                             <a
-                              href={entry.pdfPath}
+                              href={assetUrl(entry.pdfPath)}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
@@ -1702,15 +1909,25 @@ export default function App() {
               </div>
             )}
 
+            {activeTab === 'ubo' && (
+              <ForensicAuditView onOpenSurvey={() => setActiveTab('poll')} lang={dossierLang} />
+            )}
+
+            {activeTab === 'poll' && <OwnerFeedbackSurvey lang={dossierLang} />}
+
             {activeTab === 'kaart' && (
               <ErrorBoundary
-                title="Google Maps kon niet worden geladen"
-                description="Controleer of VITE_GOOGLE_MAPS_API_KEY en het quotum actief zijn."
+                title={en ? 'Google Maps failed to load' : 'Google Maps kon niet worden geladen'}
+                description={
+                  en
+                    ? 'Check whether VITE_GOOGLE_MAPS_API_KEY and quota are active.'
+                    : 'Controleer of VITE_GOOGLE_MAPS_API_KEY en het quotum actief zijn.'
+                }
               >
                 <Suspense
                   fallback={
                     <div className="flex h-[520px] items-center justify-center rounded-lg border border-stone-200 bg-white text-sm text-stone-500">
-                      Kaart laden…
+                      {en ? 'Loading map…' : 'Kaart laden…'}
                     </div>
                   }
                 >
@@ -1723,30 +1940,38 @@ export default function App() {
               <div className="space-y-6">
                 <div>
                   <h2 className="font-[var(--font-display)] text-2xl font-medium text-stone-900">
-                    Bijgevoegde VvE-bronstukken (2016–2027)
+                    {en ? 'Attached VvE Source Records (2016–2027)' : 'Bijgevoegde VvE-bronstukken (2016–2027)'}
                   </h2>
                   <p className="mt-1 text-sm text-stone-600">
-                    Alle verhalen, dakinspectie-defecten en notulenfeiten in het 3D-spel zijn
-                    afkomstig uit deze VvE-documenten en het bijgevoegde straatbeeld.
+                    {en
+                      ? 'Every archival story, roof-inspection defect, and minutes citation in the 3D world comes directly from these VvE filings and reference photos.'
+                      : 'Alle verhalen, dakinspectie-defecten en notulenfeiten in het 3D-spel zijn afkomstig uit deze VvE-documenten en het bijgevoegde straatbeeld.'}
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
                   <img
                     src={assetUrl('/assets/aistudio/image_29e23d0b.png')}
-                    alt="Lucellestraat 1 t/m 35 gevelreferentie"
+                    alt={
+                      en
+                        ? 'Lucellestraat 1 to 35 facade reference'
+                        : 'Lucellestraat 1 t/m 35 gevelreferentie'
+                    }
                     className="h-32 w-full rounded border border-stone-200 object-cover sm:w-52 shrink-0"
                   />
                   <div className="space-y-1">
                     <p className="font-mono text-xs text-stone-500">
-                      Foto · Lucellestraat 1 t/m 35, 1055 HV Amsterdam
+                      {en
+                        ? 'Photo · Lucellestraat 1–35, 1055 HV Amsterdam'
+                        : 'Foto · Lucellestraat 1 t/m 35, 1055 HV Amsterdam'}
                     </p>
                     <h3 className="text-base font-semibold text-stone-900">
-                      Gevel- &amp; Straatbeeld VvE Lucellestraat
+                      {en ? 'Facade & Street View VvE Lucellestraat' : 'Gevel- & Straatbeeld VvE Lucellestraat'}
                     </h3>
                     <p className="text-sm leading-relaxed text-stone-600">
-                      Referentiefoto gebruikt voor de 3D-modellering van het complex, het
-                      souterrain, de vier portieken en de klinkerweg.
+                      {en
+                        ? 'Reference photo used to model the 3D apartment block, basement piers, four porticos, and cobblestone street.'
+                        : 'Referentiefoto gebruikt voor de 3D-modellering van het complex, het souterrain, de vier portieken en de klinkerweg.'}
                     </p>
                   </div>
                 </div>
@@ -1754,20 +1979,28 @@ export default function App() {
                 <div className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
                   <img
                     src={assetUrl('/assets/aistudio/Eigendom_en_bestuur_VvE_Lucellestraat_a867add6.png')}
-                    alt="Eigendomsstructuur, bestuur en financiële aandachtspunten VvE Lucellestraat"
+                    alt={
+                      en
+                        ? 'Ownership, governance and financial focus chart VvE Lucellestraat'
+                        : 'Eigendomsstructuur, bestuur en financiële aandachtspunten VvE Lucellestraat'
+                    }
                     className="h-32 w-full rounded border border-stone-200 object-contain bg-stone-50 sm:w-52 shrink-0"
                   />
                   <div className="space-y-1.5 flex-1">
                     <p className="font-mono text-xs text-stone-500">
-                      Overzicht · Eigendomsstructuur, bestuur &amp; aandachtspunten (te verifiëren)
+                      {en
+                        ? 'Diagram · Ownership structure, governance & focus points (to be verified)'
+                        : 'Overzicht · Eigendomsstructuur, bestuur & aandachtspunten (te verifiëren)'}
                     </p>
                     <h3 className="text-base font-semibold text-stone-900">
-                      Structuurschema Cavides Holding, JVB &amp; Consilium Total Care
+                      {en
+                        ? 'Corporate Structure Chart: Cavides Holding, JVB & Consilium Total Care'
+                        : 'Structuurschema Cavides Holding, JVB & Consilium Total Care'}
                     </h3>
                     <p className="text-xs leading-relaxed text-stone-600">
-                      Gebaseerd op aangeleverde tekstsamenvatting; onderliggende KvK-stukken,
-                      jaarrekening en taxatie niet onafhankelijk gecontroleerd. Verwevenheid en
-                      cijfers bewijzen op zichzelf geen fraude of geldstromen.
+                      {en
+                        ? 'Based on supplied text summaries; underlying KvK filings, accounts, and valuations have not yet been independently audited. Corporate links do not by themselves prove fraud.'
+                        : 'Gebaseerd op aangeleverde tekstsamenvatting; onderliggende KvK-stukken, jaarrekening en taxatie niet onafhankelijk gecontroleerd. Verwevenheid en cijfers bewijzen op zichzelf geen fraude of geldstromen.'}
                     </p>
                   </div>
                   <a
@@ -1777,27 +2010,35 @@ export default function App() {
                     className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Open schema</span>
+                    <span>{en ? 'Open chart' : 'Open schema'}</span>
                   </a>
                 </div>
 
                 <div className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 sm:flex-row sm:items-center">
                   <img
                     src={assetUrl('/assets/aistudio/Ingekomen_stuk_13-1_Foto_6510ea8c.png')}
-                    alt="Technische bijlage ventilatiekanaal badkamer Lucellestraat 13-1 (De Goede Bouwgroep)"
+                    alt={
+                      en
+                        ? 'Technical drawing bathroom exhaust duct Lucellestraat 13-1 (De Goede Bouwgroep)'
+                        : 'Technische bijlage ventilatiekanaal badkamer Lucellestraat 13-1 (De Goede Bouwgroep)'
+                    }
                     className="h-32 w-full rounded border border-stone-200 object-contain bg-stone-50 sm:w-52 shrink-0"
                   />
                   <div className="space-y-1.5 flex-1">
                     <p className="font-mono text-xs text-stone-500">
-                      Technische tekening · Lucellestraat 13-1 · DGB / De Goede Bouwgroep
+                      {en
+                        ? 'Technical drawing · Lucellestraat 13-1 · DGB / De Goede Bouwgroep'
+                        : 'Technische tekening · Lucellestraat 13-1 · DGB / De Goede Bouwgroep'}
                     </p>
                     <h3 className="text-base font-semibold text-stone-900">
-                      Voorgesteld tracé ventilatiekanaal (optie 2 via balkon)
+                      {en
+                        ? 'Proposed Ventilation Duct Route (Option 2 via Balcony)'
+                        : 'Voorgesteld tracé ventilatiekanaal (optie 2 via balkon)'}
                     </h3>
                     <p className="text-xs leading-relaxed text-stone-600">
-                      Spiralietbuis Ø 150 mm (alternatief plat instortkanaal 170 × 80 mm) vanuit de
-                      badkamer (2,4 m²) door plafond/wand langs slaapkamer &amp; CV naar het balkon,
-                      met terugslagkleppen en RVS gevelkap met klep (Ø 150 mm).
+                      {en
+                        ? 'Ø 150 mm spiral duct (alternative 170 × 80 mm flat channel) from bathroom (2.4 m²) past bedroom & boiler to the balcony, fitted with backdraft dampers and stainless steel louvre cowl.'
+                        : 'Spiralietbuis Ø 150 mm (alternatief plat instortkanaal 170 × 80 mm) vanuit de badkamer (2,4 m²) door plafond/wand langs slaapkamer & CV naar het balkon, met terugslagkleppen en RVS gevelkap met klep (Ø 150 mm).'}
                     </p>
                   </div>
                   <a
@@ -1807,32 +2048,43 @@ export default function App() {
                     className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Open tekening</span>
+                    <span>{en ? 'Open drawing' : 'Open tekening'}</span>
                   </a>
                 </div>
 
                 <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
                   <div className="space-y-1">
                     <p className="font-mono text-xs text-stone-500">
-                      Foto’s ({DAMAGE_PHOTOS.length}) · Lucellestraat 23-1 · Schadebewijs ex ALV 9 dec 2026
+                      {en
+                        ? `Photos (${DAMAGE_PHOTOS.length}) · Lucellestraat 23-1 · Damage evidence ex AGM 9 Dec 2026`
+                        : `Foto’s (${DAMAGE_PHOTOS.length}) · Lucellestraat 23-1 · Schadebewijs ex ALV 9 dec 2026`}
                     </p>
                     <h3 className="text-base font-semibold text-stone-900">
-                      Binnenschade: rietplafond, muurscheuren, standleiding-schacht &amp; kozijnen
+                      {en
+                        ? 'Interior Damage: Lath Ceiling, Wall Cracks, Riser Shaft & Frames'
+                        : 'Binnenschade: rietplafond, muurscheuren, standleiding-schacht & kozijnen'}
                     </h3>
                   </div>
-                  <DossierGallery variant="compact" onSelectPhoto={setLightboxPhoto} />
+                  <DossierGallery variant="compact" onSelectPhoto={setLightboxPhoto} lang={dossierLang} />
                 </div>
 
                 <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="inline-flex flex-wrap rounded-lg bg-stone-200/70 p-1">
-                    {(
-                      [
-                        { id: 'alle', label: `Alle (${ATTACHED_PDFS.length})` },
-                        { id: 'notulen', label: 'Notulen & Agenda' },
-                        { id: 'inspectie', label: 'Inspecties & offertes' },
-                        { id: 'correspondentie', label: 'Brieven & e-mails' },
-                        { id: 'ingekomen', label: 'Ingekomen stukken' },
-                      ] as const
+                    {(en
+                      ? ([
+                          { id: 'alle', label: `All (${ATTACHED_PDFS.length})` },
+                          { id: 'notulen', label: 'Minutes & Agendas' },
+                          { id: 'inspectie', label: 'Inspections & Quotes' },
+                          { id: 'correspondentie', label: 'Letters & Emails' },
+                          { id: 'ingekomen', label: 'Incoming Items' },
+                        ] as const)
+                      : ([
+                          { id: 'alle', label: `Alle (${ATTACHED_PDFS.length})` },
+                          { id: 'notulen', label: 'Notulen & Agenda' },
+                          { id: 'inspectie', label: 'Inspecties & offertes' },
+                          { id: 'correspondentie', label: 'Brieven & e-mails' },
+                          { id: 'ingekomen', label: 'Ingekomen stukken' },
+                        ] as const)
                     ).map((cat) => (
                       <button
                         key={cat.id}
@@ -1851,7 +2103,7 @@ export default function App() {
 
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-xs tabular-nums text-stone-500">
-                      {filteredPdfs.length} / {ATTACHED_PDFS.length} stukken
+                      {filteredPdfs.length} / {ATTACHED_PDFS.length} {en ? 'files' : 'stukken'}
                     </span>
                     <div className="relative w-full sm:w-64">
                       <Search
@@ -1862,8 +2114,10 @@ export default function App() {
                         type="search"
                         value={pdfQuery}
                         onChange={(e) => setPdfQuery(e.target.value)}
-                        placeholder="Zoek op jaar, onderwerp of dossier..."
-                        aria-label="Zoek bronstukken"
+                        placeholder={
+                          en ? 'Search by year, topic, or file...' : 'Zoek op jaar, onderwerp of dossier...'
+                        }
+                        aria-label={en ? 'Search source PDFs' : 'Zoek bronstukken'}
                         className="w-full rounded-lg border border-stone-200 bg-white py-1.5 pl-8 pr-3 text-xs text-stone-800 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
                       />
                     </div>
@@ -1873,7 +2127,9 @@ export default function App() {
                 {filteredPdfs.length === 0 ? (
                   <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-stone-200 bg-white p-6 sm:flex-row sm:items-center">
                     <p className="text-sm text-stone-600">
-                      Geen bronstukken gevonden voor deze zoekterm of categorie.
+                      {en
+                        ? 'No source documents match this query or category.'
+                        : 'Geen bronstukken gevonden voor deze zoekterm of categorie.'}
                     </p>
                     <button
                       type="button"
@@ -1883,7 +2139,7 @@ export default function App() {
                       }}
                       className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
                     >
-                      Filters wissen
+                      {en ? 'Clear filters' : 'Filters wissen'}
                     </button>
                   </div>
                 ) : (
@@ -1899,7 +2155,7 @@ export default function App() {
                           <p className="text-sm leading-relaxed text-stone-600">{pdf.summary}</p>
                         </div>
                         <a
-                          href={pdf.path}
+                          href={assetUrl(pdf.path)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
@@ -1914,9 +2170,19 @@ export default function App() {
               </div>
             )}
             <footer className="mt-12 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500">
-              <strong>Privacy / AVG:</strong> Dossierstatus wordt lokaal op dit apparaat opgeslagen
-              (exporteer een JSON-back-up om over te zetten). Deel archief-PDF&rsquo;s met namen of
-              handtekeningen niet zonder toestemming in openbare repositories.
+              {en ? (
+                <>
+                  <strong>Privacy / GDPR:</strong> Dossier edits are stored locally on this device
+                  (export a JSON backup to transfer). Do not publish source PDFs containing owner
+                  names or signatures to public repositories without permission.
+                </>
+              ) : (
+                <>
+                  <strong>Privacy / AVG:</strong> Dossierstatus wordt lokaal op dit apparaat opgeslagen
+                  (exporteer een JSON-back-up om over te zetten). Deel archief-PDF&rsquo;s met namen of
+                  handtekeningen niet zonder toestemming in openbare repositories.
+                </>
+              )}
             </footer>
           </main>
         </div>
@@ -1949,12 +2215,12 @@ export default function App() {
                 className="inline-flex shrink-0 items-center gap-1 rounded border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sluit (Esc)</span>
+                <span>{en ? 'Close (Esc)' : 'Sluit (Esc)'}</span>
               </button>
             </div>
             <div className="flex items-center justify-center bg-black p-2">
               <img
-                src={lightboxPhoto.src}
+                src={assetUrl(lightboxPhoto.src)}
                 alt={lightboxPhoto.title}
                 className="max-h-[76vh] w-auto object-contain"
               />

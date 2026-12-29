@@ -1,0 +1,85 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth, signInWithGoogle, signOutFirebase } from '../firebase';
+
+interface FirebaseAuthContextValue {
+  user: User | null;
+  authReady: boolean;
+  signingIn: boolean;
+  authError: string | null;
+  signIn: () => Promise<void>;
+  signOut: () => Promise<void>;
+  clearAuthError: () => void;
+}
+
+const FirebaseAuthContext = createContext<FirebaseAuthContextValue | null>(null);
+
+export const FirebaseAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(
+      auth,
+      (nextUser) => {
+        setUser(nextUser);
+        setAuthReady(true);
+      },
+      (err) => {
+        setAuthError(err instanceof Error ? err.message : String(err));
+        setAuthReady(true);
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  const signIn = async () => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(msg);
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const signOut = async () => {
+    setAuthError(null);
+    try {
+      await signOutFirebase();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    <FirebaseAuthContext.Provider
+      value={{
+        user,
+        authReady,
+        signingIn,
+        authError,
+        signIn,
+        signOut,
+        clearAuthError: () => setAuthError(null),
+      }}
+    >
+      {children}
+    </FirebaseAuthContext.Provider>
+  );
+};
+
+export function useFirebaseAuth(): FirebaseAuthContextValue {
+  const ctx = useContext(FirebaseAuthContext);
+  if (!ctx) {
+    throw new Error('useFirebaseAuth must be used inside FirebaseAuthProvider');
+  }
+  return ctx;
+}

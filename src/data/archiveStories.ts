@@ -1,4 +1,3 @@
-import { assetUrl } from '../utils/assetUrl';
 export interface ArchiveMeetingSummary {
   id: string;
   date: string;
@@ -24,7 +23,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Camera-onderzoek één trappenhuis (€ 710) goedgekeurd; actielijst (30 mei 2017) concludeert dat de kanalen te klein zijn voor rookgasafvoeren.',
       'Waternet incasseert rechtstreeks; boekjaar blijft ongewijzigd (art. 45.3 AvS); intercomtoestellen voor rekening eigenaar; negatief resultaat € -448,75 t.l.v. reserve.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/notulen2016_e8fcc1e4.pdf'),
+    pdfPath: '/assets/aistudio/notulen2016_e8fcc1e4.pdf',
   },
   {
     id: 'alv-2016-11',
@@ -39,7 +38,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Plumbers & JVB inventariseren de standleidingen ("kwetsbare deel is liggende deel op kelderniveau"); eerste segment portiek 33/35 medio mei 2017. Rookgasafvoeren blijken ca. 50 mm (te klein).',
       'Al in 2016 genoteerd: "Aangegeven wordt dat op de website de status van de actiepunten te volgen is."',
     ],
-    pdfPath: assetUrl('/assets/aistudio/notulen2016-2_a8f8c19b.pdf'),
+    pdfPath: '/assets/aistudio/notulen2016-2_a8f8c19b.pdf',
   },
   {
     id: 'alv-2017-10',
@@ -54,7 +53,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Onderhoudsplan € 123.680 (balkonvloeren, hekwerk, afvoeren) + gefaseerde vervanging standleidingen.',
       'Schadeclaim Liander (verwijderde struiken) afgewezen wegens onvoldoende foto’s; lekkage berging nr. 29 foutief gefactureerd door Plumbers.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_09_10_2017_7740cc1c.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_09_10_2017_7740cc1c.pdf',
   },
   {
     id: 'alv-2018-10',
@@ -69,7 +68,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Wespennest tussen huisnummers 15 en 17 in de berging weg laten halen.',
       'Scheurenonderzoek wegens meer dan 20 jaar geleden verwijderde binnenmuurtjes / lavet / kasten.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_17_10_2018_cbbd1ed2.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_17_10_2018_cbbd1ed2.pdf',
   },
   {
     id: 'rapport-hageman-2019-01',
@@ -84,7 +83,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Oorzaak volgens analyse: corrosie van stalen liggers in gevels en balkons doet het staal uitzetten en drukt metselwerk en betonplaat omhoog (foto 10 toont eerdere las-reparatie aan een uitkragende ligger).',
       'Advies: voegwerk vernieuwen, gevel hydrofoberen of passieve kathodische bescherming (zinkblokjes/patches op stalen liggers). Wijde scheur in 7-III herstellen voor lucht-/geluidsdichtheid.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf'),
+    pdfPath: '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf',
   },
   {
     id: 'alv-2019-10',
@@ -99,7 +98,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Standleiding-onderzoek E&E (€ 6.000): verticale standleiding VvE, horizontale aansluiting eigenaar ("grijs gebied").',
       'Tuin blijft afgesloten i.v.m. BBQ-overlast en inbraak; houten vloerschade dhr. Sterk via opstalverzekering.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_14_10_2019_3b5ee5bf.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_14_10_2019_3b5ee5bf.pdf',
   },
   {
     id: 'alv-2019-11',
@@ -112,7 +111,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Rechtsgeldige Tweede ALV om 11:00 uur in portiek Lucellestraat 13/15 ter bekrachtiging van besluiten.',
       'Belangrijk statutair precedent voor de eis tot uitschrijven van een Tweede ALV na 9 december 2026.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_25_11_2019_b03550dc.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_25_11_2019_b03550dc.pdf',
   },
   {
     id: 'offerte-ee-2020-05',
@@ -126,7 +125,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Offerteprijs € 15.500,- excl. btw per portiek (geldig t/m 01-01-2022, daarna 3%/jr indexering). Meerwerk: instekende inlaten terugfrezen € 100,-/st, plaatselijke reparatie € 395,-/st.',
       'Exclusief containerhuur, energie, asbest en parkeerontheffingen; betaling 25% bij opdracht, 70% wekelijks, 5% na oplevering.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/7020_-_Offerte_E_E_EE2020004_-_VvE_Lucellestraat_1-35_te_Amsterdam_-_Th_Jansen_Beheer_BV_07052020__2__679ccb05.pdf'),
+    pdfPath: '/assets/aistudio/7020_-_Offerte_E_E_EE2020004_-_VvE_Lucellestraat_1-35_te_Amsterdam_-_Th_Jansen_Beheer_BV_07052020__2__679ccb05.pdf',
   },
   {
     id: 'alv-2021-05',
@@ -140,7 +139,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Standleidingen portiek 13/15 en 25/27 gerenoveerd in 2020; kunststof kozijnen gereinigd.',
       'Per abuis geen stemformulier verzonden voor exploitatiebegroting 2021/2022.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_21_05_2021_d922fc8d.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_21_05_2021_d922fc8d.pdf',
   },
   {
     id: 'alv-2021-11',
@@ -155,7 +154,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Aanvraag dakterras LU 35-3 (dhr. Borren) afgewezen wegens oprichting Zonnepaneelcommissie (Heijmans & Bleeker).',
       'Schoorstenen reeds aangemerkt als toekomstige oorzaak van lekkages.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/notulen_02_11_2021_60cf9f96.pdf'),
+    pdfPath: '/assets/aistudio/notulen_02_11_2021_60cf9f96.pdf',
   },
   {
     id: 'email-2022-07-09',
@@ -170,7 +169,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       '12–15 sep 2022: TC-lid Coen Borren (35-3) bevestigt de lakse houding van JVB: de in de vorige ALV beloofde extra maart-vergadering met spaarscenario’s voor verduurzaming is nooit ingepland — en bij doorvragen bleef het stil.',
       '18 sep 2022: Ook van de eerder aangestelde Zonnepanelencommissie werd na benoeming niets meer vernomen; Renger nodigt de TC uit om het beheer vóór de ALV te evalueren.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Gmail_-_Agendapunten_ALV_-_Lucellestraat_VVE_6191223f.pdf'),
+    pdfPath: '/assets/aistudio/Gmail_-_Agendapunten_ALV_-_Lucellestraat_VVE_6191223f.pdf',
   },
   {
     id: 'email-evaluatie-2022-09',
@@ -184,7 +183,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       '19 sep 2022: JVB noemt de mail "stemmingmakend", stelt dat de extra ALV door de grooteigenaar is doorgeschoven en balkoncoating slechts 1 jaar garantie had — en spelt de naam consequent als "Vechting".',
       '20 sep 2022: JVB weigert telefonisch overleg zolang Renger geen schriftelijk excuus stuurt en stopt met CC’en. Op 21 sep verwijst Renger naar de zakelijke overeenkomst en laat het rusten tot de volgende ALV.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Gmail_-_verzoek_tot_evaluatie_JVB_3c2554b6.pdf'),
+    pdfPath: '/assets/aistudio/Gmail_-_verzoek_tot_evaluatie_JVB_3c2554b6.pdf',
   },
   {
     id: 'alv-2022-11',
@@ -198,7 +197,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Aanleg glasvezel op verzoek van dhr. Vegting unaniem goedgekeurd.',
       'Mandaat € 67.056,25 voor schilderwerk trappenhuizen; jaarlijks dakonderhoudscontract aangekondigd.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/notulen_23_11_2022_5c1cea2a.pdf'),
+    pdfPath: '/assets/aistudio/notulen_23_11_2022_5c1cea2a.pdf',
   },
   {
     id: 'alv-2023-11',
@@ -212,7 +211,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Mandaat € 50.000 nieuw intercomsysteem met camera + € 12.000 LED-verlichting (overdag uit).',
       'Negatief resultaat € -1.482,71 ten laste van reserve groot onderhoud.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_29_11_2023_129ea8d6.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_29_11_2023_129ea8d6.pdf',
   },
   {
     id: 'alv-2024-12',
@@ -226,7 +225,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Mandaat € 45.000 voor laatste standleidingen (29/31 en 33/35) en € 20.000 herstel betonschade.',
       'Schoonmaak verhoogd naar 1x per 2 weken (€ 5.279,04) + 4x per jaar voorgevel ramen wassen (€ 1.911,80).',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_03_12_2024_86772e08.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_03_12_2024_86772e08.pdf',
   },
   {
     id: 'alv-2025-11',
@@ -240,7 +239,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Poort bij nr. 1 stond open; unaniem besluit om zo snel mogelijk een deurdranger te plaatsen.',
       'Mandaat € 15.000 voor verduurzamingsonderzoek (80% gesubsidieerd).',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf',
   },
   {
     id: 'ingekomen-3h-2026-11',
@@ -253,7 +252,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Verzoek tot vloerisolatie boven de onverwarmde bergingen (cellulose of glaswol) en vervanging dubbel glas door HR++ met behoud van kunststof kozijnen.',
       'Verwijst naar het vergelijkbare verzoek van nr. 33HS in 2024; uitvoering op eigen kosten door erkende partijen zonder gevelwijziging.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf'),
+    pdfPath: '/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf',
   },
   {
     id: 'ingekomen-2026-11',
@@ -267,7 +266,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Onafhankelijk bouwkundig onderzoek naar resterende gebreken & vochtproblemen.',
       'Onafhankelijke deskundige toetst afwijkingen tussen offerte en uitvoering standleidingen.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf'),
+    pdfPath: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
   },
   {
     id: 'ingekomen-13-1-2026-11',
@@ -281,7 +280,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Optie 1: bestaand ventilatiekanaal (evt. uitmonding op het dak vrijmaken/heropenen).',
       'Optie 2 (bijlage tekening De Goede Bouwgroep): eigen kanaal Ø 150 mm (of 170 × 80 mm) via slaapkamer & CV naar het balkon met terugslagkleppen en RVS gevelkap.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf'),
+    pdfPath: '/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf',
   },
   {
     id: 'alv-2026-12',
@@ -296,7 +295,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Mandaat € 75.000 excl. btw voor dakvervanging + schoorsteenonderhoud aangenomen.',
       'Ter vergadering erkend dat grooteigenaar nodig was voor quorum en volmacht bij opening ontbrak -> grond voor ingebrekestelling ex art. 5:126 BW & eis Tweede ALV.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Notulen_Algemene_ledenvergadering_09-12-2026_aeea9b5d.pdf'),
+    pdfPath: '/assets/aistudio/Notulen_Algemene_ledenvergadering_09-12-2026_aeea9b5d.pdf',
   },
   {
     id: 'email-quorum-2026-12',
@@ -310,7 +309,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       '21 dec 2026 (12:24): G. Bolsenbroek erkent schriftelijk dat de volmacht van de grooteigenaar een dag te laat is verzonden → "Hierdoor is de ALV van 9 december vanwege onvoldoende quorum niet geldig en zal een 2e ALV worden gehouden."',
       '22 dec 2026: Vegting verwerpt "elkaar jarenlang kennen" (verwijst naar Cavides Holding B.V.), breidt het inzageverzoek historisch uit naar alle jaren vanaf aantreden JVB en vraagt opheldering over de aanmaning van € 392,48.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf'),
+    pdfPath: '/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf',
   },
   {
     id: 'aanmaning-2026-12',
@@ -324,7 +323,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Specificatie op pag. 2 bevestigt dat alle reguliere VvE-bijdragen jul–dec 2026 (€ 139,05/mnd) zijn voldaan.',
       'De vordering ontstond doordat JVB zelf op 24-09-2026 tweemaal € 392,48 uitbetaalde (tbot78288534 en tbot78279462) tegenover één keer € 392,48 beredderingskosten op 22-09-2026.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf'),
+    pdfPath: '/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf',
   },
   {
     id: 'stemoverzicht-2026-12',
@@ -338,7 +337,7 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Opmerkelijk detail in de formulering: alle voorstelteksten zijn letterlijk in de verleden tijd overgenomen uit de ongeldig verklaarde notulen van 9 dec 2026 (met "unaniem akkoord" en "verworpen" alvast in de stelling).',
       'Uitgebrachte stemmen (23-1): 3.1 (3H glas), 3.3 (13-1 ventilatie) en 7.d.1 (begroting) Voor · 5.1 (notulen 26 nov 2025) Blanco · 3.2 (23-1), 4.1 (herhalingsbesluiten), 6.1 (€ 75.000 dakmandaat), 7.b.1 (jaarcijfers) en 7.c.1 (kascommissie) Tegen.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/354_4b02c03e.pdf'),
+    pdfPath: '/assets/aistudio/354_4b02c03e.pdf',
   },
   {
     id: 'alv-2027-01',
@@ -352,6 +351,6 @@ export const VVE_ARCHIVE_TIMELINE: ArchiveMeetingSummary[] = [
       'Opmerkelijke slordigheid: in de begeleidende e-mail (22 dec) staat bovenaan “Contactpersoon: G. Bolsenbroek”, maar zowel de uitnodigingsbrief als de e-mail eindigen vrolijk met “Justen van Leeuwen, VvE Manager” — 13 dagen nadat in de notulen van 9 dec stond dat hij niet meer bij JVB in dienst is.',
       'Agenda: ingekomen stukken 3H/23-1/13-1, herhalingsbesluiten, verslag 9-12-2026, dakmandaat € 75.000 excl. btw, jaarcijfers 2025–2026 en begroting 2026–2027 m.i.v. 1 jan 2027.',
     ],
-    pdfPath: assetUrl('/assets/aistudio/Agenda_Schriftelijke_vergadering___stemming_11-01-2027_fad078c6.pdf'),
+    pdfPath: '/assets/aistudio/Agenda_Schriftelijke_vergadering___stemming_11-01-2027_fad078c6.pdf',
   },
 ];

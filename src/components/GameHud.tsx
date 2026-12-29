@@ -14,9 +14,11 @@ import {
   Flame,
   Gamepad2,
   Gauge,
+  Lock,
   MapPin,
   Megaphone,
   Menu,
+  MousePointer,
   Music,
   Play,
   RotateCcw,
@@ -32,13 +34,16 @@ import {
   Zap,
 } from 'lucide-react';
 import { JVB_BINGO_TILES, JVB_EXCUSE_GENERATOR } from '../data/bingoData';
+import { assetUrl } from '../utils/assetUrl';
 import {
   computeAlvPerks,
   ENDING_DETAILS,
   EndingId,
   getCampaignProgress,
   getEndingDetails,
+  RENDER_SCALE_OPTIONS,
   type QualityMode,
+  type RenderScale,
   type SavedGameState,
 } from '../game/campaign';
 import { MUSIC_TRACK_LABELS, MusicTrackId } from '../game/audio';
@@ -63,17 +68,21 @@ interface GameHudProps {
   cameraPreset: CameraPreset;
   mood: GameMood;
   qualityMode: QualityMode;
+  renderScale: RenderScale;
   savedGame?: SavedGameState | null;
   muted: boolean;
   musicOn: boolean;
   musicTrack: MusicTrackId;
   cinematicMode: boolean;
+  lang?: 'en' | 'nl';
+  onToggleLang?: () => void;
   onToggleCinematic: () => void;
   onStartGame: () => void;
   onRestart: () => void;
   onChangeCamera: (preset: CameraPreset) => void;
   onCycleMood: () => void;
   onCycleQuality: () => void;
+  onChangeRenderScale: (scale: RenderScale) => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
   onCycleTrack: () => void;
@@ -87,14 +96,28 @@ interface GameHudProps {
   bingoOpen: boolean;
   onBingoOpenChange: (open: boolean) => void;
   onPhotoLightboxChange?: (open: boolean) => void;
+  gtaLocked?: boolean;
+  onToggleGtaLock?: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   actionQueueRef: React.MutableRefObject<GameActionQueue>;
 }
 
-const MOOD_META: Record<GameMood, { label: string; style: string }> = {
-  zon: { label: 'Zon', style: 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25' },
-  schemer: { label: 'Schemer', style: 'border-orange-400/40 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25' },
-  regen: { label: 'Regen', style: 'border-sky-400/40 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25' },
+const MOOD_META: Record<GameMood, { en: string; nl: string; style: string }> = {
+  zon: {
+    en: 'Sun',
+    nl: 'Zon',
+    style: 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25',
+  },
+  schemer: {
+    en: 'Dusk',
+    nl: 'Schemer',
+    style: 'border-orange-400/40 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25',
+  },
+  regen: {
+    en: 'Rain',
+    nl: 'Regen',
+    style: 'border-sky-400/40 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25',
+  },
 };
 
 export const GameHud: React.FC<GameHudProps> = ({
@@ -102,17 +125,21 @@ export const GameHud: React.FC<GameHudProps> = ({
   cameraPreset,
   mood,
   qualityMode,
+  renderScale,
   savedGame,
   muted,
   musicOn,
   musicTrack,
   cinematicMode,
+  lang = 'en',
+  onToggleLang,
   onToggleCinematic,
   onStartGame,
   onRestart,
   onChangeCamera,
   onCycleMood,
   onCycleQuality,
+  onChangeRenderScale,
   onToggleMute,
   onToggleMusic,
   onCycleTrack,
@@ -126,9 +153,12 @@ export const GameHud: React.FC<GameHudProps> = ({
   bingoOpen,
   onBingoOpenChange,
   onPhotoLightboxChange,
+  gtaLocked = false,
+  onToggleGtaLock,
   virtualInputRef,
   actionQueueRef,
 }) => {
+  const en = lang === 'en';
   const [isShortViewport, setIsShortViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerHeight < 520 : false
   );
@@ -249,12 +279,24 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   const cardAccent =
     activeCard?.category === 'verhaal'
-      ? { border: 'border-purple-400/45', label: 'text-purple-300', tag: 'KRONIEK 2016–2027' }
+      ? {
+          border: 'border-purple-400/45',
+          label: 'text-purple-300',
+          tag: en ? 'CHRONICLE 2016–2027' : 'KRONIEK 2016–2027',
+        }
       : activeCard?.category === 'dakinspectie'
-      ? { border: 'border-amber-400/45', label: 'text-amber-300', tag: 'DAKINSPECTIE' }
+      ? {
+          border: 'border-amber-400/45',
+          label: 'text-amber-300',
+          tag: en ? 'ROOF INSPECTION' : 'DAKINSPECTIE',
+        }
       : activeCard?.category === 'bewijs'
       ? { border: 'border-sky-400/45', label: 'text-sky-300', tag: 'ART. 5:126 BW' }
-      : { border: 'border-emerald-400/45', label: 'text-emerald-300', tag: 'ACTIEPUNT' };
+      : {
+          border: 'border-emerald-400/45',
+          label: 'text-emerald-300',
+          tag: en ? 'ACTION ITEM' : 'ACTIEPUNT',
+        };
 
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -281,7 +323,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               </span>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-slate-200 sm:gap-x-2.5 sm:text-xs">
                 <span>
-                  Dak {roofCollected}/{roofTotal}
+                  {en ? 'Roof' : 'Dak'} {roofCollected}/{roofTotal}
                 </span>
                 <span aria-hidden="true" className="text-white/30">
                   ·
@@ -293,24 +335,26 @@ export const GameHud: React.FC<GameHudProps> = ({
                   ·
                 </span>
                 <span className="text-purple-300">
-                  Kroniek {storyCollected}/{storyTotal}
+                  {en ? 'Chronicle' : 'Kroniek'} {storyCollected}/{storyTotal}
                 </span>
                 <span aria-hidden="true" className="text-white/30">
                   ·
                 </span>
                 <span>
-                  Acties {actionCollected}/{actionTotal}
+                  {en ? 'Actions' : 'Acties'} {actionCollected}/{actionTotal}
                 </span>
                 <span aria-hidden="true" className="text-white/30">
                   ·
                 </span>
                 <span className={snapshot.health > 40 ? 'text-emerald-400' : 'text-amber-400'}>
-                  Geduld {snapshot.health}%
+                  {en ? 'Patience' : 'Geduld'} {snapshot.health}%
                 </span>
                 <span aria-hidden="true" className="text-white/30">
                   ·
                 </span>
-                <span>{snapshot.score} ptn</span>
+                <span>
+                  {snapshot.score} {en ? 'pts' : 'ptn'}
+                </span>
                 {snapshot.bestScore > 0 && (
                   <>
                     <span aria-hidden="true" className="text-white/30">
@@ -331,12 +375,26 @@ export const GameHud: React.FC<GameHudProps> = ({
 
             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] sm:flex-nowrap sm:gap-x-3 sm:text-xs">
               {snapshot.phase === 'playing' && snapshot.nextGoalLabel && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-200 whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    actionQueueRef.current.focusGoal = true;
+                  }}
+                  title={
+                    en
+                      ? 'Click (or press G) to aim camera at the next objective'
+                      : 'Klik (of druk G) om de camera op het volgende doel te richten'
+                  }
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-200 whitespace-nowrap transition-colors hover:border-amber-300 hover:bg-amber-500/25"
+                >
                   <Compass className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
                   <span>
                     {snapshot.nextGoalLabel} ({snapshot.nextGoalDist}m)
                   </span>
-                </span>
+                  <span className="ml-0.5 hidden rounded bg-amber-400/20 px-1 text-[9px] font-bold text-amber-200 sm:inline">
+                    G
+                  </span>
+                </button>
               )}
               {snapshot.phase === 'playing' && snapshot.combo >= 2 && (
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-orange-400/60 bg-orange-500/20 px-2 py-0.5 font-mono text-[11px] font-black text-orange-200 whitespace-nowrap">
@@ -360,12 +418,16 @@ export const GameHud: React.FC<GameHudProps> = ({
                   className="min-w-0 flex-1 truncate text-slate-300"
                   title={
                     readyForAlv && !driving
-                      ? 'Alle kernstukken op zak! Daal af via de oosttrap en versla Geert Bolsenbroek!'
+                      ? en
+                        ? 'All core records collected! Head down the east stairs and confront Geert Bolsenbroek!'
+                        : 'Alle kernstukken op zak! Daal af via de oosttrap en versla Geert Bolsenbroek!'
                       : snapshot.lastEvent
                   }
                 >
                   {readyForAlv && !driving
-                    ? 'Alle kernstukken op zak! Daal af via de oosttrap en versla Geert Bolsenbroek!'
+                    ? en
+                      ? 'All core records collected! Head down the east stairs and confront Geert Bolsenbroek!'
+                      : 'Alle kernstukken op zak! Daal af via de oosttrap en versla Geert Bolsenbroek!'
                     : snapshot.lastEvent}
                 </p>
               )}
@@ -373,6 +435,38 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
 
           <div className="pointer-events-auto relative flex shrink-0 items-center gap-1.5 self-end sm:self-start sm:gap-2">
+            {snapshot.phase === 'playing' && !showTouchControls && onToggleGtaLock && (
+              <button
+                type="button"
+                onClick={onToggleGtaLock}
+                title={
+                  en
+                    ? 'Lock mouse cursor for 360° GTA camera (or press C / middle-click; Esc releases)'
+                    : 'Vergrendel muiscursor voor 360° GTA-camera (of druk C / middelklik; Esc geeft vrij)'
+                }
+                className={`hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
+                  gtaLocked
+                    ? 'border-amber-400/65 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                    : 'border-white/15 bg-[#12161e]/92 text-slate-200 hover:bg-[#1e2636]'
+                }`}
+              >
+                {gtaLocked ? (
+                  <Lock className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                ) : (
+                  <MousePointer className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+                )}
+                <span>
+                  {gtaLocked
+                    ? en
+                      ? 'Mouse Locked (Esc)'
+                      : 'Muis vergrendeld (Esc)'
+                    : en
+                      ? 'GTA Look [C]'
+                      : 'GTA-camera [C]'}
+                </span>
+              </button>
+            )}
+
             {snapshot.phase === 'playing' && (
               <button
                 type="button"
@@ -397,8 +491,23 @@ export const GameHud: React.FC<GameHudProps> = ({
             >
               <FileText className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
               <span className="sm:hidden">Dossier</span>
-              <span className="hidden sm:inline">Juridisch Dossier</span>
+              <span className="hidden sm:inline">
+                {en ? 'Legal Dossier' : 'Juridisch Dossier'}
+              </span>
             </button>
+
+            {onToggleLang && (
+              <button
+                type="button"
+                onClick={onToggleLang}
+                aria-label={en ? 'Switch language to Dutch' : 'Schakel taal naar Engels'}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-[#12161e]/92 px-2 py-1.5 font-mono text-[11px] font-semibold text-white whitespace-nowrap shrink-0 hover:bg-[#1e2636] sm:px-2.5 sm:py-2 sm:text-xs"
+              >
+                <span className={en ? 'text-amber-300' : 'text-slate-400'}>EN</span>
+                <span className="text-white/30">|</span>
+                <span className={!en ? 'text-amber-300' : 'text-slate-400'}>NL</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -448,7 +557,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 >
                   <span className="inline-flex items-center gap-2">
                     <BookOpen className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />
-                    <span>Kroniek 2016–2027</span>
+                    <span>{en ? 'Chronicle 2016–2027' : 'Kroniek 2016–2027'}</span>
                   </span>
                   <span className="font-mono text-[11px] text-purple-300">
                     {storyCollected}/{storyTotal}
@@ -464,7 +573,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-white/10"
                 >
                   <MapPin className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-                  <span>Kaart Lucellestraat</span>
+                  <span>{en ? 'Lucellestraat Map' : 'Kaart Lucellestraat'}</span>
                 </button>
 
                 {snapshot.phase === 'playing' && (
@@ -479,7 +588,15 @@ export const GameHud: React.FC<GameHudProps> = ({
                       className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left font-medium text-amber-200 hover:bg-amber-500/15"
                     >
                       <Swords className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                      <span>{readyForAlv ? 'Start ALV-Eindbaas!' : 'Oefen ALV-Eindbaas'}</span>
+                      <span>
+                        {readyForAlv
+                          ? en
+                            ? 'Start ALV Boss Fight!'
+                            : 'Start ALV-Eindbaas!'
+                          : en
+                            ? 'Practice ALV Boss'
+                            : 'Oefen ALV-Eindbaas'}
+                      </span>
                     </button>
 
                     <button
@@ -491,7 +608,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                       className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-red-200 hover:bg-red-500/15"
                     >
                       <Megaphone className="h-3.5 w-3.5 text-red-300" aria-hidden="true" />
-                      <span>Roep beheerder!</span>
+                      <span>{en ? 'Summon Manager!' : 'Roep beheerder!'}</span>
                     </button>
 
                     <button
@@ -503,7 +620,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                       className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left font-medium text-teal-200 hover:bg-teal-500/15"
                     >
                       <Sparkles className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
-                      <span>Justens Comeback! (22 dec)</span>
+                      <span>
+                        {en ? 'Justen’s Comeback! (Dec 22)' : 'Justens Comeback! (22 dec)'}
+                      </span>
                     </button>
                   </>
                 )}
@@ -521,7 +640,15 @@ export const GameHud: React.FC<GameHudProps> = ({
                     ) : (
                       <Volume2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                     )}
-                    <span>{muted ? 'Alles gedempt' : 'Geluid aan (alles)'}</span>
+                    <span>
+                      {muted
+                        ? en
+                          ? 'All Muted'
+                          : 'Alles gedempt'
+                        : en
+                          ? 'Sound On (All)'
+                          : 'Geluid aan (alles)'}
+                    </span>
                   </span>
                 </button>
 
@@ -532,12 +659,38 @@ export const GameHud: React.FC<GameHudProps> = ({
                 >
                   <span className="inline-flex items-center gap-2">
                     <Gauge className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-                    <span>Grafische stand</span>
+                    <span>{en ? 'Graphics Mode' : 'Grafische modus'}</span>
                   </span>
                   <span className="font-mono text-[11px] text-sky-300">
                     {snapshot.qualityLabel || qualityMode}
                   </span>
                 </button>
+
+                <div className="px-3 py-1.5">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-slate-300">
+                    <span>{en ? 'Render Resolution' : 'Renderresolutie'}</span>
+                    <span className="font-mono text-sky-300">{Math.round(renderScale * 100)}%</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1" role="group" aria-label="Render Resolution">
+                    {RENDER_SCALE_OPTIONS.map((opt) => {
+                      const active = renderScale === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => onChangeRenderScale(opt)}
+                          className={`rounded px-1.5 py-1 font-mono text-[11px] transition-colors ${
+                            active
+                              ? 'bg-sky-500/30 text-sky-200 ring-1 ring-sky-400/60'
+                              : 'bg-white/5 text-slate-300 hover:bg-white/15'
+                          }`}
+                        >
+                          {Math.round(opt * 100)}%
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <button
                   type="button"
@@ -548,7 +701,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-slate-200 hover:bg-white/10"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Herstart spel</span>
+                  <span>{en ? 'Restart Game' : 'Spel herstarten'}</span>
                 </button>
               </div>
               </>
@@ -568,7 +721,8 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <div className="flex items-start justify-between gap-2.5">
                     <p className={`min-w-0 flex-1 font-mono text-[11px] leading-snug ${cardAccent.label}`}>
                       {cardAccent.tag} · {activeCard.code}
-                      {activeCard.year ? ` · ${activeCard.year}` : ''} · +{activeCard.points} ptn
+                      {activeCard.year ? ` · ${activeCard.year}` : ''} · +{activeCard.points}{' '}
+                      {en ? 'pts' : 'ptn'}
                     </p>
                     <button
                       type="button"
@@ -576,7 +730,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                       className="inline-flex shrink-0 items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300 whitespace-nowrap hover:bg-white/10 hover:text-white"
                     >
                       <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span>Sluit (Q)</span>
+                      <span>{en ? 'Close (Q)' : 'Sluit (Q)'}</span>
                     </button>
                   </div>
                   <h3 className="mt-1 font-[var(--font-display)] text-base font-medium text-white">
@@ -589,7 +743,13 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onClick={() => setDetailExpanded((v) => !v)}
                 className="text-[11px] font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200"
               >
-                {detailExpanded ? 'Minder tekst ▲' : 'Lees meer ▼'}
+                {detailExpanded
+                  ? en
+                    ? 'Less text ▲'
+                    : 'Minder tekst ▲'
+                  : en
+                    ? 'Read more ▼'
+                    : 'Lees meer ▼'}
               </button>
               {activeCard.category === 'verhaal' && (
                 <button
@@ -597,12 +757,12 @@ export const GameHud: React.FC<GameHudProps> = ({
                   onClick={onOpenKroniek}
                   className="text-[11px] font-medium text-purple-300 underline underline-offset-2 hover:text-purple-200"
                 >
-                  Open Kroniek →
+                  {en ? 'Open Chronicle →' : 'Open Kroniek →'}
                 </button>
               )}
               {activeCard.pdfPath && (
                 <a
-                  href={activeCard.pdfPath}
+                  href={assetUrl(activeCard.pdfPath)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
@@ -635,7 +795,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                     className="group overflow-hidden rounded border border-white/15 bg-black/40 text-left transition-colors hover:border-amber-400/70"
                   >
                     <img
-                      src={photo.src}
+                      src={assetUrl(photo.src)}
                       alt={photo.caption}
                       loading="lazy"
                       decoding="async"
@@ -656,9 +816,11 @@ export const GameHud: React.FC<GameHudProps> = ({
                 className="pointer-events-none hidden shrink-0 rounded-lg border border-white/15 bg-[#12161e]/88 p-1.5 text-white shadow-lg sm:block"
               >
                 <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-wider text-slate-400">
-                  <span>Radar · {snapshot.playerPos.onRoof ? 'Dak' : 'Straat'}</span>
+                  <span>
+                    Radar · {snapshot.playerPos.onRoof ? (en ? 'Roof' : 'Dak') : en ? 'Street' : 'Straat'}
+                  </span>
                   <span className="text-amber-300">
-                    {WORLD_ITEMS.length - snapshot.collectedIds.length} over
+                    {WORLD_ITEMS.length - snapshot.collectedIds.length} {en ? 'left' : 'over'}
                   </span>
                 </div>
                 <svg
@@ -811,7 +973,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   })()}
                 </svg>
                 <p className="mt-0.5 text-center font-mono text-[8px] text-slate-400">
-                  ● zelfde laag · ○ dak/straat
+                  {en ? '● same layer · ○ roof/street' : '● zelfde laag · ○ dak/straat'}
                 </p>
               </div>
             )}
@@ -822,9 +984,13 @@ export const GameHud: React.FC<GameHudProps> = ({
       {/* Center Overlays for Intro, Victory, Defeat, or Context Lost */}
       {snapshot.contextLost && (
         <div className="pointer-events-auto mx-auto max-w-md rounded-lg border border-red-400/30 bg-[#12161e]/95 p-6 text-center text-white">
-          <h2 className="text-lg font-semibold">WebGL-context tijdelijk onderbroken</h2>
+          <h2 className="text-lg font-semibold">
+            {en ? 'WebGL Context Temporarily Paused' : 'WebGL-context tijdelijk onderbroken'}
+          </h2>
           <p className="mt-2 text-xs text-slate-300">
-            De grafische context wordt hersteld of u kunt het Juridisch Dossier openen.
+            {en
+              ? 'Graphics context is restoring, or you can open the Formal Legal Dossier.'
+              : 'De grafische context wordt hersteld of u kunt het Juridisch Dossier openen.'}
           </p>
         </div>
       )}
@@ -832,41 +998,60 @@ export const GameHud: React.FC<GameHudProps> = ({
       {snapshot.phase === 'intro' && (
         <div className="pointer-events-auto mx-auto max-h-[80dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-white/15 bg-[#12161e]/94 p-4 text-white sm:p-7">
           <p className="font-mono text-xs text-sky-300">
-            VvE Lucellestraat 1–35 · Archief 2016–2027 · "Alles onder controle"
+            {en
+              ? 'VvE Lucellestraat 1–35 · Archive 2016–2027 · "Everything under control"'
+              : 'VvE Lucellestraat 1–35 · Archief 2016–2027 · "Alles onder controle"'}
           </p>
           <h1 className="mt-2 font-[var(--font-display)] text-xl sm:text-3xl font-medium tracking-tight text-balance">
-            Operatie Quorum, Dakinspectie &amp; VvE-Kroniek
+            {en
+              ? 'Operation Quorum, Roof Inspection & VvE Chronicle'
+              : 'Operatie Quorum, Dakinspectie & VvE-Kroniek'}
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:mt-3 sm:text-sm">
-            Welkom bij VvE Lucellestraat 1–35, waar daken in 2024 nog &ldquo;in goede staat&rdquo;
-            zijn en in 2026 plots € 75.000 kosten. Inspecteer namens de VvE het dak, vorder de
-            spoorloze 5:126 BW-stukken en duik in 10 jaar aan onbetaalbare VvE-notulen — van 125
-            gestolen VanMoofs tot meeuwen op slachtafval en spookvolmachten.
+            {en
+              ? 'Welcome to VvE Lucellestraat 1–35, where roofs are “in good condition” in 2024 and suddenly cost €75,000 in 2026. Inspect the roof, demand missing Art. 5:126 BW records, and explore 10 years of priceless VvE minutes.'
+              : 'Welkom bij VvE Lucellestraat 1–35, waar daken in 2024 nog “in goede staat” zijn en in 2026 plots € 75.000 kosten. Inspecteer namens de VvE het dak, vorder de spoorloze 5:126 BW-stukken en duik in 10 jaar aan VvE-notulen.'}
           </p>
 
           <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-b border-white/10 py-3 text-xs sm:mt-5 sm:grid-cols-2 sm:py-4 lg:grid-cols-4">
             <div>
-              <dt className="font-medium text-amber-300">1. Dakinspectie ({roofTotal})</dt>
+              <dt className="font-medium text-amber-300">
+                1. {en ? 'Roof Inspection' : 'Dakinspectie'} ({roofTotal})
+              </dt>
               <dd className="mt-0.5 text-slate-300">
-                Plooivorming, daktrim &ldquo;Niet Oke&rdquo;, lekke schoorstenen &amp; € 4.906,36.
+                {en
+                  ? 'Blistering, failed roof edge, leaky chimneys & €4,906.36.'
+                  : 'Plooivorming, daktrim “Niet Oke”, lekke schoorstenen & € 4.906,36.'}
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-sky-300">2. Bewijs 5:126 BW ({proofTotal})</dt>
+              <dt className="font-medium text-sky-300">
+                2. {en ? 'Proof 5:126 BW' : 'Bewijs 5:126 BW'} ({proofTotal})
+              </dt>
               <dd className="mt-0.5 text-slate-300">
-                Presentielijst, spookvolmacht grooteigenaar, stemtelling &amp; KvK.
+                {en
+                  ? 'Attendance list, ghost proxy, vote tally & KvK extract.'
+                  : 'Presentielijst, spookvolmacht grooteigenaar, stemtelling & KvK.'}
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-purple-300">3. Kroniek 2016–27 ({storyTotal})</dt>
+              <dt className="font-medium text-purple-300">
+                3. {en ? 'Chronicle 2016–27' : 'Kroniek 2016–27'} ({storyTotal})
+              </dt>
               <dd className="mt-0.5 text-slate-300">
-                VanMoofs, Van Leeuwen, meeuwen, wespennest, ceder &amp; schadefoto&rsquo;s 23-1.
+                {en
+                  ? 'VanMoofs, Van Leeuwen, seagulls, wasp nest, cedar & 23-1 photos.'
+                  : 'VanMoofs, Van Leeuwen, meeuwen, wespennest, ceder & schadefoto’s 23-1.'}
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-emerald-300">4. ALV-Confrontatie</dt>
+              <dt className="font-medium text-emerald-300">
+                4. {en ? 'ALV Showdown' : 'ALV-Confrontatie'}
+              </dt>
               <dd className="mt-0.5 text-slate-300">
-                Ontwijk loze beloftes, schroef deurdranger Nr. 1 vast &amp; eis Tweede ALV!
+                {en
+                  ? 'Dodge empty excuses, fix door closer #1 & demand a Second ALV!'
+                  : 'Ontwijk loze beloftes, schroef deurdranger Nr. 1 vast & eis Tweede ALV!'}
               </dd>
             </div>
           </dl>
@@ -883,10 +1068,11 @@ export const GameHud: React.FC<GameHudProps> = ({
                     <Play className="h-6 w-6 shrink-0 fill-stone-950" aria-hidden="true" />
                     <span className="flex flex-col items-start text-left">
                       <span className="font-[var(--font-display)] text-lg font-black uppercase leading-none sm:text-xl">
-                        Hervat spel
+                        {en ? 'Start Game' : 'Start spel'}
                       </span>
                       <span className="mt-0.5 font-mono text-[11px] font-bold text-stone-900/80">
-                        {savedGame.collectedIds.length}/{WORLD_ITEMS.length} · {savedGame.score} ptn
+                        {savedGame.collectedIds.length}/{WORLD_ITEMS.length} · {savedGame.score}{' '}
+                        {en ? 'pts' : 'ptn'}
                       </span>
                     </span>
                   </button>
@@ -895,7 +1081,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                     onClick={onRestart}
                     className="cursor-pointer rounded-xl border-2 border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white whitespace-nowrap transition-colors hover:bg-white/20"
                   >
-                    Nieuwe ronde
+                    {en ? 'New Round' : 'Nieuwe ronde'}
                   </button>
                 </>
               ) : (
@@ -907,18 +1093,19 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <Play className="h-7 w-7 shrink-0 fill-stone-950" aria-hidden="true" />
                   <span className="flex flex-col items-start text-left">
                     <span className="font-[var(--font-display)] text-xl font-black uppercase leading-none tracking-wide sm:text-2xl">
-                      Start het spel
+                      {en ? 'Start Game' : 'Start spel'}
                     </span>
                     <span className="mt-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-stone-900/85">
-                      Inspecteer 3D-stad · met muziek
+                      {en ? 'Inspect 3D Street · with music' : 'Inspecteer 3D-stad · met muziek'}
                     </span>
                   </span>
                 </button>
               )}
             </div>
             <span className="text-center text-[11px] text-slate-300 sm:text-left sm:text-xs">
-              WASD / pijltjes · Spatie springen · E inspecteren of in- en uitstappen ·
-              F Koffie-Dash of claxon · Sleep om de camera te draaien
+              {en
+                ? 'WASD / arrows · Space jump · E inspect or car · F Coffee-Dash/horn · G focus goal · Drag or [C] GTA look'
+                : 'WASD / pijltjes · Spatie springen · E inspecteren of auto · F Koffie-Dash/claxon · G doel richten · Sleep of [C] GTA-camera'}
             </span>
           </div>
         </div>
@@ -967,7 +1154,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             <div className="mt-5 grid grid-cols-2 gap-3 border-t border-b border-white/10 py-4 font-mono text-xs tabular-nums sm:grid-cols-4">
               <div>
                 <p className="text-slate-400">
-                  Eindscore {snapshot.isNewRecord ? '· RECORD!' : ''}
+                  {en ? 'Final Score' : 'Eindscore'} {snapshot.isNewRecord ? '· RECORD!' : ''}
                 </p>
                 <p className="mt-0.5 text-lg font-medium text-white">{snapshot.score}</p>
                 {snapshot.bestScore > 0 && (
@@ -975,18 +1162,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                 )}
               </div>
               <div>
-                <p className="text-slate-400">Tijd</p>
+                <p className="text-slate-400">{en ? 'Time' : 'Tijd'}</p>
                 <p className="mt-0.5 text-lg font-medium text-white">
                   {formatTimer(snapshot.elapsedSeconds)}
                 </p>
                 {snapshot.bestTimeSeconds !== null && (
                   <p className="text-[11px] text-sky-300">
-                    Snelst: {formatTimer(snapshot.bestTimeSeconds)}
+                    {en ? 'Fastest:' : 'Snelst:'} {formatTimer(snapshot.bestTimeSeconds)}
                   </p>
                 )}
               </div>
               <div>
-                <p className="text-slate-400">Kroniek</p>
+                <p className="text-slate-400">{en ? 'Chronicle' : 'Kroniek'}</p>
                 <p className="mt-0.5 text-lg font-medium text-purple-300">
                   {storyCollected}/{storyTotal}
                 </p>
@@ -995,7 +1182,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 )}
               </div>
               <div>
-                <p className="text-slate-400">Actiepunten</p>
+                <p className="text-slate-400">{en ? 'Actions' : 'Actiepunten'}</p>
                 <p className="mt-0.5 text-lg font-medium text-emerald-300">
                   {actionCollected}/{actionTotal}
                 </p>
@@ -1008,21 +1195,21 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onClick={onOpenKroniek}
                 className="rounded-lg border border-purple-400/35 bg-purple-500/10 px-4 py-2 text-xs font-medium text-purple-200 hover:bg-purple-500/20"
               >
-                Bekijk Kroniek 2016–2027
+                {en ? 'View Chronicle 2016–2027' : 'Bekijk Kroniek 2016–2027'}
               </button>
               <button
                 type="button"
                 onClick={onOpenDossier}
                 className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium text-white hover:bg-white/10"
               >
-                Open ingebrekestelling
+                {en ? 'Open Notice & Dossier' : 'Open ingebrekestelling'}
               </button>
               <button
                 type="button"
                 onClick={onRestart}
                 className="rounded-lg bg-[#1E3A8A] px-5 py-2 text-xs font-medium text-white hover:bg-[#2549a8]"
               >
-                Speel opnieuw
+                {en ? 'Play Again' : 'Speel opnieuw'}
               </button>
             </div>
           </div>
@@ -1043,7 +1230,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             onClick={onRestart}
             className="mt-5 rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#2549a8]"
           >
-            Opnieuw proberen
+            {en ? 'Try Again' : 'Opnieuw proberen'}
           </button>
         </div>
       )}
@@ -1067,7 +1254,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   ·
                 </span>
                 <span className="hidden sm:inline text-[11px] font-normal text-slate-300">
-                  [F] Claxon jaagt meeuwen weg
+                  {en ? '[F] Horn scares seagulls away' : '[F] Claxon jaagt meeuwen weg'}
                 </span>
               </div>
             ) : !snapshot.carMissionWon ? (
@@ -1078,7 +1265,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                 }}
                 className="rounded-lg border border-amber-400/60 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-500/30"
               >
-                [M] Start Operatie Spookvolmacht (90s)
+                {en
+                  ? '[M] Start Operation Ghost Proxy (90s)'
+                  : '[M] Start Operatie Spookvolmacht (90s)'}
               </button>
             ) : null}
           </div>
@@ -1101,8 +1290,9 @@ export const GameHud: React.FC<GameHudProps> = ({
               <span className="inline-flex items-center gap-2">
                 <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                 <span>
-                  [E] Uitstappen — <span className="text-amber-300">{snapshot.drivingCar.name}</span>{' '}
-                  · {snapshot.drivingCar.speedKph} km/u
+                  [E] {en ? 'Exit car' : 'Uitstappen'} —{' '}
+                  <span className="text-amber-300">{snapshot.drivingCar.name}</span> ·{' '}
+                  {snapshot.drivingCar.speedKph} km/h
                 </span>
               </span>
             ) : snapshot.nearCar ? (
@@ -1122,14 +1312,18 @@ export const GameHud: React.FC<GameHudProps> = ({
               <span>
                 [E]{' '}
                 {readyForAlv
-                  ? 'Overhandig 5:126 BW-dossier aan Bolsenbroek & Soomers!'
-                  : `ALV-Tafel (${roofCollected}/${roofTotal} dak · ${proofCollected}/${proofTotal} bewijs verzameld)`}
+                  ? en
+                    ? 'Hand over 5:126 BW dossier to Bolsenbroek & Soomers!'
+                    : 'Overhandig 5:126 BW-dossier aan Bolsenbroek & Soomers!'
+                  : en
+                    ? `ALV Table (${roofCollected}/${roofTotal} roof · ${proofCollected}/${proofTotal} proof collected)`
+                    : `ALV-Tafel (${roofCollected}/${roofTotal} dak · ${proofCollected}/${proofTotal} bewijs verzameld)`}
               </span>
             )}
           </button>
         )}
 
-        {/* Touch Controls (shown on phones in BOTH portrait & landscape + touch devices) */}
+        {/* Touch Controls */}
         {snapshot.phase === 'playing' && showTouchControls && (
           <div className="pointer-events-auto flex w-full items-end justify-between gap-2 select-none">
             <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/12 bg-[#12161e]/90 p-1.5 sm:gap-1.5 sm:p-2">
@@ -1226,7 +1420,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   }}
                   className="inline-flex h-11 items-center gap-1 rounded-lg border border-amber-300/60 bg-amber-500/25 px-2.5 text-xs font-semibold text-amber-100 sm:h-12 sm:px-3"
                 >
-                  <span>Missie</span>
+                  <span>{en ? 'Mission' : 'Missie'}</span>
                 </button>
               )}
               <button
@@ -1236,7 +1430,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 className="inline-flex h-11 items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-2.5 text-xs font-semibold text-amber-100 disabled:opacity-45 sm:h-12 sm:px-3"
               >
                 <ActionIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{driving ? 'Claxon' : 'Dash'}</span>
+                <span>{driving ? (en ? 'Horn' : 'Claxon') : 'Dash'}</span>
               </button>
               {!driving && (
                 <button
@@ -1246,7 +1440,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   }}
                   className="h-11 rounded-lg border border-white/15 bg-[#12161e]/92 px-3 text-xs font-semibold text-white sm:h-12 sm:px-4"
                 >
-                  Spring
+                  {en ? 'Jump' : 'Spring'}
                 </button>
               )}
               <button
@@ -1256,13 +1450,13 @@ export const GameHud: React.FC<GameHudProps> = ({
                 }}
                 className="h-11 rounded-lg bg-[#1E3A8A] px-3 text-xs font-semibold text-white sm:h-12 sm:px-4"
               >
-                {driving ? 'Stap uit' : 'Actie [E]'}
+                {driving ? (en ? 'Exit' : 'Stap uit') : en ? 'Action [E]' : 'Actie [E]'}
               </button>
             </div>
           </div>
         )}
 
-        {/* Collapsible Bottom Control Dock (Zero Viewport Occlusion) */}
+        {/* Collapsible Bottom Control Dock */}
         <div className="pointer-events-auto flex max-w-full flex-col items-center">
           <button
             type="button"
@@ -1272,12 +1466,14 @@ export const GameHud: React.FC<GameHudProps> = ({
             {dockCollapsed ? (
               <>
                 <ChevronUp className="h-3 w-3" aria-hidden="true" />
-                <span>Camera, sfeer &amp; muziek (H)</span>
+                <span>
+                  {en ? 'Camera, weather & music (H)' : 'Camera, sfeer & muziek (H)'}
+                </span>
               </>
             ) : (
               <>
                 <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                <span>Verberg paneel (H)</span>
+                <span>{en ? 'Hide bar (H)' : 'Verberg paneel (H)'}</span>
               </>
             )}
           </button>
@@ -1289,10 +1485,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                 <Camera className="mx-1.5 h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
                 {(
                   [
-                    ['chase', 'Volgcamera'],
-                    ['roof', 'Dakoverzicht'],
-                    ['home', 'Nr. 23-1'],
-                    ['alv', 'ALV-Tafel'],
+                    ['chase', en ? 'Chase Cam' : 'Volgcamera'],
+                    ['roof', en ? 'Roof View' : 'Dakoverzicht'],
+                    ['home', en ? 'Unit 23-1' : 'Nr. 23-1'],
+                    ['alv', en ? 'ALV Table' : 'ALV-Tafel'],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -1312,16 +1508,20 @@ export const GameHud: React.FC<GameHudProps> = ({
 
               <span className="hidden lg:inline text-[11px] text-slate-300 whitespace-nowrap">
                 {snapshot.drivingCar
-                  ? 'WASD rijden · E uitstappen · F claxonneren'
-                  : 'WASD lopen · Shift sprinten · F Koffie-Dash · Spatie springen · E actie of instappen'}
+                  ? en
+                    ? 'WASD drive · E exit · F horn'
+                    : 'WASD rijden · E uitstappen · F claxonneren'
+                  : en
+                    ? 'WASD move · Shift sprint · F Coffee-Dash · Space jump · E action'
+                    : 'WASD lopen · Shift sprinten · F Koffie-Dash · Spatie springen · E actie'}
               </span>
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onCycleMood}
-                  aria-label="Wissel weer en belichting"
-                  title="Wissel sfeer: Zon, Schemer of Amsterdamse Regen"
+                  aria-label={en ? 'Switch weather and lighting' : 'Wissel weer en belichting'}
+                  title={en ? 'Switch atmosphere: Sun, Dusk, or Rain' : 'Wissel sfeer: Zon, Schemer of Amsterdamse Regen'}
                   className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${MOOD_META[mood].style}`}
                 >
                   {mood === 'zon' ? (
@@ -1331,14 +1531,14 @@ export const GameHud: React.FC<GameHudProps> = ({
                   ) : (
                     <CloudRain className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  <span>{MOOD_META[mood].label}</span>
+                  <span>{en ? MOOD_META[mood].en : MOOD_META[mood].nl}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onToggleCinematic}
                   aria-pressed={cinematicMode}
-                  title="Filmische balken, korrel en regie-titels aan of uit"
+                  title={en ? 'Toggle letterbox & director titles' : 'Filmische balken, korrel en regie-titels aan of uit'}
                   className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
                     cinematicMode
                       ? 'border-amber-400/45 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
@@ -1346,14 +1546,22 @@ export const GameHud: React.FC<GameHudProps> = ({
                   }`}
                 >
                   <Film className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                  <span>{cinematicMode ? 'Regisseur aan' : 'Regisseur uit'}</span>
+                  <span>
+                    {cinematicMode
+                      ? en
+                        ? 'Director On'
+                        : 'Regisseur aan'
+                      : en
+                        ? 'Director Off'
+                        : 'Regisseur uit'}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onCycleTrack}
-                  aria-label="Wissel muziekstijl"
-                  title="Wissel tussen Bossa, Sloopjazz, Circus en Leasebak"
+                  aria-label={en ? 'Switch music track' : 'Wissel muziekstijl'}
+                  title={en ? 'Switch between Bossa, Sloopjazz, Circus, and Leasebak' : 'Wissel tussen Bossa, Sloopjazz, Circus en Leasebak'}
                   className="inline-flex items-center gap-1.5 rounded-md border border-purple-400/40 bg-purple-500/15 px-2.5 py-1 text-xs font-medium text-purple-100 whitespace-nowrap transition-colors hover:bg-purple-500/25"
                 >
                   <Disc3 className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />
@@ -1363,8 +1571,8 @@ export const GameHud: React.FC<GameHudProps> = ({
                 <button
                   type="button"
                   onClick={onToggleMusic}
-                  aria-label={musicOn ? 'Achtergrondmuziek pauzeren' : 'Achtergrondmuziek starten'}
-                  title="Alleen achtergrondmuziek aan/uit (geluidseffecten blijven werken)"
+                  aria-label={musicOn ? (en ? 'Pause music' : 'Achtergrondmuziek pauzeren') : en ? 'Start music' : 'Achtergrondmuziek starten'}
+                  title={en ? 'Toggle music only (SFX remain active)' : 'Alleen achtergrondmuziek aan/uit (geluidseffecten blijven werken)'}
                   className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
                     musicOn && !muted
                       ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
@@ -1372,7 +1580,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                   }`}
                 >
                   <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{musicOn ? 'Muziek aan' : 'Muziek uit'}</span>
+                  <span>
+                    {musicOn ? (en ? 'Music On' : 'Muziek aan') : en ? 'Music Off' : 'Muziek uit'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1392,19 +1602,22 @@ export const GameHud: React.FC<GameHudProps> = ({
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div>
                 <p className="font-mono text-xs text-amber-300">
-                  JANSEN VvE BEHEER · WAARHEIDSBINGO ({bingoCheckedCount}/{JVB_BINGO_TILES.length})
+                  {en ? 'JANSEN VvE BEHEER · TRUTH BINGO' : 'JANSEN VvE BEHEER · WAARHEIDSBINGO'} ({bingoCheckedCount}/{JVB_BINGO_TILES.length})
                   {bingoCheckedCount === JVB_BINGO_TILES.length
-                    ? ' · VOLLE KAART!'
+                    ? en
+                      ? ' · FULL CARD!'
+                      : ' · VOLLE KAART!'
                     : hasBingoRow
                     ? ' · BINGO!'
                     : ''}
                 </p>
                 <h2 className="mt-1 font-[var(--font-display)] text-xl font-medium">
-                  De Grote Beheerder-Bingo (100% Waargebeurd)
+                  {en ? 'The Great Manager Bingo (100% True)' : 'De Grote Beheerder-Bingo (100% Waargebeurd)'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-300">
-                  Verzamel de stukken en verhalen in het 3D-spel om alle échte uitspraken uit de
-                  notulen en mails af te vinken.
+                  {en
+                    ? 'Collect records and stories in the 3D world to check off every verbatim excuse from the minutes and emails.'
+                    : 'Verzamel de stukken en verhalen in het 3D-spel om alle échte uitspraken uit de notulen en mails af te vinken.'}
                 </p>
               </div>
               <button
@@ -1413,14 +1626,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                 className="inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sluiten</span>
+                <span>{en ? 'Close' : 'Sluiten'}</span>
               </button>
             </div>
 
             {hasBingoRow && (
               <div className="mt-3 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-100">
                 {bingoCheckedCount === JVB_BINGO_TILES.length
-                  ? 'Volle kaart! Alle VvE-smoesjes in 10 jaar notulen staan nu zwart op wit.'
+                  ? en
+                    ? 'Full card! Every VvE excuse across 10 years of minutes is now on record.'
+                    : 'Volle kaart! Alle VvE-smoesjes in 10 jaar notulen staan nu zwart op wit.'
+                  : en
+                  ? 'Bingo! At least one full row checked off — ready to confront the ALV chair.'
                   : 'Bingo! Minstens één volledige rij afgevinkt — klaar om de ALV-voorzitter te ontmaskeren.'}
               </div>
             )}
@@ -1444,7 +1661,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                           checked ? 'text-emerald-300' : 'text-slate-500'
                         }`}
                       >
-                        {checked ? 'AFGEVINKT ✓' : 'NOG ZOEKEN'}
+                        {checked ? (en ? 'CHECKED ✓' : 'AFGEVINKT ✓') : en ? 'STILL MISSING' : 'NOG ZOEKEN'}
                       </span>
                     </div>
                     <p className="mt-1 text-sm font-medium text-white">{tile.quote}</p>
@@ -1457,14 +1674,14 @@ export const GameHud: React.FC<GameHudProps> = ({
             <div className="mt-5 rounded-lg border border-amber-400/25 bg-amber-500/10 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[11px] text-amber-300">
-                  AUTOMATISCHE JVB-ANTWOORDMACHINE
+                  {en ? 'AUTOMATED JVB REPLY GENERATOR' : 'AUTOMATISCHE JVB-ANTWOORDMACHINE'}
                 </span>
                 <button
                   type="button"
                   onClick={() => setExcuseIdx((i) => (i + 1) % JVB_EXCUSE_GENERATOR.length)}
                   className="rounded border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-100 hover:bg-amber-500/30"
                 >
-                  Volgend smoesje →
+                  {en ? 'Next excuse →' : 'Volgend smoesje →'}
                 </button>
               </div>
               <p className="mt-2 text-sm italic text-amber-50">
@@ -1487,7 +1704,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
               <span className="font-mono text-xs text-amber-300">
-                Schadebewijs Lucellestraat 23-1
+                {en ? 'Damage Evidence Lucellestraat 23-1' : 'Schadebewijs Lucellestraat 23-1'}
               </span>
               <button
                 type="button"
@@ -1495,11 +1712,11 @@ export const GameHud: React.FC<GameHudProps> = ({
                 className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-xs text-slate-200 hover:bg-white/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sluiten</span>
+                <span>{en ? 'Close' : 'Sluiten'}</span>
               </button>
             </div>
             <img
-              src={enlargedPhoto.src}
+              src={assetUrl(enlargedPhoto.src)}
               alt={enlargedPhoto.caption}
               className="max-h-[70vh] w-full object-contain bg-black"
             />

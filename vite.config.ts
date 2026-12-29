@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    // Relative base works on both domain roots (/) and subpath hosts (/vve/, GitHub Pages, etc.).
+    // Relative base works on both domain roots (/) and subpath hosts (/VVE/, GitHub Pages, etc.).
     base: process.env.VITE_BASE_PATH || './',
     plugins: [
       react(),

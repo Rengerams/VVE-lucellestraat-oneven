@@ -14,8 +14,5 @@
 /assets/aistudio/*
   Cache-Control: public, max-age=604800
 
-/assets/*.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/assets/*.css
+/assets/*
   Cache-Control: public, max-age=31536000, immutable

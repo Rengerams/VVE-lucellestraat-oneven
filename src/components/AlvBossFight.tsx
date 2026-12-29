@@ -32,9 +32,21 @@ const ATTACK_POOL: Omit<BossAttack, 'id' | 'durationMs'>[] = [
     badgeColor: 'bg-red-600 border-red-300 text-white',
   },
   {
+    kind: 'verworpen',
+    headline: 'DUBBELE € 392,48!',
+    quip: '“U staat achter! (Oeps: wij betaalden dat bedrag zelf 2× uit op 24-09-2026!)”',
+    badgeColor: 'bg-red-600 border-red-300 text-white',
+  },
+  {
     kind: 'goedpunt',
     headline: 'GOED PUNT!',
     quip: '“Daar komen we op de volgende ALV of in de nieuwsbrief op terug!”',
+    badgeColor: 'bg-amber-400 border-amber-100 text-black',
+  },
+  {
+    kind: 'goedpunt',
+    headline: '(MEDEWERKER KANTOOR)',
+    quip: '“Staat al sinds 2025 op ‘Vastgelegd’! Schuif maar door naar de commissie!”',
     badgeColor: 'bg-amber-400 border-amber-100 text-black',
   },
   {
@@ -44,9 +56,21 @@ const ATTACK_POOL: Omit<BossAttack, 'id' | 'durationMs'>[] = [
     badgeColor: 'bg-teal-500 border-teal-200 text-black',
   },
   {
+    kind: 'justen',
+    headline: 'TIJDREIS 24 DEC!',
+    quip: '“De vergadering van 11 januari ‘is’ al gehouden! Kopieer-plakfoutje, sorry!”',
+    badgeColor: 'bg-teal-500 border-teal-200 text-black',
+  },
+  {
     kind: 'blanco',
     headline: 'BLZ. 4 BLANCO',
     quip: '“Resterende gebreken? Die zijn er op dit moment volgens mij niet!”',
+    badgeColor: 'bg-white border-slate-300 text-slate-900',
+  },
+  {
+    kind: 'blanco',
+    headline: '“PET” 1 JANUARI!',
+    quip: '“Nieuwe bijdragen gaan ‘pet’ 1 januari 2027 in — pagina 4 blijft wit!”',
     badgeColor: 'bg-white border-slate-300 text-slate-900',
   },
   {
@@ -55,6 +79,21 @@ const ATTACK_POOL: Omit<BossAttack, 'id' | 'durationMs'>[] = [
     quip: '“Die scheuren komen vast door een oud binnenmuurtje of eigen renovatie!”',
     badgeColor: 'bg-purple-600 border-purple-200 text-white',
   },
+  {
+    kind: 'hageman',
+    headline: 'DAK PRIMA! (€ 75K)',
+    quip: '“In 2024 nog ‘in goede staat’, nu € 75.000 spoed! Teken even bij het kruisje!”',
+    badgeColor: 'bg-purple-600 border-purple-200 text-white',
+  },
+];
+
+const JVB_BLUNDER_TICKER = [
+  'KANTOORBLUNDER: Soomers drukt per ongeluk op Ctrl+V — Justen staat wéér onderaan!',
+  'KANTOORBLUNDER: Bolsenbroek slaat zijn rode stempel ondersteboven op lege blz. 4!',
+  'KANTOORBLUNDER: Word-lijst loopt vast — alle agendapunten heten nu “1.”!',
+  'KANTOORBLUNDER: Het JVB-faxapparaat uit 1998 geeft “ERROR: GEEN TIJDSTEMPEL”!',
+  'KANTOORBLUNDER: (medewerker kantoor) blijkt een lege bureaustoel met een gele post-it!',
+  'KANTOORBLUNDER: Het kasboek piept — € 392,48 weer per ongeluk dubbel overgemaakt!',
 ];
 
 const ACTIONS: {
@@ -147,6 +186,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   const [feedback, setFeedback] = useState(
     'Bekijk je actieve dossiervoordelen en druk op Start om de ALV-confrontatie te openen.'
   );
+  const [blunderNote, setBlunderNote] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const [status, setStatus] = useState<'ready' | 'fighting' | 'won' | 'lost'>('ready');
   const [resolvedEnding, setResolvedEnding] = useState<EndingId>('normaal');
@@ -391,6 +431,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
     gameAudio.playVictory();
     setShake(true);
     scheduleTimeout(() => setShake(false), 240);
+    setBlunderNote(JVB_BLUNDER_TICKER[nextCombo % JVB_BLUNDER_TICKER.length]);
     setFeedback(
       directCounter
         ? `BEWIJS OP TAFEL (${chosenCard.title})! Direct tegenargument (-${dmg}% bluf, +8% geduld)!`
@@ -434,6 +475,9 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
         gameAudio.playBossHit();
         setShake(true);
         scheduleTimeout(() => setShake(false), 200);
+        if (nextCombo >= 2) {
+          setBlunderNote(JVB_BLUNDER_TICKER[nextCombo % JVB_BLUNDER_TICKER.length]);
+        }
         setFeedback(
           perks.deurdranger && nextCombo >= 2
             ? `BEWONERSSTEUN ×${nextCombo}! De zaal juicht (+5% geduld, -${dmg}% bluf)!`
@@ -707,6 +751,11 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                 </div>
               </div>
               <p className="text-xs italic text-slate-200 sm:text-sm">{attack.quip}</p>
+              {blunderNote && status === 'fighting' && (
+                <p className="mx-auto max-w-md rounded border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-200">
+                  {blunderNote}
+                </p>
+              )}
               <div className="mx-auto h-2 w-full max-w-md overflow-hidden rounded-full bg-black/70 sm:h-2.5">
                 <div
                   className={`h-full transition-all duration-75 ${
@@ -717,9 +766,16 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               </div>
             </div>
           ) : (
-            <p className="font-mono text-xs font-bold text-amber-200 sm:text-sm">
-              Bolsenbroek grijpt een nieuwe stempel...
-            </p>
+            <div className="space-y-1.5">
+              <p className="font-mono text-xs font-bold text-amber-200 sm:text-sm">
+                Bolsenbroek grijpt een nieuwe stempel...
+              </p>
+              {blunderNote && (
+                <p className="mx-auto max-w-md rounded border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-200">
+                  {blunderNote}
+                </p>
+              )}
+            </div>
           )}
         </div>
 

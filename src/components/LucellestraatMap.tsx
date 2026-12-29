@@ -448,8 +448,7 @@ interface LucellestraatMapProps {
 
 export const LucellestraatMap: React.FC<LucellestraatMapProps> = ({ onQuotaExceeded }) => {
   const rawApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim();
-  const apiKey =
-    rawApiKey && !/^(MY_|YOUR_)/i.test(rawApiKey) ? rawApiKey : undefined;
+  const apiKey = rawApiKey && !/^(MY_|YOUR_)/i.test(rawApiKey) ? rawApiKey : undefined;
 
   if (!apiKey) {
     return (

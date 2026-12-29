@@ -1,17 +1,9 @@
 const CACHE_NAME = 'vve-dossier-v2';
-
-function getScopeUrl(relPath) {
-  return new URL(relPath, self.registration.scope).href;
-}
-
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL.map((p) => getScopeUrl(p))))
-      .catch(() => undefined)
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => undefined)
   );
   self.skipWaiting();
 });
@@ -31,7 +23,6 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/@vite') || url.pathname.includes('/node_modules/.vite')) return;
 
@@ -40,23 +31,21 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res.ok && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          }
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
           return res;
         })
-        .catch(() => caches.match(getScopeUrl('./index.html')))
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
-  // Cache-first for static assets & PDFs (skip 206 partial byte-range responses)
+  // Cache-first for static assets & PDFs to avoid unnecessary repeat requests
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((res) => {
-        if (res.ok && res.status === 200) {
+        if (res.ok) {
           const copy = res.clone();
           caches
             .open(CACHE_NAME)

@@ -1170,7 +1170,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                 Woning {Math.min(hagemanIdx + 1, HAGEMAN_FINDINGS.length)} / {HAGEMAN_FINDINGS.length}
               </span>
               <a
-                href={HAGEMAN_PDF_PATH}
+                href={assetUrl(HAGEMAN_PDF_PATH)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-amber-300 underline underline-offset-2 hover:text-amber-200"

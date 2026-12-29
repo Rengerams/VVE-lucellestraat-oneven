@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  Music,
   Play,
   RotateCcw,
   Volume2,
@@ -12,12 +11,15 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { gameAudio } from '../game/audio';
 import { WORLD_ITEMS } from '../game/gameData';
-import type { SavedGameState } from '../game/campaign';
 import { assetUrl } from '../utils/assetUrl';
+import type { SavedGameState } from '../game/campaign';
 
 interface EpicIntroProps {
   muted: boolean;
+  sceneReady: boolean;
   savedGame?: SavedGameState | null;
+  lang?: 'en' | 'nl';
+  onToggleLang?: () => void;
   onToggleMute: () => void;
   onStart: () => void;
   onStartNew?: () => void;
@@ -25,191 +27,242 @@ interface EpicIntroProps {
   onOpenDossier: () => void;
 }
 
-const LOADING_QUIPS = [
-  "Dak in 'goede staat' (2024) omkatten naar 'binnen 1 jaar vervangen' (2026)...",
-  'Spookvolmacht van Woonfonds zoeken in de prullenbak van 2018...',
-  '125 gestolen VanMoofs uit het souterrain tellen (85 + 40 = oeps)...',
-  'Losse plank met schilderstape op het rietplafond van 23-1 plakken...',
-  '0 Watt bergingslamp aansluiten zonder VvE-stroom te gebruiken...',
-  "Deurdranger op hek nr. 1 'snel oppakken' (status: vastgelegd sinds 2025)...",
-  'Bladzijde 4 van de notulen extra grondig blanco laten...',
-  'Justen op 9 dec ontslaan en op 22 dec per ongeluk de 2e ALV laten tekenen...',
-  'De rode leasebak van de penningmeester stationair laten ronken op de stoep...',
-  'Filmkorrel, lenses flare en een dramatische regisseursblik over de ALV strooien...',
-];
-
-const LOADING_PHOTOS = [
-  {
-    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
-    label: 'Lucellestraat 1–35',
-    rotate: -6,
-  },
-  {
-    src: assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
-    label: '23-1: Plafondgat',
-    rotate: 5,
-  },
-  {
-    src: assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
-    label: '23-1: Muurscheur',
-    rotate: -4,
-  },
-  {
-    src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
-    label: '23-1: Standleiding',
-    rotate: 7,
-  },
-];
+interface LocalizedText {
+  en: string;
+  nl: string;
+}
 
 interface TrailerSlide {
   id: string;
   src: string;
-  kicker: string;
-  title: string;
-  quote: string;
-  reality: string;
-  stamp: string;
-  stampColor: string;
-  stickerLeft: string;
-  stickerRight: string;
-  tilt: number;
+  chapter: LocalizedText;
+  title: LocalizedText;
+  quote: LocalizedText;
+  reality: LocalizedText;
+  stamp: LocalizedText;
+  stampClass: string;
+  sfxLabel: string;
   sfx: () => void;
 }
 
 const TRAILER_SLIDES: TrailerSlide[] = [
   {
     id: 'facade',
-    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
-    kicker: 'AFLEVERING 1 · 2016–2027',
-    title: 'Het Mooiste Complex van West',
-    quote: '“Het dak is nog in goede staat.” — ALV 3 dec 2024',
-    reality: '2 jaar later: € 75.000 dakmandaat wegens doorgeschroefd kaal bitumen.',
-    stamp: 'ALLES OKE!',
-    stampColor: 'bg-emerald-600 border-emerald-200 text-white',
-    stickerLeft: 'EXCUUS: JUSTEN',
-    stickerRight: '125 VANMOOFS',
-    tilt: -2,
+    src: '/assets/aistudio/image_29e23d0b.png',
+    chapter: { en: '01 · 2016–2027', nl: '01 · 2016–2027' },
+    title: { en: 'The pride of Amsterdam-West', nl: 'De trots van Amsterdam-West' },
+    quote: {
+      en: '“The roof is still in good condition.” — ALV Dec 3, 2024',
+      nl: '“Het dak verkeert nog in goede staat.” — ALV 3 dec 2024',
+    },
+    reality: {
+      en: 'Two years later, a €75,000 roof mandate lands for screwed-through bitumen.',
+      nl: 'Twee jaar later ligt er plots een € 75.000 dakmandaat voor doorgeschroefd bitumen.',
+    },
+    stamp: { en: 'All Good!', nl: 'Oke!' },
+    stampClass: 'border-emerald-200/80 bg-emerald-700/90 text-white',
+    sfxLabel: 'Whistle',
     sfx: () => gameAudio.playSlideWhistle(true),
   },
   {
     id: 'ceiling',
-    src: assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
-    kicker: 'AFLEVERING 2 · LUCELLESTRAAT 23-1',
-    title: 'Luchtig Rietplafond boven de CV',
-    quote: '“Gebreken welke er op dit moment niet zijn.” — Notulen 9 dec 2026',
-    reality: 'Een gapend gat, zichtbare balklaag en één dapper stukje schilderstape.',
-    stamp: 'JA HOOR!',
-    stampColor: 'bg-red-600 border-amber-200 text-white',
-    stickerLeft: '€ 4.906,36 CLAIM',
-    stickerRight: 'BLZ. 4 BLANCO',
-    tilt: 2,
+    src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+    chapter: { en: '02 · Lucellestraat 23-1', nl: '02 · Lucellestraat 23-1' },
+    title: { en: 'Open-air reed ceiling above the boiler', nl: 'Openlucht-rietplafond boven de ketel' },
+    quote: {
+      en: '“Defects that do not exist at this time.” — Minutes Dec 9, 2026',
+      nl: '“Gebreken die er op dit moment niet zijn.” — Notulen 9 dec 2026',
+    },
+    reality: {
+      en: 'Exposed rafters, a gaping hole, and one brave strip of painter’s tape.',
+      nl: 'Blote dakbalken, een gapend gat en één dapper stukje schilderstape.',
+    },
+    stamp: { en: 'Sure!', nl: 'Vast!' },
+    stampClass: 'border-amber-200/80 bg-red-700/90 text-white',
+    sfxLabel: 'Boing',
     sfx: () => gameAudio.playBoing(),
   },
   {
     id: 'crack',
-    src: assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
-    kicker: 'AFLEVERING 3 · KOZIJN & MUUR',
-    title: 'Natuurlijke Ventilatie via de Scheur',
-    quote: '“Goed punt voor de duurzaamheidscommissie!” — Voorzitter',
-    reality: 'Onderzoek op kosten van de VvE? Met overgrote meerderheid weggestemd.',
-    stamp: 'VERWORPEN!',
-    stampColor: 'bg-red-700 border-red-200 text-amber-100',
-    stickerLeft: 'GEEN VvE-STROOM',
-    stickerRight: 'DEURDRANGER 2025',
-    tilt: -1.5,
+    src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
+    chapter: { en: '03 · Frame & wall', nl: '03 · Kozijn & muur' },
+    title: { en: 'Natural ventilation via wall crack', nl: 'Natuurlijke ventilatie via muurscheur' },
+    quote: {
+      en: '“Good point for the sustainability committee!” — Chair',
+      nl: '“Goed punt voor de duurzaamheidscommissie!” — Voorzitter',
+    },
+    reality: {
+      en: 'An independent VvE-funded inspection was voted down on the spot.',
+      nl: 'Een onafhankelijk bouwkundig onderzoek op VvE-kosten werd direct weggestemd.',
+    },
+    stamp: { en: 'Rejected', nl: 'Verworpen' },
+    stampClass: 'border-red-200/80 bg-red-800/95 text-amber-100',
+    sfxLabel: 'Stamp',
     sfx: () => gameAudio.playRubberStamp(),
   },
   {
     id: 'plaster',
-    src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
-    kicker: 'AFLEVERING 4 · HET FINALE VERDICT',
-    title: 'Tijd voor de Tweede ALV',
-    quote: '“De VvE-bijdragen gaan pet 1 januari 2027 in.” — Echte typo!',
-    reality: 'Verzamel alle bewijsstukken en zet Jansen VvE Beheer schaakmat.',
-    stamp: 'TWEEDE ALV!',
-    stampColor: 'bg-amber-500 border-stone-900 text-stone-950',
-    stickerLeft: '54,23% QUORUM',
-    stickerRight: 'ART. 5:126 BW',
-    tilt: 2,
+    src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+    chapter: { en: '04 · Second ALV', nl: '04 · Tweede ALV' },
+    title: { en: 'Time for the deciding round', nl: 'Tijd voor de beslissende ronde' },
+    quote: {
+      en: '“Fees take effect pet January 1, 2027.” — Original typo',
+      nl: '“Bijdragen gaan in pet 1 januari 2027.” — Originele typefout',
+    },
+    reality: {
+      en: 'Gather the minutes, damage photos, and Hageman report for the ALV podium.',
+      nl: 'Verzamel notulen, schadefoto’s en het Hageman-rapport voor de ALV-tafel.',
+    },
+    stamp: { en: 'Second ALV', nl: 'Tweede ALV' },
+    stampClass: 'border-stone-900 bg-amber-400 text-stone-950',
+    sfxLabel: 'Scratch',
     sfx: () => gameAudio.playRecordScratch(),
   },
   {
     id: 'justen-comeback',
-    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
-    kicker: 'AFLEVERING 5 · PLOT TWIST 22 DEC 2026',
-    title: 'DE GROTE TERUGKEER: Justen is terug!',
-    quote: '“9 dec: niet meer in dienst.” → 22 dec: “Contactpersoon: Justen van Leeuwen”',
-    reality: '13 dagen later tekent hij vrolijk Brief 7020 (met een bijna lege pagina 2 voor zijn solo-handtekening!).',
-    stamp: 'HERREZEN!',
-    stampColor: 'bg-teal-600 border-amber-200 text-white',
-    stickerLeft: 'BLZ. 2 SOLO',
-    stickerRight: 'OEPS GEERT!',
-    tilt: -2.2,
+    src: '/assets/aistudio/image_29e23d0b.png',
+    chapter: { en: '05 · Plot twist Dec 22, 2026', nl: '05 · Plottwist 22 dec 2026' },
+    title: { en: 'The great return of Justen', nl: 'De grote comeback van Justen' },
+    quote: {
+      en: 'Dec 9: “no longer employed.” → Dec 22: “Contact: Justen van Leeuwen”',
+      nl: '9 dec: “niet meer werkzaam.” → 22 dec: “Contactpersoon: Justen van Leeuwen”',
+    },
+    reality: {
+      en: 'Thirteen days later his signature reappears on Letter 7020 with a nearly blank page 2.',
+      nl: 'Dertien dagen later duikt zijn handtekening weer op in Brief 7020 met een blanco blad 2.',
+    },
+    stamp: { en: 'He’s Back!', nl: 'Hij is terug!' },
+    stampClass: 'border-amber-200/80 bg-teal-700/95 text-white',
+    sfxLabel: 'Fanfare',
     sfx: () => gameAudio.playFanfare(),
   },
 ];
 
-const MARQUEE_QUOTES = [
-  '“Het schoonmaakprogramma staat op de website”',
-  '€ 75.000 dakmandaat in recordtijd afgehamerd',
-  'Lamp in de berging? Graag, maar 0 Watt VvE-stroom!',
-  'Nr. 3H krijgt medewerking · Nr. 23-1 krijgt VERWORPEN',
-  '“De VvE-bijdragen zullen pet 1 januari 2027 ingaan”',
-  'Blz. 4 van de notulen: 100% ambachtelijk leeg',
-  'Tweede ALV 2019: maandag 11:00 uur in portiek 13/15',
-  'Deurdranger hek nr. 1: al sinds 2025 “in behandeling”',
-  'Meeuwen voeren met slachtafval? Officiële ALV-rel 2022',
-  '€ 4.906,36 schadevergoeding: binnen 2 jaar of jammer dan',
-  'De rode leasebak staat op de stoep — en hij kijkt terug',
-  'Auto-Cinema: E om in te stappen, F om te toeteren',
-  'Nieuwe filmmuziek: Leasebak (128 BPM pure frustratie)',
-  'BREAKING: Justen is na 13 dagen terug op Brief 7020 (blz. 2 = solo-handtekening!)',
+interface CreditEntry {
+  name: string;
+  role: LocalizedText;
+}
+
+const OPENING_CREDITS: CreditEntry[] = [
+  {
+    name: 'Geert Bolsenbroek',
+    role: {
+      en: '“Make me available” · Jansen VvE Beheer',
+      nl: '“Maak me beschikbaar” · Jansen VvE Beheer',
+    },
+  },
+  {
+    name: 'Raymond Damen',
+    role: {
+      en: 'Contalca Holding · Team VvE Managers',
+      nl: 'Contalca Holding · Team VvE Managers',
+    },
+  },
+  {
+    name: 'Robert Lucas',
+    role: {
+      en: '100% UBO · Behind the scenes since 2015',
+      nl: '100% UBO · Achter de schermen sinds 2015',
+    },
+  },
+  {
+    name: 'T. Soomers',
+    role: {
+      en: 'Master of the blank page 4',
+      nl: 'Meester van de blanco pagina 4',
+    },
+  },
+  {
+    name: 'Justen van Leeuwen',
+    role: {
+      en: 'Former employee (Returned Dec 22)',
+      nl: 'Oud-medewerker (Teruggekeerd 22 dec)',
+    },
+  },
+  {
+    name: 'Renger Vegting',
+    role: {
+      en: 'Dossier hunter & roof inspector',
+      nl: 'Dossierjager & dakinspecteur',
+    },
+  },
+  {
+    name: 'Coen (35-3)',
+    role: { en: 'Technical Committee', nl: 'Technische Commissie' },
+  },
+  {
+    name: 'Neighbor 31-1',
+    role: {
+      en: 'Master of retroactive approval',
+      nl: 'Kampioen goedkeuring achteraf',
+    },
+  },
+  {
+    name: 'Resident 3H',
+    role: {
+      en: '0 Watt VvE power · Battery pioneer',
+      nl: '0 Watt VvE-stroom · Accupionier',
+    },
+  },
+  {
+    name: 'Mrs. Seagull',
+    role: { en: 'Roof-watcher since 2022', nl: 'Dakwacht sinds 2022' },
+  },
+  {
+    name: 'The Red Lease Car',
+    role: {
+      en: 'Equipped with proxy & spoiler',
+      nl: 'Voorzien van volmacht & spoiler',
+    },
+  },
 ];
 
 export const EpicIntro: React.FC<EpicIntroProps> = ({
   muted,
+  sceneReady,
   savedGame,
+  lang = 'en',
+  onToggleLang,
   onToggleMute,
   onStart,
   onStartNew,
   onSkip,
   onOpenDossier,
 }) => {
-  const [stage, setStage] = useState<'loading' | 'trailer'>('loading');
-  const [progress, setProgress] = useState(0);
-  const [quipIndex, setQuipIndex] = useState(0);
+  const en = lang === 'en';
   const [slideIndex, setSlideIndex] = useState(0);
-  const [stampBump, setStampBump] = useState(0);
+  const [creditIndex, setCreditIndex] = useState(-1);
   const [soundUnlocked, setSoundUnlocked] = useState(false);
-  const [introMusicOn, setIntroMusicOn] = useState(true);
-  const [lastSfxLabel, setLastSfxLabel] = useState<string | null>(null);
+  const [lastSfx, setLastSfx] = useState<string | null>(null);
+  const [loadPct, setLoadPct] = useState(18);
+  const [slamKey, setSlamKey] = useState(0);
   const soundUnlockedRef = useRef(false);
-  const introMusicOnRef = useRef(true);
 
-  // Sync refs for interval callbacks
-  useEffect(() => {
-    soundUnlockedRef.current = soundUnlocked;
-  }, [soundUnlocked]);
+  const hasSave = Boolean(
+    savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0)
+  );
 
   useEffect(() => {
-    introMusicOnRef.current = introMusicOn;
-  }, [introMusicOn]);
-
-  // Preload trailer slide photos during loading screen so slide transitions never flash black
-  useEffect(() => {
-    const seen = new Set<string>();
-    for (const slide of TRAILER_SLIDES) {
-      if (seen.has(slide.src)) continue;
-      seen.add(slide.src);
+    TRAILER_SLIDES.forEach((slide) => {
       const img = new Image();
       img.decoding = 'async';
-      img.src = slide.src;
-    }
+      img.src = assetUrl(slide.src);
+    });
   }, []);
 
-  // Attempt to start goofy intro music immediately; unlock on very first user gesture if browser blocks autoplay
   useEffect(() => {
-    if (!muted && introMusicOnRef.current) {
+    if (sceneReady) {
+      setLoadPct(100);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setLoadPct((prev) => (prev < 88 ? prev + (92 - prev) * 0.12 : prev));
+    }, 120);
+    return () => window.clearInterval(id);
+  }, [sceneReady]);
+
+  useEffect(() => {
+    if (!muted) {
       gameAudio.startIntroMusic();
       if (gameAudio.isAudioUnlocked()) {
         setSoundUnlocked(true);
@@ -217,618 +270,526 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
       }
     }
 
-    const unlockAudio = () => {
+    const unlockOnFirstGesture = () => {
       if (muted) return;
-      setSoundUnlocked(true);
       soundUnlockedRef.current = true;
-      if (introMusicOnRef.current) {
-        gameAudio.startIntroMusic();
-      }
+      setSoundUnlocked(true);
+      gameAudio.startIntroMusic();
     };
 
-    window.addEventListener('pointerdown', unlockAudio, { once: true });
-    window.addEventListener('keydown', unlockAudio, { once: true });
-
+    window.addEventListener('pointerdown', unlockOnFirstGesture, { once: true });
+    window.addEventListener('keydown', unlockOnFirstGesture, { once: true });
     return () => {
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
+      window.removeEventListener('pointerdown', unlockOnFirstGesture);
+      window.removeEventListener('keydown', unlockOnFirstGesture);
     };
   }, [muted]);
 
-  const handleToggleIntroMusic = () => {
-    if (!soundUnlocked) {
-      setSoundUnlocked(true);
-      soundUnlockedRef.current = true;
-      setIntroMusicOn(true);
-      introMusicOnRef.current = true;
-      if (muted) onToggleMute();
-      gameAudio.startIntroMusic();
-      gameAudio.playBoing();
-      return;
-    }
-    const next = !introMusicOn;
-    setIntroMusicOn(next);
-    introMusicOnRef.current = next;
-    if (next) {
-      gameAudio.startIntroMusic();
-    } else {
-      gameAudio.stopMusic();
-    }
-  };
-
-  // Loading progress loop (~2.8s total)
   useEffect(() => {
-    if (stage !== 'loading') return;
-    let current = 0;
-    let advanceTimer: number | null = null;
-    const timer = window.setInterval(() => {
-      current = Math.min(100, current + 3.6);
-      setProgress(current);
-      if (soundUnlockedRef.current && Math.floor(current) % 18 === 0 && current < 95) {
-        gameAudio.playTick(420 + current * 4.5);
-      }
-      if (current >= 100) {
-        window.clearInterval(timer);
-        if (soundUnlockedRef.current) {
-          gameAudio.playRubberStamp();
-        }
-        advanceTimer = window.setTimeout(() => {
-          setStage('trailer');
-        }, 280);
-      }
-    }, 95);
-
-    return () => {
-      window.clearInterval(timer);
-      if (advanceTimer !== null) window.clearTimeout(advanceTimer);
-    };
-  }, [stage]);
-
-  // Rotate loading quips during loading stage
-  useEffect(() => {
-    if (stage !== 'loading') return;
-    const quipTimer = window.setInterval(() => {
-      setQuipIndex((prev) => (prev + 1) % LOADING_QUIPS.length);
-    }, 760);
-    return () => window.clearInterval(quipTimer);
-  }, [stage]);
-
-  // Auto-cycle trailer slides (~3.4s each)
-  useEffect(() => {
-    if (stage !== 'trailer') return;
-    const slideTimer = window.setInterval(() => {
+    const id = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % TRAILER_SLIDES.length);
-      setStampBump((n) => n + 1);
-    }, 3400);
-    return () => window.clearInterval(slideTimer);
-  }, [stage]);
+    }, 5200);
+    return () => window.clearInterval(id);
+  }, []);
 
-  const unlockAndPlay = (label: string, fn: () => void) => {
-    setSoundUnlocked(true);
+  useEffect(() => {
+    const delay = creditIndex === -1 ? 1900 : 3200;
+    const id = window.setTimeout(() => {
+      setCreditIndex((prev) => (prev >= OPENING_CREDITS.length - 1 ? 0 : prev + 1));
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [creditIndex]);
+
+  const unlockAudio = () => {
     soundUnlockedRef.current = true;
-    if (introMusicOnRef.current && !muted) {
-      gameAudio.startIntroMusic();
-    }
-    setLastSfxLabel(label);
-    fn();
-    window.setTimeout(() => {
-      setLastSfxLabel((curr) => (curr === label ? null : curr));
-    }, 900);
+    setSoundUnlocked(true);
+    if (muted) onToggleMute();
+    gameAudio.startIntroMusic();
   };
 
   const handleSelectSlide = (nextIdx: number) => {
     const wrapped = (nextIdx + TRAILER_SLIDES.length) % TRAILER_SLIDES.length;
     setSlideIndex(wrapped);
-    setStampBump((n) => n + 1);
-    if (soundUnlockedRef.current && !muted) {
-      TRAILER_SLIDES[wrapped].sfx();
+    const chosen = TRAILER_SLIDES[wrapped];
+    if (!muted) {
+      soundUnlockedRef.current = true;
+      setSoundUnlocked(true);
+      gameAudio.startIntroMusic();
+      chosen.sfx();
+      setLastSfx(chosen.sfxLabel);
+      window.setTimeout(() => {
+        setLastSfx((curr) => (curr === chosen.sfxLabel ? null : curr));
+      }, 1100);
     }
   };
 
-  const handleReplayLoading = () => {
-    setProgress(0);
-    setQuipIndex(0);
-    setStage('loading');
-    unlockAndPlay('Fluitje!', () => gameAudio.playSlideWhistle(false));
+  const handleToggleSound = () => {
+    if (muted) {
+      unlockAudio();
+      gameAudio.playBoing();
+      return;
+    }
+    if (!soundUnlocked) {
+      unlockAudio();
+      gameAudio.playFanfare();
+      return;
+    }
+    onToggleMute();
   };
 
   const handleStartClick = () => {
-    setSoundUnlocked(true);
     soundUnlockedRef.current = true;
+    setSoundUnlocked(true);
     onStart();
+  };
+
+  const handleKeyDownStart = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowRight') handleSelectSlide(slideIndex + 1);
+    if (e.key === 'ArrowLeft') handleSelectSlide(slideIndex - 1);
   };
 
   const activeSlide = TRAILER_SLIDES[slideIndex];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#0e1525] text-white select-none"
-      style={{
-        backgroundImage:
-          'repeating-linear-gradient(-32deg, rgba(251,191,36,0.045) 0px, rgba(251,191,36,0.045) 28px, transparent 28px, transparent 64px)',
-      }}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 1.02 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      onKeyDown={handleKeyDownStart}
+      className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden text-white select-none"
     >
-      {/* Top thin amber/red construction hazard ribbon */}
+      {/* Atmospheric scrim over the live orbiting 3D Lucellestraat scene */}
       <div
         aria-hidden="true"
-        className="h-2 w-full shrink-0"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(45deg, #f59e0b 0px, #f59e0b 16px, #111827 16px, #111827 32px)',
-        }}
+        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#0a0f18]/92 via-[#0a0f18]/74 to-[#0a0f18]/52 backdrop-blur-[2px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-t from-[#0a0f18]/85 via-transparent to-[#0a0f18]/55"
       />
 
-      <AnimatePresence mode="wait">
-        {stage === 'loading' ? (
-          <motion.div
-            key="loading"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 1.04 }}
-            transition={{ duration: 0.25 }}
-            className="flex flex-1 flex-col items-center justify-between px-6 py-6 sm:py-10"
+      {/* Top Bar */}
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-5 pb-4 sm:gap-8 sm:px-10 sm:pt-6">
+        <div className="relative shrink-0">
+          <motion.span
+            key={`impact-${slamKey}`}
+            aria-hidden="true"
+            initial={{ opacity: 0, scaleX: 0.35, scaleY: 0.4 }}
+            animate={{ opacity: [0, 0, 0.55, 0], scaleX: [0.35, 0.5, 1.16, 1.3], scaleY: [0.4, 0.4, 1, 1.2] }}
+            transition={{ duration: 0.85, times: [0, 0.36, 0.46, 1], ease: 'easeOut' }}
+            className="pointer-events-none absolute -inset-x-3 -bottom-2.5 h-3 origin-center rounded-full bg-amber-300/35 blur-md"
+          />
+
+          <motion.button
+            key={`file-${slamKey}`}
+            type="button"
+            onClick={() => {
+              setSlamKey((k) => k + 1);
+              if (!muted && soundUnlockedRef.current) {
+                gameAudio.playRubberStamp();
+              }
+            }}
+            aria-label={
+              en
+                ? 'Lucellestraat 1–35, 2026 Edition (click to slam stamp again)'
+                : 'Lucellestraat 1–35, 2026 Editie (klik om opnieuw te laten landen)'
+            }
+            initial={{
+              y: -92,
+              scale: 1.34,
+              scaleY: 1.12,
+              rotate: -6.5,
+              opacity: 0,
+              boxShadow: '0 44px 55px rgba(0,0,0,0.72), 0 12px 0 rgba(15,23,42,0.5)',
+            }}
+            animate={{
+              y: [null, 4, -2, 0],
+              scale: [null, 0.99, 1.015, 1],
+              scaleY: [null, 0.88, 1.03, 1],
+              rotate: [null, -1.2, 0.5, -0.4],
+              opacity: [0, 1, 1, 1],
+              boxShadow: [
+                '0 44px 55px rgba(0,0,0,0.72), 0 3px 0 #e2e8f0, 0 5px 0 #94a3b8, 0 7px 0 #475569',
+                '0 2px 6px rgba(0,0,0,0.9), 0 3px 0 #e2e8f0, 0 5px 0 #94a3b8, 0 7px 0 #475569',
+                '0 12px 24px rgba(0,0,0,0.65), 0 3px 0 #e2e8f0, 0 5px 0 #94a3b8, 0 7px 0 #475569',
+                '0 10px 24px rgba(0,0,0,0.6), 0 3px 0 #e2e8f0, 0 5px 0 #94a3b8, 0 7px 0 #475569',
+              ],
+            }}
+            transition={{
+              duration: 0.72,
+              delay: slamKey === 0 ? 0.14 : 0,
+              times: [0, 0.44, 0.68, 1],
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            whileHover={{ y: -2, rotate: -1, scale: 1.02 }}
+            whileTap={{ y: 2, scaleY: 0.94, rotate: 0 }}
+            className="group relative flex origin-bottom cursor-pointer items-center gap-2.5 rounded-sm border-2 border-stone-900 bg-[#f7f2e4] px-3.5 py-2 text-stone-950 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:gap-3 sm:px-4 sm:py-2.5"
           >
-            {/* Top label */}
-            <div className="flex w-full max-w-5xl flex-wrap items-center justify-between gap-2.5">
-              <div className="inline-flex items-center gap-2 rounded-md border-2 border-amber-400 bg-amber-400/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300 sm:text-[11px]">
-                <span>VvE LUCELLESTRAAT 1–35 · FILM LADEN</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleToggleIntroMusic}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 text-xs font-bold transition-colors ${
-                    introMusicOn && !muted
-                      ? 'border-amber-400 bg-amber-400 text-stone-950 hover:bg-amber-300'
-                      : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                >
-                  <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {!soundUnlocked
-                      ? 'Start muziek!'
-                      : introMusicOn && !muted
-                      ? 'Muziek aan'
-                      : 'Muziek uit'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStage('trailer')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border-2 border-amber-200 bg-amber-400 px-3.5 py-1.5 text-xs font-black uppercase tracking-wide text-stone-950 shadow-[2px_2px_0px_#b91c1c] hover:bg-amber-300"
-                >
-                  <Play className="h-3.5 w-3.5 fill-stone-950" aria-hidden="true" />
-                  <span>Start nu</span>
-                </button>
-              </div>
-            </div>
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-1.5 bg-amber-400"
+            />
+            <span className="pl-1 font-[var(--font-display)] text-lg font-black leading-none tracking-[-0.03em] text-stone-950 sm:text-2xl">
+              Lucellestraat 1–35
+            </span>
+            <motion.span
+              key={`stamp-${slamKey}`}
+              initial={{ opacity: 0, scale: 1.85, rotate: -14 }}
+              animate={{ opacity: 1, scale: 1, rotate: -3 }}
+              transition={{
+                duration: 0.24,
+                delay: slamKey === 0 ? 0.56 : 0.36,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="border-2 border-red-800 bg-red-700 px-1.5 py-0.5 font-mono text-[10px] font-black leading-none tracking-wider text-amber-100 uppercase shadow-sm sm:px-2 sm:py-1 sm:text-[11px]"
+            >
+              {en ? '2026 Edition' : 'Editie 2026'}
+            </motion.span>
+          </motion.button>
+        </div>
 
-            {/* Center bouncing collage + headline */}
-            <div className="flex w-full max-w-5xl flex-col items-center gap-6">
-              <motion.div
-                initial={{ y: -24, rotate: -2, scale: 0.92 }}
-                animate={{ y: 0, rotate: -1, scale: 1 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-                className="text-center"
-              >
-                <p className="font-mono text-xs font-bold uppercase tracking-[0.26em] text-red-400">
-                  ★ LUCELLESTRAAT EDITION ★
-                </p>
-                <h1 className="mt-1 font-[var(--font-display)] text-3xl font-black uppercase leading-tight tracking-tight text-amber-300 drop-shadow-[4px_4px_0px_#b91c1c] sm:text-5xl lg:text-6xl">
-                  GRAND THEFT ONDERHOUD
-                </h1>
-                <p className="mt-2 text-sm font-semibold italic text-amber-100/90 sm:text-base">
-                  Alles is mogelijk. Mits goedgekeurd door de ALV.
-                </p>
-              </motion.div>
+        <nav className="hidden items-center gap-6 text-sm text-slate-200 sm:flex">
+          <button
+            type="button"
+            onClick={onSkip}
+            className="cursor-pointer whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline underline-offset-4"
+          >
+            {en ? '3D Overview' : '3D-Overzicht'}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenDossier}
+            className="cursor-pointer whitespace-nowrap shrink-0 font-medium text-amber-200 transition-colors hover:text-white hover:underline underline-offset-4"
+          >
+            {en ? 'Formal Legal Dossier' : 'Juridisch Dossier'}
+          </button>
+        </nav>
 
-              {/* Polaroid bouncing stack */}
-              <div className="grid w-full max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-                {LOADING_PHOTOS.map((photo, idx) => (
+        <div className="flex items-center gap-2 shrink-0">
+          {onToggleLang && (
+            <button
+              type="button"
+              onClick={onToggleLang}
+              aria-label={en ? 'Switch language to Dutch' : 'Schakel taal naar Engels'}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-white/8 px-2.5 py-2 font-mono text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-white/15"
+            >
+              <span className={en ? 'text-amber-300' : 'text-slate-400'}>EN</span>
+              <span className="text-white/30">|</span>
+              <span className={!en ? 'text-amber-300' : 'text-slate-400'}>NL</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/8 px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+            {muted ? (
+              <VolumeX className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+            )}
+            <span>
+              {muted
+                ? en
+                  ? 'Sound Off'
+                  : 'Geluid uit'
+                : soundUnlocked
+                  ? en
+                    ? 'Sound On'
+                    : 'Geluid aan'
+                  : en
+                    ? 'Enable Sound'
+                    : 'Geluid aan'}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Hero Split */}
+      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-8 overflow-y-auto px-6 py-4 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:overflow-hidden">
+        <div className="flex flex-col items-start lg:col-span-6">
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="text-xs font-semibold tracking-[0.22em] text-amber-300/95 uppercase"
+          >
+            {en
+              ? 'The Chronicles of Lucellestraat 1–35'
+              : 'De Kronieken van Lucellestraat 1–35'}
+          </motion.p>
+
+          <h1
+            className="mt-2.5 max-w-xl font-[var(--font-display)] text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-[3.7rem]"
+            style={{ textWrap: 'balance' }}
+          >
+            {en ? 'Grand Theft Maintenance' : 'Grand Theft Onderhoud'}
+          </h1>
+
+          {/* Cinematic movie-credits roll */}
+          <button
+            type="button"
+            onClick={() =>
+              setCreditIndex((prev) => (prev >= OPENING_CREDITS.length - 1 ? 0 : prev + 1))
+            }
+            aria-label={en ? 'Next cast credit' : 'Volgende castvermelding'}
+            className="group relative mt-5 w-full max-w-lg cursor-pointer border-y border-white/15 py-4 text-left transition-colors hover:border-amber-300/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+            <div className="flex min-h-[68px] flex-col items-center justify-center text-center sm:min-h-[72px]">
+              <AnimatePresence mode="wait">
+                {creditIndex === -1 ? (
                   <motion.div
-                    key={photo.src}
-                    initial={{ opacity: 0, y: 30, rotate: photo.rotate * 2 }}
-                    animate={{
-                      opacity: 1,
-                      y: [0, idx % 2 === 0 ? -10 : 8, 0],
-                      rotate: [photo.rotate, photo.rotate * -0.6, photo.rotate],
-                    }}
-                    transition={{
-                      opacity: { duration: 0.35, delay: idx * 0.08 },
-                      y: { duration: 2 + idx * 0.25, repeat: Infinity, ease: 'easeInOut' },
-                      rotate: { duration: 2.6 + idx * 0.2, repeat: Infinity, ease: 'easeInOut' },
-                    }}
-                    onClick={() => unlockAndPlay('BOING!', () => gameAudio.playBoing())}
-                    className="cursor-pointer rounded-md border-4 border-white bg-white p-1.5 pb-4 text-stone-900 shadow-[6px_6px_0px_#000000]"
+                    key="credit-starring-intro"
+                    initial={{ opacity: 0, letterSpacing: '0.28em' }}
+                    animate={{ opacity: 1, letterSpacing: '0.45em' }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                    className="font-mono text-sm font-semibold text-amber-300 uppercase sm:text-base"
                   >
-                    <div className="aspect-[4/3] overflow-hidden bg-stone-900">
-                      <img
-                        src={photo.src}
-                        alt={photo.label}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <p className="mt-1.5 truncate text-center font-mono text-[10px] font-bold uppercase text-stone-800">
-                      {photo.label}
-                    </p>
+                    {en ? 'Starring' : 'Met in de hoofdrol'}
                   </motion.div>
-                ))}
-              </div>
+                ) : (
+                  <motion.div
+                    key={`credit-${OPENING_CREDITS[creditIndex].name}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex flex-col items-center"
+                  >
+                    <span className="font-mono text-[10px] font-medium tracking-[0.38em] text-amber-300/80 uppercase">
+                      {en ? 'Starring' : 'Met'}
+                    </span>
+                    <span className="mt-1 font-[var(--font-display)] text-2xl font-bold leading-tight tracking-tight text-white sm:text-[1.7rem]">
+                      {OPENING_CREDITS[creditIndex].name}
+                    </span>
+                    <span className="mt-0.5 text-xs italic text-slate-300 sm:text-[13px]">
+                      {OPENING_CREDITS[creditIndex].role[lang]}
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
+            <motion.span
+              key={`credit-bar-${creditIndex}`}
+              aria-hidden="true"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: creditIndex === -1 ? 1.9 : 3.2, ease: 'linear' }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-amber-400/70"
+            />
+          </button>
 
-            {/* Bottom progress bar & silly quip */}
-            <div className="w-full max-w-2xl space-y-2.5">
-              <div className="flex items-center justify-between gap-3 font-mono text-xs font-bold">
+          <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-200/90 sm:text-base">
+            {en
+              ? 'Everything is possible — pending ALV approval. Collect the roof, minutes, and photo evidence of Lucellestraat 1–35, or jump straight to the formal legal dossier.'
+              : 'Alles kan — onder voorbehoud van ALV-mandaat. Verzamel het dak-, notulen- en fotobewijs van Lucellestraat 1–35, of open direct het Formele Juridische Dossier.'}
+          </p>
+
+          {/* Primary Actions */}
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.018 }}
+              whileTap={{ scale: 0.985 }}
+              onClick={handleStartClick}
+              className="group inline-flex min-h-[56px] cursor-pointer items-center gap-3.5 rounded-xl bg-amber-400 px-6 py-3.5 text-stone-950 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.55)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18]"
+            >
+              <Play className="h-5 w-5 shrink-0 fill-stone-950" aria-hidden="true" />
+              <span className="flex flex-col items-start text-left">
+                <span className="text-base font-bold leading-tight whitespace-nowrap sm:text-lg">
+                  {en ? 'Start Game' : 'Start Spel'}
+                </span>
+                {hasSave && savedGame && (
+                  <span className="font-mono text-[11px] font-medium tabular-nums text-stone-900/80">
+                    {savedGame.collectedIds.length}/{WORLD_ITEMS.length}{' '}
+                    {en ? 'found' : 'gevonden'} · {savedGame.score} {en ? 'pts' : 'ptn'}
+                  </span>
+                )}
+              </span>
+            </motion.button>
+
+            {hasSave && onStartNew && (
+              <button
+                type="button"
+                onClick={() => {
+                  unlockAudio();
+                  onStartNew();
+                }}
+                className="inline-flex min-h-[56px] cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-semibold text-white whitespace-nowrap backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/18 active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <RotateCcw className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                <span>{en ? 'New Round' : 'Nieuwe Ronde'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onOpenDossier}
+              className="inline-flex min-h-[56px] cursor-pointer items-center gap-2 rounded-xl border border-amber-300/45 bg-[#111a2b]/90 px-4 py-3 text-sm font-semibold text-amber-100 whitespace-nowrap transition-colors hover:border-amber-300 hover:bg-[#1a2740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <FileText className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+              <span>{en ? 'Formal Dossier' : 'Juridisch Dossier'}</span>
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-5 text-sm text-slate-300 sm:hidden">
+            <button
+              type="button"
+              onClick={onSkip}
+              className="cursor-pointer hover:text-white underline underline-offset-4"
+            >
+              {en ? '3D Overview' : '3D-Overzicht'}
+            </button>
+          </div>
+
+          <div className="mt-7 w-full max-w-lg border-t border-white/12 pt-4 text-xs leading-relaxed text-slate-300/90">
+            <span className="font-mono text-slate-100">WASD</span> {en ? 'move' : 'lopen'} ·{' '}
+            <span className="font-mono text-slate-100">{en ? 'Mouse drag' : 'Muis slepen'}</span>{' '}
+            {en ? 'GTA look' : 'GTA-camera'} (
+            <span className="font-mono text-slate-100">C</span> {en ? 'lock' : 'vergrendel'} ·{' '}
+            <span className="font-mono text-slate-100">{en ? 'Wheel' : 'Wiel'}</span> zoom) ·{' '}
+            <span className="font-mono text-slate-100">{en ? 'Space' : 'Spatie'}</span>{' '}
+            {en ? 'jump' : 'spring'} ·{' '}
+            <span className="font-mono text-slate-100">E</span> {en ? 'inspect / car' : 'actie / auto'} ·{' '}
+            <span className="font-mono text-slate-100">F</span> dash ·{' '}
+            <span className="font-mono text-slate-100">G</span> {en ? 'aim' : 'doel'}
+          </div>
+        </div>
+
+        {/* Right: Single Elevated Editorial Dossier Preview */}
+        <div className="flex w-full flex-col gap-3.5 lg:col-span-6">
+          <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#101826]/90 shadow-2xl">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={`${activeSlide.id}-img`}
+                  src={assetUrl(activeSlide.src)}
+                  alt={activeSlide.title[lang]}
+                  referrerPolicy="no-referrer"
+                  initial={{ opacity: 0, scale: 1.03 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full w-full object-cover"
+                />
+              </AnimatePresence>
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
+              />
+
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={`${activeSlide.id}-stamp`}
+                  initial={{ opacity: 0, scale: 1.25, rotate: -10 }}
+                  animate={{ opacity: 1, scale: 1, rotate: -4 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  className={`absolute top-4 right-4 rounded-md border px-2.5 py-1 text-xs font-semibold shadow-md ${activeSlide.stampClass}`}
+                >
+                  {activeSlide.stamp[lang]}
+                </motion.span>
+              </AnimatePresence>
+
+              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
                 <AnimatePresence mode="wait">
-                  <motion.span
-                    key={quipIndex}
-                    initial={{ opacity: 0, y: 6 }}
+                  <motion.div
+                    key={`${activeSlide.id}-copy`}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.18 }}
-                    className="truncate text-amber-200"
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    {LOADING_QUIPS[quipIndex]}
-                  </motion.span>
+                    <p className="font-mono text-[11px] text-amber-300">
+                      {activeSlide.chapter[lang]}
+                    </p>
+                    <h2 className="mt-1 font-[var(--font-display)] text-xl font-semibold text-white sm:text-2xl">
+                      {activeSlide.title[lang]}
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-200 sm:text-sm">
+                      {activeSlide.quote[lang]}
+                    </p>
+                  </motion.div>
                 </AnimatePresence>
-                <span className="shrink-0 text-amber-300 tabular-nums">
-                  {Math.round(progress)}%
-                </span>
               </div>
-
-              <div className="h-5 w-full overflow-hidden rounded-full border-2 border-white bg-stone-950 p-0.5 shadow-[4px_4px_0px_#000000]">
-                <motion.div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${progress}%`,
-                    backgroundImage:
-                      'linear-gradient(90deg, #ef4444 0%, #f59e0b 55%, #10b981 100%)',
-                  }}
-                />
-              </div>
-
-              <p className="text-center font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                Tip: klik op een foto voor een boing-geluid
-              </p>
             </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="trailer"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.28 }}
-            className="flex flex-1 flex-col justify-between overflow-hidden"
-          >
-            {/* Header Bar */}
-            <header className="mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-4 pb-2 sm:px-6">
-              <div className="min-w-0">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-red-400 sm:text-xs">
-                  LUCELLESTRAAT EDITION
-                </p>
-                <h1 className="font-[var(--font-display)] text-xl font-black uppercase leading-tight tracking-tight text-amber-300 drop-shadow-[3px_3px_0px_#b91c1c] sm:text-2xl lg:text-4xl">
-                  GRAND THEFT ONDERHOUD
-                </h1>
-                <p className="text-[11px] font-medium italic text-amber-100/90 sm:text-xs">
-                  Alles is mogelijk. Mits goedgekeurd door de ALV.
-                </p>
-              </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+            <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-3.5 text-xs text-slate-300 sm:px-6">
+              <p className="min-w-0 leading-relaxed">{activeSlide.reality[lang]}</p>
+              {lastSfx && (
+                <span className="shrink-0 font-mono text-[11px] text-amber-300">
+                  {lastSfx}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-1.5">
+              {TRAILER_SLIDES.map((slide, idx) => (
                 <button
+                  key={slide.id}
                   type="button"
-                  onClick={handleToggleIntroMusic}
-                  title="Alleen achtergrondmuziek aan/uit"
-                  className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 text-xs font-bold transition-colors ${
-                    introMusicOn && !muted
-                      ? 'border-amber-400 bg-amber-400 text-stone-950 hover:bg-amber-300'
-                      : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                  onClick={() => handleSelectSlide(idx)}
+                  aria-label={`${en ? 'Chapter' : 'Hoofdstuk'} ${idx + 1}: ${slide.title[lang]}`}
+                  className={`cursor-pointer rounded-md px-2.5 py-1.5 font-mono text-xs tabular-nums transition-colors ${
+                    idx === slideIndex
+                      ? 'bg-amber-400 font-semibold text-stone-950'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {!soundUnlocked
-                      ? 'Start muziek!'
-                      : introMusicOn && !muted
-                      ? 'Muziek aan'
-                      : 'Muziek uit'}
-                  </span>
+                  0{idx + 1}
                 </button>
-                <button
-                  type="button"
-                  onClick={onOpenDossier}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border-2 border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
-                >
-                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Dossier</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReplayLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg border-2 border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
-                  title="Laadscherm opnieuw afspelen"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden md:inline">Laadscherm</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onToggleMute}
-                  title={muted ? 'Alle geluiden aanzetten' : 'Alle geluiden dempen (muziek + effecten)'}
-                  className="inline-flex items-center gap-1.5 rounded-lg border-2 border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
-                  aria-label={muted ? 'Alles aanzetten' : 'Alles dempen'}
-                >
-                  {muted ? (
-                    <VolumeX className="h-3.5 w-3.5 text-red-300" aria-hidden="true" />
-                  ) : (
-                    <Volume2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </header>
-
-            {/* Main Trailer Showcase */}
-            <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-5 overflow-y-auto px-4 py-2 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:overflow-hidden">
-              {/* Left: Animated Photo Montage Card with Slamming Stamp */}
-              <div className="relative flex flex-col items-center lg:col-span-7">
-                <div className="relative w-full max-w-xl">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeSlide.id}
-                      initial={{ opacity: 0, scale: 0.9, rotate: activeSlide.tilt * 3, x: 40 }}
-                      animate={{ opacity: 1, scale: 1, rotate: activeSlide.tilt, x: 0 }}
-                      exit={{ opacity: 0, scale: 0.92, rotate: -activeSlide.tilt * 2, x: -40 }}
-                      transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-                      className="relative rounded-xl border-4 border-white bg-[#fffdf5] p-2.5 text-stone-900 shadow-[10px_10px_0px_#000000]"
-                    >
-                      {/* Photo */}
-                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md border-2 border-stone-900 bg-stone-950">
-                        <img
-                          src={activeSlide.src}
-                          alt={activeSlide.title}
-                          className="h-full w-full object-cover"
-                        />
-
-                        {/* Corner stickers */}
-                        <span className="absolute top-2.5 left-2.5 -rotate-3 rounded border-2 border-stone-900 bg-amber-300 px-2 py-0.5 font-mono text-[10px] font-black uppercase text-stone-950 shadow-[2px_2px_0px_#000]">
-                          {activeSlide.stickerLeft}
-                        </span>
-                        <span className="absolute bottom-2.5 left-2.5 rotate-2 rounded border-2 border-stone-900 bg-sky-300 px-2 py-0.5 font-mono text-[10px] font-black uppercase text-stone-950 shadow-[2px_2px_0px_#000]">
-                          {activeSlide.stickerRight}
-                        </span>
-
-                        {/* Slamming Rubber Stamp */}
-                        <motion.div
-                          key={`${activeSlide.id}-${stampBump}`}
-                          initial={{ scale: 2.8, rotate: -26, opacity: 0 }}
-                          animate={{ scale: 1, rotate: -11, opacity: 1 }}
-                          transition={{ type: 'spring', stiffness: 420, damping: 16, delay: 0.14 }}
-                          className={`absolute top-5 right-4 rounded-md border-4 px-3 py-1.5 font-[var(--font-display)] text-lg font-black uppercase tracking-wider shadow-[4px_4px_0px_#000] sm:text-2xl ${activeSlide.stampColor}`}
-                        >
-                          {activeSlide.stamp}
-                        </motion.div>
-                      </div>
-
-                      {/* Card Caption */}
-                      <div className="mt-2.5 px-1">
-                        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-red-700">
-                          {activeSlide.kicker}
-                        </p>
-                        <h2 className="font-[var(--font-display)] text-lg font-black text-stone-900 sm:text-xl">
-                          {activeSlide.title}
-                        </h2>
-                        <p className="mt-0.5 text-xs italic text-stone-600">{activeSlide.quote}</p>
-                        <p className="mt-1 text-xs font-semibold text-stone-900">
-                          {activeSlide.reality}
-                        </p>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  {/* Carousel controls */}
-                  <div className="mt-4 flex items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectSlide(slideIndex - 1)}
-                      aria-label="Vorige foto"
-                      className="rounded-lg border-2 border-white/30 bg-stone-900 p-1.5 text-white hover:bg-stone-800"
-                    >
-                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    </button>
-
-                    <div className="flex items-center gap-2">
-                      {TRAILER_SLIDES.map((slide, idx) => (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          onClick={() => handleSelectSlide(idx)}
-                          aria-label={`Toon dia ${idx + 1}: ${slide.title}`}
-                          className={`h-3 rounded-full border-2 border-stone-900 transition-all ${
-                            idx === slideIndex
-                              ? 'w-8 bg-amber-400'
-                              : 'w-3 bg-white/40 hover:bg-white/70'
-                          }`}
-                        />
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSelectSlide(slideIndex + 1)}
-                      aria-label="Volgende foto"
-                      className="rounded-lg border-2 border-white/30 bg-stone-900 p-1.5 text-white hover:bg-stone-800"
-                    >
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: Pitch, Wacky Soundboard & Big Start CTA */}
-              <div className="flex flex-col gap-4 lg:col-span-5">
-                <div className="rounded-xl border-3 border-amber-300 bg-[#172136] p-4 shadow-[6px_6px_0px_#000000]">
-                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                    De VvE-missie in 3D
-                  </p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-100">
-                    Loop over het verouderde bitumen van Lucellestraat 1–35, bekijk dossierwoning{' '}
-                    <strong className="text-amber-300">23-1</strong>, ontwijk vliegende excuses en
-                    sleep alle{' '}
-                    <strong className="text-emerald-300">bewijsstukken, foto&rsquo;s en notulen</strong>{' '}
-                    naar het ALV-podium!
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-amber-100/90">
-                    Bonus: de rode leasebak op de stoep heeft gevoelens en nodigt je uit voor een
-                    auto-cinematische joyride. Stap in met E, toeter met F.
-                  </p>
-                </div>
-
-                {/* Interactive Wacky Soundboard */}
-                <div className="rounded-xl border-3 border-white/25 bg-[#172136] p-4 shadow-[6px_6px_0px_#000000]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-300">
-                      Gekke Geluidsknoppen
-                    </span>
-                    <span className="font-mono text-[10px] font-bold text-amber-300">
-                      {lastSfxLabel ? `♪ ${lastSfxLabel}` : 'Klik & test!'}
-                    </span>
-                  </div>
-
-                  <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-                    {[
-                      {
-                        label: 'Boing!',
-                        color: 'bg-amber-400 text-stone-950 hover:bg-amber-300',
-                        onClick: () => unlockAndPlay('BOING!', () => gameAudio.playBoing()),
-                      },
-                      {
-                        label: 'Kras!',
-                        color: 'bg-rose-500 text-white hover:bg-rose-400',
-                        onClick: () => unlockAndPlay('SCRATCH!', () => gameAudio.playRecordScratch()),
-                      },
-                      {
-                        label: 'Fluit!',
-                        color: 'bg-sky-400 text-stone-950 hover:bg-sky-300',
-                        onClick: () =>
-                          unlockAndPlay('FWIEET!', () =>
-                            gameAudio.playSlideWhistle(Math.random() > 0.35)
-                          ),
-                      },
-                      {
-                        label: 'Stempel!',
-                        color: 'bg-red-600 text-white hover:bg-red-500',
-                        onClick: () => {
-                          setStampBump((n) => n + 1);
-                          unlockAndPlay('KLAP!', () => gameAudio.playRubberStamp());
-                        },
-                      },
-                      {
-                        label: 'Tadaa!',
-                        color: 'bg-emerald-400 text-stone-950 hover:bg-emerald-300',
-                        onClick: () => unlockAndPlay('TA-DAAA!', () => gameAudio.playFanfare()),
-                      },
-                      {
-                        label: 'Toeter!',
-                        color: 'bg-orange-400 text-stone-950 hover:bg-orange-300',
-                        onClick: () => unlockAndPlay('TOET TOET!', () => gameAudio.playCarHorn()),
-                      },
-                    ].map((btn) => (
-                      <motion.button
-                        key={btn.label}
-                        type="button"
-                        whileTap={{ scale: 0.9, y: 2 }}
-                        onClick={btn.onClick}
-                        className={`rounded-lg border-2 border-stone-950 px-1 py-2 text-[11px] font-black shadow-[2px_2px_0px_#000] transition-colors ${btn.color}`}
-                      >
-                        {btn.label}
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Primary Start CTA — Extra large & unmistakable */}
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.025 }}
-                  whileTap={{ scale: 0.97, y: 3 }}
-                  animate={{ boxShadow: ['0 0 0 0px rgba(251,191,36,0.55), 7px 7px 0px #b91c1c', '0 0 0 10px rgba(251,191,36,0), 7px 7px 0px #b91c1c'] }}
-                  transition={{ boxShadow: { duration: 1.9, repeat: Infinity, ease: 'easeOut' } }}
-                  onClick={handleStartClick}
-                  className="group flex w-full cursor-pointer items-center justify-center gap-3.5 rounded-2xl border-4 border-stone-950 bg-amber-400 px-7 py-5 text-stone-950 transition-colors hover:bg-amber-300 sm:py-6"
-                >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-3 border-stone-950 bg-white shadow-[2px_2px_0px_#000] transition-transform group-hover:scale-105 sm:h-14 sm:w-14">
-                    <Play className="ml-0.5 h-6 w-6 fill-stone-950 sm:h-7 sm:w-7" aria-hidden="true" />
-                  </span>
-                  <span className="flex flex-col items-start text-left">
-                    <span className="font-[var(--font-display)] text-2xl font-black uppercase leading-none tracking-wide sm:text-3xl">
-                      {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0)
-                        ? 'Hervat spel'
-                        : 'Start het spel'}
-                    </span>
-                    <span className="mt-1 font-mono text-[11px] font-bold uppercase tracking-wider text-stone-900/85 sm:text-xs">
-                      {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0)
-                        ? `${savedGame.collectedIds.length}/${WORLD_ITEMS.length} gevonden · ${savedGame.score} ptn · met muziek`
-                        : '3D-stad Lucellestraat · met muziek'}
-                    </span>
-                  </span>
-                </motion.button>
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={onSkip}
-                      className="rounded-lg border-2 border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/15"
-                    >
-                      Ga naar 3D-overzicht
-                    </button>
-                    {savedGame && (savedGame.collectedIds.length > 0 || savedGame.score > 0) && onStartNew && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSoundUnlocked(true);
-                          soundUnlockedRef.current = true;
-                          onStartNew();
-                        }}
-                        className="rounded-lg border-2 border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-white/15"
-                      >
-                        Nieuwe ronde
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onOpenDossier}
-                    className="inline-flex sm:hidden items-center gap-1.5 rounded-lg border-2 border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/15"
-                  >
-                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Dossier</span>
-                  </button>
-                </div>
-              </div>
-            </main>
-
-            {/* Bottom Scrolling Marquee Ticker */}
-            <div className="shrink-0 overflow-hidden border-t-2 border-amber-400 bg-red-700 py-2">
-              <motion.div
-                className="flex w-max items-center gap-8 whitespace-nowrap font-mono text-xs font-black uppercase tracking-wider text-amber-200"
-                animate={{ x: ['0%', '-50%'] }}
-                transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-              >
-                {[...MARQUEE_QUOTES, ...MARQUEE_QUOTES].map((quote, idx) => (
-                  <span key={`${quote}-${idx}`} className="inline-flex items-center gap-8">
-                    <span>{quote}</span>
-                    <span aria-hidden="true" className="text-white">
-                      ★
-                    </span>
-                  </span>
-                ))}
-              </motion.div>
+              ))}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(slideIndex - 1)}
+                aria-label={en ? 'Previous chapter' : 'Vorig hoofdstuk'}
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-white/6 text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(slideIndex + 1)}
+                aria-label={en ? 'Next chapter' : 'Volgend hoofdstuk'}
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-white/6 text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer className="relative z-10 flex flex-col gap-2">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pb-2 text-xs text-slate-400 sm:px-10">
+          <span>
+            {sceneReady
+              ? en
+                ? '3D world ready · click Start Game or open the Formal Dossier'
+                : '3D-wereld gereed · klik op Start Spel of open het Juridisch Dossier'
+              : en
+                ? 'Loading 3D world in the background…'
+                : '3D-wereld laden op de achtergrond…'}
+          </span>
+          <span className="font-mono tabular-nums text-slate-300">
+            {Math.round(loadPct)}%
+          </span>
+        </div>
+        <div className="h-[3px] w-full overflow-hidden bg-white/10">
+          <div
+            className="h-full origin-left bg-amber-400 transition-transform duration-300 ease-out"
+            style={{ transform: `scaleX(${Math.min(1, loadPct / 100)})` }}
+          />
+        </div>
+      </footer>
+    </motion.div>
   );
 };

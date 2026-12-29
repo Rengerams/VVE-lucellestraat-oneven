@@ -5,10 +5,16 @@ import { QuorumCalculation } from '../types/dossier';
 interface QuorumCalculatorProps {
   calc: QuorumCalculation;
   onChange: (next: QuorumCalculation) => void;
+  lang?: 'en' | 'nl';
 }
 
-export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChange }) => {
+export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({
+  calc,
+  onChange,
+  lang = 'en',
+}) => {
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const en = lang === 'en';
 
   const requiredQuorumVotes = Math.ceil((calc.totalVotes * calc.quorumPercentage) / 100);
 
@@ -51,18 +57,31 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
     onChange({ ...calc, [key]: parsed });
   };
 
-  const summaryBlock = `Controleberekening quorum & stemverhouding (ALV 9 december 2026)
+  const summaryBlock = en
+    ? `Quorum & Vote Count Verification (ALV 9 Dec 2026)
+- Total VvE votes: ${calc.totalVotes}
+- Statutory quorum required (${calc.quorumPercentage}%): ${requiredQuorumVotes} votes
+- Present at opening (excl. large owner): ${presentWithout} votes (${pctWithout}%) -> Quorum ${
+        quorumMetWithout ? 'MET' : 'NOT MET'
+      }
+- Vote tally excl. large owner: ${calc.votesForWithout} for / ${
+        calc.votesAgainstWithout
+      } against / ${calc.votesBlankWithout} blank / ${calc.votesAbstainWithout} abstain
+- Large-owner proxy counted afterward (${calc.largeOwnerVotes} votes, choice: ${
+        calc.largeOwnerVoteChoice
+      }): total ${presentWith} votes (${pctWith}%) -> ${votesForWith} for / ${votesAgainstWith} against`
+    : `Controleberekening quorum & stemverhouding (ALV 9 december 2026)
 - Totaal stemmen in de VvE: ${calc.totalVotes}
 - Statutair vereist quorum (${calc.quorumPercentage}%): ${requiredQuorumVotes} stemmen
 - Bij opening aanwezig (zonder grooteigenaar): ${presentWithout} stemmen (${pctWithout}%) -> Quorum ${
-    quorumMetWithout ? 'WEL' : 'NIET'
-  } behaald
+        quorumMetWithout ? 'WEL' : 'NIET'
+      } behaald
 - Stemuitslag zonder grooteigenaar: ${calc.votesForWithout} voor / ${
-    calc.votesAgainstWithout
-  } tegen / ${calc.votesBlankWithout} blanco / ${calc.votesAbstainWithout} onthoudingen
+        calc.votesAgainstWithout
+      } tegen / ${calc.votesBlankWithout} blanco / ${calc.votesAbstainWithout} onthoudingen
 - Naderhand verwerkte volmacht grooteigenaar (${calc.largeOwnerVotes} stemmen, stem: ${
-    calc.largeOwnerVoteChoice
-  }): totaal ${presentWith} stemmen (${pctWith}%) -> ${votesForWith} voor / ${votesAgainstWith} tegen`;
+        calc.largeOwnerVoteChoice
+      }): totaal ${presentWith} stemmen (${pctWith}%) -> ${votesForWith} voor / ${votesAgainstWith} tegen`;
 
   const handleCopySummary = async () => {
     try {
@@ -80,17 +99,18 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
       <section className="lg:col-span-5 rounded-lg border border-stone-200 bg-white p-6 space-y-5">
         <div>
           <h2 className="text-base font-semibold text-stone-900">
-            Invoer breukdelen & stemverhouding
+            {en ? 'Fractional Shares & Vote Input' : 'Invoer breukdelen & stemverhouding'}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-stone-600">
-            Reken de gevorderde dubbele stemtelling (mét en zonder de grooteigenaar) door zodra
-            Jansen VvE Beheer B.V. de presentielijst en stemtelling verstrekt.
+            {en
+              ? 'Simulate the demanded dual vote count (with and without the large owner) once Jansen VvE Beheer B.V. delivers the attendance sheet and vote tallies.'
+              : 'Reken de gevorderde dubbele stemtelling (mét en zonder de grooteigenaar) door zodra Jansen VvE Beheer B.V. de presentielijst en stemtelling verstrekt.'}
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <label className="block space-y-1 text-xs font-medium text-stone-700">
-            <span>Totaal VvE-stemmen</span>
+            <span>{en ? 'Total VvE votes' : 'Totaal VvE-stemmen'}</span>
             <input
               type="number"
               min={1}
@@ -101,7 +121,7 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
           </label>
 
           <label className="block space-y-1 text-xs font-medium text-stone-700">
-            <span>Statutair quorum (%)</span>
+            <span>{en ? 'Statutory quorum (%)' : 'Statutair quorum (%)'}</span>
             <input
               type="number"
               min={1}
@@ -115,7 +135,7 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
 
         <div className="grid grid-cols-2 gap-4">
           <label className="block space-y-1 text-xs font-medium text-stone-700">
-            <span>Stemmen grooteigenaar</span>
+            <span>{en ? 'Large-owner votes' : 'Stemmen grooteigenaar'}</span>
             <input
               type="number"
               min={0}
@@ -126,7 +146,7 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
           </label>
 
           <label className="block space-y-1 text-xs font-medium text-stone-700">
-            <span>Aanwezig bij opening (excl.)</span>
+            <span>{en ? 'Present at opening (excl.)' : 'Aanwezig bij opening (excl.)'}</span>
             <input
               type="number"
               min={0}
@@ -139,11 +159,13 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
 
         <div className="border-t border-stone-200 pt-4 space-y-3">
           <h3 className="text-xs font-semibold text-stone-900">
-            Stemming overige eigenaren (zonder grooteigenaar)
+            {en
+              ? 'Remaining owners vote (without large owner)'
+              : 'Stemming overige eigenaren (zonder grooteigenaar)'}
           </h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <label className="block space-y-1 text-xs text-stone-600">
-              <span>Voor</span>
+              <span>{en ? 'For' : 'Voor'}</span>
               <input
                 type="number"
                 min={0}
@@ -153,7 +175,7 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
               />
             </label>
             <label className="block space-y-1 text-xs text-stone-600">
-              <span>Tegen</span>
+              <span>{en ? 'Against' : 'Tegen'}</span>
               <input
                 type="number"
                 min={0}
@@ -163,7 +185,7 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
               />
             </label>
             <label className="block space-y-1 text-xs text-stone-600">
-              <span>Blanco</span>
+              <span>{en ? 'Blank' : 'Blanco'}</span>
               <input
                 type="number"
                 min={0}
@@ -173,7 +195,7 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
               />
             </label>
             <label className="block space-y-1 text-xs text-stone-600">
-              <span>Onthouding</span>
+              <span>{en ? 'Abstain' : 'Onthouding'}</span>
               <input
                 type="number"
                 min={0}
@@ -186,7 +208,11 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
         </div>
 
         <label className="block space-y-1 text-xs font-medium text-stone-700">
-          <span>Stemrichting grooteigenaar (naderhand verwerkt)</span>
+          <span>
+            {en
+              ? 'Large-owner vote direction (processed afterward)'
+              : 'Stemrichting grooteigenaar (naderhand verwerkt)'}
+          </span>
           <select
             value={calc.largeOwnerVoteChoice}
             onChange={(e) =>
@@ -197,10 +223,14 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
             }
             className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-900 focus:border-[#1E3A8A] focus:outline-none"
           >
-            <option value="voor">Voor het voorstel (verzekeringsuitkering)</option>
-            <option value="tegen">Tegen het voorstel</option>
-            <option value="blanco">Blanco</option>
-            <option value="onthouding">Onthouding</option>
+            <option value="voor">
+              {en
+                ? 'In favor of proposal (insurance payout)'
+                : 'Voor het voorstel (verzekeringsuitkering)'}
+            </option>
+            <option value="tegen">{en ? 'Against proposal' : 'Tegen het voorstel'}</option>
+            <option value="blanco">{en ? 'Blank' : 'Blanco'}</option>
+            <option value="onthouding">{en ? 'Abstention' : 'Onthouding'}</option>
           </select>
         </label>
       </section>
@@ -210,11 +240,14 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
         <div className="rounded-lg border border-stone-200 bg-white overflow-hidden">
           <div className="border-b border-stone-200 px-6 py-4">
             <h2 className="text-base font-semibold text-stone-900">
-              Vergelijkend overzicht: bij opening vs. met volmacht grooteigenaar
+              {en
+                ? 'Comparison: At Opening vs. With Large-Owner Proxy'
+                : 'Vergelijkend overzicht: bij opening vs. met volmacht grooteigenaar'}
             </h2>
             <p className="mt-0.5 text-xs text-stone-500">
-              Statutair vereist quorum: {requiredQuorumVotes} van {calc.totalVotes} stemmen (
-              {calc.quorumPercentage}%).
+              {en ? 'Statutory quorum required:' : 'Statutair vereist quorum:'}{' '}
+              {requiredQuorumVotes} {en ? 'of' : 'van'} {calc.totalVotes}{' '}
+              {en ? 'votes' : 'stemmen'} ({calc.quorumPercentage}%).
             </p>
           </div>
 
@@ -222,15 +255,19 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stone-200 bg-[#F8F7F4] text-stone-600">
                 <tr>
-                  <th className="px-6 py-3 font-medium">Criterium</th>
-                  <th className="px-6 py-3 text-right font-medium">Bij opening (zonder)</th>
-                  <th className="px-6 py-3 text-right font-medium">Naderhand (met grooteigenaar)</th>
+                  <th className="px-6 py-3 font-medium">{en ? 'Criterion' : 'Criterium'}</th>
+                  <th className="px-6 py-3 text-right font-medium">
+                    {en ? 'At opening (excl.)' : 'Bij opening (zonder)'}
+                  </th>
+                  <th className="px-6 py-3 text-right font-medium">
+                    {en ? 'Afterward (with large owner)' : 'Naderhand (met grooteigenaar)'}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-200">
                 <tr>
                   <td className="px-6 py-3.5 font-medium text-stone-900">
-                    Vertegenwoordigde stemmen
+                    {en ? 'Represented votes' : 'Vertegenwoordigde stemmen'}
                   </td>
                   <td className="px-6 py-3.5 text-right font-mono tabular-nums text-stone-900">
                     {presentWithout} ({pctWithout}%)
@@ -240,24 +277,40 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-6 py-3.5 font-medium text-stone-900">Statutair quorum</td>
+                  <td className="px-6 py-3.5 font-medium text-stone-900">
+                    {en ? 'Statutory quorum' : 'Statutair quorum'}
+                  </td>
                   <td
                     className={`px-6 py-3.5 text-right font-medium ${
                       quorumMetWithout ? 'text-emerald-800' : 'text-red-800'
                     }`}
                   >
-                    {quorumMetWithout ? 'Behaald' : 'Niet behaald (ongeldige opening)'}
+                    {quorumMetWithout
+                      ? en
+                        ? 'Met'
+                        : 'Behaald'
+                      : en
+                      ? 'Not met (invalid opening)'
+                      : 'Niet behaald (ongeldige opening)'}
                   </td>
                   <td
                     className={`px-6 py-3.5 text-right font-medium ${
                       quorumMetWith ? 'text-emerald-800' : 'text-red-800'
                     }`}
                   >
-                    {quorumMetWith ? 'Behaald (via grooteigenaar)' : 'Niet behaald'}
+                    {quorumMetWith
+                      ? en
+                        ? 'Met (via large owner)'
+                        : 'Behaald (via grooteigenaar)'
+                      : en
+                      ? 'Not met'
+                      : 'Niet behaald'}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-6 py-3.5 text-stone-700">Stemmen Voor</td>
+                  <td className="px-6 py-3.5 text-stone-700">
+                    {en ? 'Votes For' : 'Stemmen Voor'}
+                  </td>
                   <td className="px-6 py-3.5 text-right font-mono tabular-nums text-stone-900">
                     {calc.votesForWithout}
                   </td>
@@ -266,7 +319,9 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-6 py-3.5 text-stone-700">Stemmen Tegen</td>
+                  <td className="px-6 py-3.5 text-stone-700">
+                    {en ? 'Votes Against' : 'Stemmen Tegen'}
+                  </td>
                   <td className="px-6 py-3.5 text-right font-mono tabular-nums text-stone-900">
                     {calc.votesAgainstWithout}
                   </td>
@@ -275,7 +330,9 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-6 py-3.5 text-stone-700">Blanco / Onthoudingen</td>
+                  <td className="px-6 py-3.5 text-stone-700">
+                    {en ? 'Blank / Abstentions' : 'Blanco / Onthoudingen'}
+                  </td>
                   <td className="px-6 py-3.5 text-right font-mono tabular-nums text-stone-600">
                     {calc.votesBlankWithout} / {calc.votesAbstainWithout}
                   </td>
@@ -285,20 +342,32 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
                 </tr>
                 <tr className="bg-[#F8F7F4]">
                   <td className="px-6 py-3.5 font-semibold text-stone-900">
-                    Rechtsgevolg besluitvorming
+                    {en ? 'Legal effect of resolution' : 'Rechtsgevolg besluitvorming'}
                   </td>
                   <td className="px-6 py-3.5 text-right font-medium text-stone-900">
                     {!quorumMetWithout
-                      ? 'Nietig / vernietigbaar (geen quorum)'
+                      ? en
+                        ? 'Void / voidable (no quorum)'
+                        : 'Nietig / vernietigbaar (geen quorum)'
                       : approvedWithout
-                      ? 'Aangenomen'
+                      ? en
+                        ? 'Adopted'
+                        : 'Aangenomen'
+                      : en
+                      ? 'Rejected'
                       : 'Verworpen'}
                   </td>
                   <td className="px-6 py-3.5 text-right font-medium text-stone-900">
                     {!quorumMetWith
-                      ? 'Nietig / vernietigbaar (geen quorum)'
+                      ? en
+                        ? 'Void / voidable (no quorum)'
+                        : 'Nietig / vernietigbaar (geen quorum)'
                       : approvedWith
-                      ? 'Gepresenteerd als goedgekeurd'
+                      ? en
+                        ? 'Presented as approved'
+                        : 'Gepresenteerd als goedgekeurd'
+                      : en
+                      ? 'Rejected'
                       : 'Verworpen'}
                   </td>
                 </tr>
@@ -310,7 +379,9 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
         <div className="rounded-lg border border-stone-200 bg-white p-6 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold text-stone-900">
-              Samenvatting voor verzoekschrift / reactie
+              {en
+                ? 'Summary for petition / reply'
+                : 'Samenvatting voor verzoekschrift / reactie'}
             </h3>
             <button
               type="button"
@@ -322,7 +393,15 @@ export const QuorumCalculator: React.FC<QuorumCalculatorProps> = ({ calc, onChan
               ) : (
                 <Copy className="h-3.5 w-3.5 text-stone-600" aria-hidden="true" />
               )}
-              <span>{copiedSummary ? 'Gekopieerd' : 'Kopieer berekening'}</span>
+              <span>
+                {copiedSummary
+                  ? en
+                    ? 'Copied'
+                    : 'Gekopieerd'
+                  : en
+                  ? 'Copy calculation'
+                  : 'Kopieer berekening'}
+              </span>
             </button>
           </div>
           <pre className="whitespace-pre-wrap rounded-md border border-stone-200 bg-[#F8F7F4] p-4 font-mono text-xs leading-relaxed text-stone-800">

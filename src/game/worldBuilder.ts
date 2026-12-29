@@ -8,8 +8,9 @@ import {
   WORLD_ITEMS,
   WorldItemConfig,
 } from './gameData';
-import { createNpcRig, NpcActor } from './npcBuilder';
+import { createNpcRig, createNpcSharedAssets, NpcActor } from './npcBuilder';
 import { WORLD_NPCS } from './npcData';
+import { assetUrl } from '../utils/assetUrl';
 import {
   createAmsterdamBrickTexture,
   createBitumenRoofTexture,
@@ -21,11 +22,73 @@ import {
   createSouterrainBrickTexture,
   createSunGlowTexture,
 } from './textures';
-import { createCinematicCar } from './carFactory';
+import { createCarPalette, createCinematicCar } from './carFactory';
 import type { CarActor } from './carFactory';
 import { buildCarMission, CarMissionController } from './carMission';
 import { buildStreetLife, StreetLifeController } from './streetLife';
-import { assetUrl } from '../utils/assetUrl';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+function freezeStatic(obj: THREE.Object3D) {
+  obj.traverse((child) => {
+    child.matrixAutoUpdate = false;
+    child.updateMatrix();
+  });
+}
+
+function loadDownscaledTexture(
+  url: string,
+  maxDim: number,
+  maxAniso: number,
+  disposables: Array<{ dispose: () => void }>
+): THREE.CanvasTexture {
+  const placeholder = document.createElement('canvas');
+  placeholder.width = 4;
+  placeholder.height = 4;
+  const pCtx = placeholder.getContext('2d');
+  if (pCtx) {
+    pCtx.fillStyle = '#334155';
+    pCtx.fillRect(0, 0, 4, 4);
+  }
+  const tex = new THREE.CanvasTexture(placeholder);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = Math.min(4, maxAniso);
+  disposables.push(tex);
+
+  let disposed = false;
+  disposables.push({
+    dispose: () => {
+      disposed = true;
+    },
+  });
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.decoding = 'async';
+  img.onload = () => {
+    if (disposed) return;
+    const w = img.naturalWidth || maxDim;
+    const h = img.naturalHeight || maxDim;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const tw = Math.max(1, Math.round(w * scale));
+    const th = Math.max(1, Math.round(h * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = tw;
+    canvas.height = th;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, tw, th);
+      tex.image = canvas;
+      tex.needsUpdate = true;
+    }
+  };
+  img.src = url;
+  return tex;
+}
 
 export interface PlayerRig {
   root: THREE.Group;
@@ -269,7 +332,6 @@ function createChimneyGroup(
   [-0.36, 0, 0.36].forEach((offsetX) => {
     const flue = new THREE.Mesh(flueGeo, flueMat);
     flue.position.set(offsetX, 1.72, 0);
-    flue.castShadow = true;
     group.add(flue);
   });
 
@@ -294,7 +356,6 @@ function createVentStackGroup(
   pipe.castShadow = true;
   const cowl = new THREE.Mesh(cowlGeo, metalMat);
   cowl.position.y = 0.72;
-  cowl.castShadow = true;
 
   group.add(collar, pipe, cowl);
   return group;
@@ -316,7 +377,6 @@ function createSafetyAnchorGroup(
   plate.position.y = 0.015;
   const post = new THREE.Mesh(postGeo, steelMat);
   post.position.y = 0.19;
-  post.castShadow = true;
   const cap = new THREE.Mesh(capGeo, steelMat);
   cap.position.y = 0.36;
   const eye = new THREE.Mesh(eyeGeo, steelMat);
@@ -454,6 +514,37 @@ function createAlvPodium(
   panR.position.set(0.32, 1.4, 0.1);
   group.add(scalePost, scaleArm, panL, panR);
 
+  // Amateur JVB Archive Cardboard Box + Crooked Copy-Paste / "Pet 1 Jan 2027" Sign beside podium
+  const boxMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.88 });
+  const blz4Tex = createSignTexture('JVB SPOEDARCHIEF (DOOS #1)', 'BLZ. 4 = WIT · "PET" 1 JAN 2027', '#78350f');
+  const blz4Mat = new THREE.MeshStandardMaterial({ map: blz4Tex, roughness: 0.55 });
+  const archiveBoxGeo = new THREE.BoxGeometry(0.68, 0.44, 0.52);
+  const spilledPaperGeo = new THREE.BoxGeometry(0.3, 0.03, 0.22);
+  const blz4BoardGeo = new THREE.BoxGeometry(1.15, 0.42, 0.06);
+  disposables.push(boxMat, blz4Tex, blz4Mat, archiveBoxGeo, spilledPaperGeo, blz4BoardGeo);
+
+  const archiveBox = new THREE.Mesh(archiveBoxGeo, boxMat);
+  archiveBox.position.set(2.35, 0.22, -0.05);
+  archiveBox.rotation.y = -0.32;
+  archiveBox.castShadow = true;
+  group.add(archiveBox);
+
+  [
+    [2.1, 0.02, 0.35, 0.4],
+    [2.55, 0.02, 0.42, -0.5],
+    [2.3, 0.45, -0.04, 0.15],
+  ].forEach(([px, py, pz, ry]) => {
+    const sheet = new THREE.Mesh(spilledPaperGeo, paperMat);
+    sheet.position.set(px, py, pz);
+    sheet.rotation.y = ry;
+    group.add(sheet);
+  });
+
+  const blz4Poster = new THREE.Mesh(blz4BoardGeo, blz4Mat);
+  blz4Poster.position.set(-2.25, 0.62, 0.38);
+  blz4Poster.rotation.set(-0.18, 0.26, -0.08);
+  group.add(blz4Poster);
+
   // Interaction ring on ground in front of table
   const ringGeo = new THREE.RingGeometry(1.7, 2.05, 32);
   const beamGeo = new THREE.CylinderGeometry(1.7, 1.7, 3.2, 24, 1, true);
@@ -470,66 +561,116 @@ function createAlvPodium(
   return { group, ring, beam };
 }
 
-function createDutchBike(disposables: Array<{ dispose: () => void }>): THREE.Group {
-  const bike = new THREE.Group();
+interface BikeSharedAssets {
+  frameMat: THREE.MeshStandardMaterial;
+  tireMat: THREE.MeshStandardMaterial;
+  saddleMat: THREE.MeshStandardMaterial;
+  wheelGeo: THREE.TorusGeometry;
+  barGeo: THREE.CylinderGeometry;
+  seatGeo: THREE.BoxGeometry;
+}
+
+function createBikeSharedAssets(disposables: Array<{ dispose: () => void }>): BikeSharedAssets {
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
   const saddleMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 });
-  disposables.push(frameMat, tireMat, saddleMat);
-
   const wheelGeo = new THREE.TorusGeometry(0.33, 0.045, 8, 20);
   const barGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.72, 8);
   const seatGeo = new THREE.BoxGeometry(0.18, 0.06, 0.24);
-  disposables.push(wheelGeo, barGeo, seatGeo);
+  disposables.push(frameMat, tireMat, saddleMat, wheelGeo, barGeo, seatGeo);
+  return { frameMat, tireMat, saddleMat, wheelGeo, barGeo, seatGeo };
+}
 
-  const frontW = new THREE.Mesh(wheelGeo, tireMat);
+function createDutchBike(
+  disposables: Array<{ dispose: () => void }>,
+  shared?: BikeSharedAssets
+): THREE.Group {
+  const assets = shared ?? createBikeSharedAssets(disposables);
+  const bike = new THREE.Group();
+
+  const frontW = new THREE.Mesh(assets.wheelGeo, assets.tireMat);
   frontW.position.set(0.55, 0.36, 0);
-  frontW.castShadow = true;
-  const backW = new THREE.Mesh(wheelGeo, tireMat);
+  const backW = new THREE.Mesh(assets.wheelGeo, assets.tireMat);
   backW.position.set(-0.55, 0.36, 0);
-  backW.castShadow = true;
 
-  const crossbar = new THREE.Mesh(barGeo, frameMat);
+  const crossbar = new THREE.Mesh(assets.barGeo, assets.frameMat);
   crossbar.rotation.z = Math.PI / 2;
   crossbar.position.set(0, 0.68, 0);
 
-  const fork = new THREE.Mesh(barGeo, frameMat);
+  const fork = new THREE.Mesh(assets.barGeo, assets.frameMat);
   fork.position.set(0.42, 0.66, 0);
   fork.rotation.z = 0.22;
 
-  const seatPost = new THREE.Mesh(barGeo, frameMat);
+  const seatPost = new THREE.Mesh(assets.barGeo, assets.frameMat);
   seatPost.position.set(-0.28, 0.66, 0);
   seatPost.rotation.z = -0.2;
 
-  const saddle = new THREE.Mesh(seatGeo, saddleMat);
+  const saddle = new THREE.Mesh(assets.seatGeo, assets.saddleMat);
   saddle.position.set(-0.34, 0.98, 0);
 
   bike.add(frontW, backW, crossbar, fork, seatPost, saddle);
   return bike;
 }
 
-function createCollectibleMesh(
-  item: WorldItemConfig,
+interface CollectibleSharedAssets {
+  coreMats: Record<WorldItemConfig['category'], THREE.MeshStandardMaterial>;
+  ringMats: Record<WorldItemConfig['category'], THREE.MeshBasicMaterial>;
+  trimMat: THREE.MeshStandardMaterial;
+  goldMat: THREE.MeshStandardMaterial;
+  sealMat: THREE.MeshStandardMaterial;
+  proxyMat: THREE.MeshBasicMaterial;
+  ringGeo: THREE.RingGeometry;
+  proxyGeo: THREE.BoxGeometry;
+  camBodyGeo: THREE.BoxGeometry;
+  camLensGeo: THREE.CylinderGeometry;
+  camFlashGeo: THREE.BoxGeometry;
+  folderGeo: THREE.BoxGeometry;
+  sheetGeo: THREE.BoxGeometry;
+  sealGeo: THREE.CylinderGeometry;
+  bookCoverGeo: THREE.BoxGeometry;
+  bookPageGeo: THREE.BoxGeometry;
+  bookMarkGeo: THREE.BoxGeometry;
+  crateGeo: THREE.OctahedronGeometry;
+  crateBandGeo: THREE.TorusGeometry;
+}
+
+function createCollectibleSharedAssets(
   disposables: Array<{ dispose: () => void }>
-): { group: THREE.Group; ring: THREE.Mesh; hitProxy: THREE.Mesh } {
-  const group = new THREE.Group();
+): CollectibleSharedAssets {
+  const categoryColors: Record<WorldItemConfig['category'], number> = {
+    dakinspectie: 0xf59e0b,
+    bewijs: 0x38bdf8,
+    verhaal: 0xa855f7,
+    actiepunt: 0x10b981,
+  };
+  const makeCoreMat = (hex: number) =>
+    new THREE.MeshStandardMaterial({
+      color: hex,
+      roughness: 0.25,
+      metalness: 0.45,
+      emissive: hex,
+      emissiveIntensity: 0.38,
+    });
+  const makeRingMat = (hex: number) =>
+    new THREE.MeshBasicMaterial({
+      color: hex,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.75,
+    });
 
-  const accentHex =
-    item.category === 'dakinspectie'
-      ? 0xf59e0b
-      : item.category === 'bewijs'
-      ? 0x38bdf8
-      : item.category === 'verhaal'
-      ? 0xa855f7
-      : 0x10b981;
-
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: accentHex,
-    roughness: 0.25,
-    metalness: 0.45,
-    emissive: accentHex,
-    emissiveIntensity: 0.38,
-  });
+  const coreMats: Record<WorldItemConfig['category'], THREE.MeshStandardMaterial> = {
+    dakinspectie: makeCoreMat(categoryColors.dakinspectie),
+    bewijs: makeCoreMat(categoryColors.bewijs),
+    verhaal: makeCoreMat(categoryColors.verhaal),
+    actiepunt: makeCoreMat(categoryColors.actiepunt),
+  };
+  const ringMats: Record<WorldItemConfig['category'], THREE.MeshBasicMaterial> = {
+    dakinspectie: makeRingMat(categoryColors.dakinspectie),
+    bewijs: makeRingMat(categoryColors.bewijs),
+    verhaal: makeRingMat(categoryColors.verhaal),
+    actiepunt: makeRingMat(categoryColors.actiepunt),
+  };
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.35,
@@ -542,43 +683,103 @@ function createCollectibleMesh(
     emissive: 0xd97706,
     emissiveIntensity: 0.2,
   });
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: accentHex,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.75,
-  });
+  const sealMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
-  disposables.push(coreMat, trimMat, goldMat, ringMat, proxyMat);
+
+  const ringGeo = new THREE.RingGeometry(0.62, 0.78, 28);
+  const proxyGeo = new THREE.BoxGeometry(1.5, 2.2, 1.5);
+  const camBodyGeo = new THREE.BoxGeometry(0.62, 0.42, 0.26);
+  const camLensGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.16, 16);
+  const camFlashGeo = new THREE.BoxGeometry(0.18, 0.1, 0.14);
+  const folderGeo = new THREE.BoxGeometry(0.58, 0.74, 0.14);
+  const sheetGeo = new THREE.BoxGeometry(0.52, 0.68, 0.18);
+  const sealGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.2, 16);
+  const bookCoverGeo = new THREE.BoxGeometry(0.7, 0.56, 0.12);
+  const bookPageGeo = new THREE.BoxGeometry(0.3, 0.48, 0.15);
+  const bookMarkGeo = new THREE.BoxGeometry(0.08, 0.64, 0.16);
+  const crateGeo = new THREE.OctahedronGeometry(0.42, 0);
+  const crateBandGeo = new THREE.TorusGeometry(0.52, 0.05, 8, 20);
+
+  disposables.push(
+    coreMats.dakinspectie,
+    coreMats.bewijs,
+    coreMats.verhaal,
+    coreMats.actiepunt,
+    ringMats.dakinspectie,
+    ringMats.bewijs,
+    ringMats.verhaal,
+    ringMats.actiepunt,
+    trimMat,
+    goldMat,
+    sealMat,
+    proxyMat,
+    ringGeo,
+    proxyGeo,
+    camBodyGeo,
+    camLensGeo,
+    camFlashGeo,
+    folderGeo,
+    sheetGeo,
+    sealGeo,
+    bookCoverGeo,
+    bookPageGeo,
+    bookMarkGeo,
+    crateGeo,
+    crateBandGeo
+  );
+
+  return {
+    coreMats,
+    ringMats,
+    trimMat,
+    goldMat,
+    sealMat,
+    proxyMat,
+    ringGeo,
+    proxyGeo,
+    camBodyGeo,
+    camLensGeo,
+    camFlashGeo,
+    folderGeo,
+    sheetGeo,
+    sealGeo,
+    bookCoverGeo,
+    bookPageGeo,
+    bookMarkGeo,
+    crateGeo,
+    crateBandGeo,
+  };
+}
+
+function createCollectibleMesh(
+  item: WorldItemConfig,
+  disposables: Array<{ dispose: () => void }>,
+  shared?: CollectibleSharedAssets
+): { group: THREE.Group; ring: THREE.Mesh; hitProxy: THREE.Mesh } {
+  const assets = shared ?? createCollectibleSharedAssets(disposables);
+  const group = new THREE.Group();
+
+  const coreMat = assets.coreMats[item.category];
+  const ringMat = assets.ringMats[item.category];
+  const { trimMat, goldMat, proxyMat } = assets;
 
   const holder = new THREE.Group();
   holder.position.y = 1.05;
 
   if (item.category === 'dakinspectie') {
-    // Camera / Beacon marker
-    const bodyGeo = new THREE.BoxGeometry(0.62, 0.42, 0.26);
-    const lensGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.16, 16);
-    const flashGeo = new THREE.BoxGeometry(0.18, 0.1, 0.14);
-    disposables.push(bodyGeo, lensGeo, flashGeo);
-    const body = new THREE.Mesh(bodyGeo, coreMat);
+    const body = new THREE.Mesh(assets.camBodyGeo, coreMat);
     body.castShadow = true;
-    const lens = new THREE.Mesh(lensGeo, trimMat);
+    const lens = new THREE.Mesh(assets.camLensGeo, trimMat);
     lens.rotation.x = Math.PI / 2;
     lens.position.z = 0.16;
-    const flash = new THREE.Mesh(flashGeo, trimMat);
+    const flash = new THREE.Mesh(assets.camFlashGeo, trimMat);
     flash.position.set(0.18, 0.24, 0);
     holder.add(body, lens, flash);
   } else if (item.category === 'bewijs') {
-    // Sealed Legal Folder + Wax Seal
-    const folderGeo = new THREE.BoxGeometry(0.58, 0.74, 0.14);
-    const sheetGeo = new THREE.BoxGeometry(0.52, 0.68, 0.18);
-    const sealGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.2, 16);
-    const sealMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
-    disposables.push(folderGeo, sheetGeo, sealGeo, sealMat);
-    const folder = new THREE.Mesh(folderGeo, coreMat);
+    const folder = new THREE.Mesh(assets.folderGeo, coreMat);
     folder.castShadow = true;
-    const sheet = new THREE.Mesh(sheetGeo, trimMat);
-    const seal = new THREE.Mesh(sealGeo, sealMat);
+    const sheet = new THREE.Mesh(assets.sheetGeo, trimMat);
+    const seal = new THREE.Mesh(assets.sealGeo, assets.sealMat);
     seal.rotation.x = Math.PI / 2;
     seal.position.set(0.12, -0.15, 0.04);
     holder.add(folder, sheet, seal);
@@ -613,9 +814,7 @@ function createCollectibleMesh(
     topFlange.castShadow = true;
     const botFlange = new THREE.Mesh(flangeGeo, steelMat);
     botFlange.position.y = -0.22;
-    botFlange.castShadow = true;
     const web = new THREE.Mesh(webGeo, steelMat);
-    web.castShadow = true;
     const rustPatch = new THREE.Mesh(rustGeo, rustMat);
     rustPatch.position.set(-0.22, 0, 0.01);
     const zincPatch = new THREE.Mesh(zincGeo, zincMat);
@@ -667,7 +866,6 @@ function createCollectibleMesh(
     wall.castShadow = true;
     const riser = new THREE.Mesh(riserGeo, pipeMat);
     riser.position.set(-0.24, 0.02, 0.08);
-    riser.castShadow = true;
     const collar = new THREE.Mesh(collarGeo, pipeMat);
     collar.position.set(-0.24, 0.05, 0.08);
     const thinPipe = new THREE.Mesh(thinPipeGeo, copperMat);
@@ -675,7 +873,6 @@ function createCollectibleMesh(
     const redBrick = new THREE.Mesh(brickGeo, brickMat);
     redBrick.position.set(0.27, -0.08, 0.12);
     redBrick.rotation.set(0.08, -0.14, 0.12);
-    redBrick.castShadow = true;
     const foam = new THREE.Mesh(foamGeo, foamMat);
     foam.position.set(-0.1, -0.26, 0.12);
     holder.add(wall, riser, collar, thinPipe, redBrick, foam);
@@ -863,27 +1060,20 @@ function createCollectibleMesh(
     holder.add(board, page, clip, sig, pen);
   } else if (item.category === 'verhaal') {
     // Archival Open Chronicle Book + Gold Spine + Halo
-    const coverGeo = new THREE.BoxGeometry(0.7, 0.56, 0.12);
-    const pageGeo = new THREE.BoxGeometry(0.3, 0.48, 0.15);
-    const bookmarkGeo = new THREE.BoxGeometry(0.08, 0.64, 0.16);
-    disposables.push(coverGeo, pageGeo, bookmarkGeo);
-    const cover = new THREE.Mesh(coverGeo, coreMat);
+    const cover = new THREE.Mesh(assets.bookCoverGeo, coreMat);
     cover.castShadow = true;
-    const pageL = new THREE.Mesh(pageGeo, trimMat);
+    const pageL = new THREE.Mesh(assets.bookPageGeo, trimMat);
     pageL.position.set(-0.16, 0.02, 0.01);
-    const pageR = new THREE.Mesh(pageGeo, trimMat);
+    const pageR = new THREE.Mesh(assets.bookPageGeo, trimMat);
     pageR.position.set(0.16, 0.02, 0.01);
-    const bookmark = new THREE.Mesh(bookmarkGeo, goldMat);
+    const bookmark = new THREE.Mesh(assets.bookMarkGeo, goldMat);
     bookmark.position.set(0, -0.02, 0.02);
     holder.add(cover, pageL, pageR, bookmark);
   } else {
     // Action Crate / Hardware
-    const boxGeo = new THREE.OctahedronGeometry(0.42, 0);
-    const bandGeo = new THREE.TorusGeometry(0.52, 0.05, 8, 20);
-    disposables.push(boxGeo, bandGeo);
-    const box = new THREE.Mesh(boxGeo, coreMat);
+    const box = new THREE.Mesh(assets.crateGeo, coreMat);
     box.castShadow = true;
-    const band = new THREE.Mesh(bandGeo, trimMat);
+    const band = new THREE.Mesh(assets.crateBandGeo, trimMat);
     band.rotation.x = Math.PI / 2;
     holder.add(box, band);
   }
@@ -891,17 +1081,13 @@ function createCollectibleMesh(
   group.add(holder);
 
   // Ground beacon ring
-  const ringGeo = new THREE.RingGeometry(0.62, 0.78, 28);
-  disposables.push(ringGeo);
-  const ring = new THREE.Mesh(ringGeo, ringMat);
+  const ring = new THREE.Mesh(assets.ringGeo, ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.03;
   group.add(ring);
 
   // Raycast proxy box (layer 1)
-  const proxyGeo = new THREE.BoxGeometry(1.5, 2.2, 1.5);
-  disposables.push(proxyGeo);
-  const hitProxy = new THREE.Mesh(proxyGeo, proxyMat);
+  const hitProxy = new THREE.Mesh(assets.proxyGeo, proxyMat);
   hitProxy.position.y = 1.1;
   hitProxy.layers.set(1);
   hitProxy.userData.itemId = item.id;
@@ -913,6 +1099,7 @@ function createCollectibleMesh(
 
 function createStorySceneryProps(
   scene: THREE.Scene,
+  maxAniso: number,
   disposables: Array<{ dispose: () => void }>
 ) {
   const darkEbikeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.32, metalness: 0.65 });
@@ -961,48 +1148,76 @@ function createStorySceneryProps(
     redValveMat
   );
 
-  // 1. VanMoof Souterrain Stash (2025): 3 matte-black thick-tube e-bikes + police cordon post
+  // 1. VanMoof Souterrain Stash (2025): 3 matte-black thick-tube e-bikes + police cordon post (instanced)
   const wheelGeo = new THREE.TorusGeometry(0.32, 0.05, 8, 20);
   const topTubeGeo = new THREE.BoxGeometry(1.12, 0.09, 0.09);
   const downTubeGeo = new THREE.BoxGeometry(0.95, 0.08, 0.08);
   const postGeo = new THREE.CylinderGeometry(0.06, 0.08, 1.0, 10);
   const tapeGeo = new THREE.BoxGeometry(2.6, 0.08, 0.02);
   const ebikeLampGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.1, 8);
-  disposables.push(wheelGeo, topTubeGeo, downTubeGeo, postGeo, tapeGeo, ebikeLampGeo);
+  const framePrepped = [
+    topTubeGeo.clone().translate(0, 0.78, 0),
+    downTubeGeo.clone().rotateZ(0.62).translate(0.08, 0.52, 0),
+  ].map((g) => (g.index ? g.toNonIndexed() : g));
+  const ebikeFrameGeo = mergeGeometries(framePrepped, false) ?? topTubeGeo.clone();
+  ebikeFrameGeo.computeBoundingSphere();
+  framePrepped.forEach((g) => g.dispose());
+  topTubeGeo.dispose();
+  downTubeGeo.dispose();
+  disposables.push(wheelGeo, ebikeFrameGeo, postGeo, tapeGeo, ebikeLampGeo);
 
   const vanMoofGroup = new THREE.Group();
-  [-0.95, 0, 0.95].forEach((offsetX, idx) => {
-    const ebike = new THREE.Group();
-    const wF = new THREE.Mesh(wheelGeo, tireMat);
-    wF.position.set(0.48, 0.37, 0);
-    wF.castShadow = true;
-    const wB = new THREE.Mesh(wheelGeo, tireMat);
-    wB.position.set(-0.48, 0.37, 0);
-    wB.castShadow = true;
-    const topTube = new THREE.Mesh(topTubeGeo, darkEbikeMat);
-    topTube.position.set(0, 0.78, 0);
-    topTube.castShadow = true;
-    const downTube = new THREE.Mesh(downTubeGeo, darkEbikeMat);
-    downTube.position.set(0.08, 0.52, 0);
-    downTube.rotation.z = 0.62;
-    const lamp = new THREE.Mesh(ebikeLampGeo, ledWhiteMat);
-    lamp.rotation.z = Math.PI / 2;
-    lamp.position.set(0.56, 0.78, 0);
-    ebike.add(wF, wB, topTube, downTube, lamp);
-    ebike.position.set(offsetX, 0, idx * 0.18);
-    ebike.rotation.y = Math.PI / 2 + (idx - 1) * 0.12;
-    vanMoofGroup.add(ebike);
+  const vmOffsets = [-0.95, 0, 0.95];
+  const vmWheelsInst = new THREE.InstancedMesh(wheelGeo, tireMat, vmOffsets.length * 2);
+  const vmFramesInst = new THREE.InstancedMesh(ebikeFrameGeo, darkEbikeMat, vmOffsets.length);
+  const vmLampsInst = new THREE.InstancedMesh(ebikeLampGeo, ledWhiteMat, vmOffsets.length);
+  const vmParent = new THREE.Object3D();
+  const vmChild = new THREE.Object3D();
+  const vmMat4 = new THREE.Matrix4();
+  let vmWIdx = 0;
+
+  vmOffsets.forEach((offsetX, idx) => {
+    vmParent.position.set(offsetX, 0, idx * 0.18);
+    vmParent.rotation.set(0, Math.PI / 2 + (idx - 1) * 0.12, 0);
+    vmParent.scale.set(1, 1, 1);
+    vmParent.updateMatrix();
+
+    for (const wx of [0.48, -0.48]) {
+      vmChild.position.set(wx, 0.37, 0);
+      vmChild.rotation.set(0, 0, 0);
+      vmChild.updateMatrix();
+      vmMat4.multiplyMatrices(vmParent.matrix, vmChild.matrix);
+      vmWheelsInst.setMatrixAt(vmWIdx++, vmMat4);
+    }
+
+    vmFramesInst.setMatrixAt(idx, vmParent.matrix);
+
+    vmChild.position.set(0.56, 0.78, 0);
+    vmChild.rotation.set(0, 0, Math.PI / 2);
+    vmChild.updateMatrix();
+    vmMat4.multiplyMatrices(vmParent.matrix, vmChild.matrix);
+    vmLampsInst.setMatrixAt(idx, vmMat4);
   });
-  [-1.3, 1.3].forEach((px) => {
-    const post = new THREE.Mesh(postGeo, policeBlueMat);
-    post.position.set(px, 0.5, 0.65);
-    post.castShadow = true;
-    vanMoofGroup.add(post);
+
+  const vmPostsInst = new THREE.InstancedMesh(postGeo, policeBlueMat, 2);
+  [-1.3, 1.3].forEach((px, i) => {
+    vmChild.position.set(px, 0.5, 0.65);
+    vmChild.rotation.set(0, 0, 0);
+    vmChild.scale.set(1, 1, 1);
+    vmChild.updateMatrix();
+    vmPostsInst.setMatrixAt(i, vmChild.matrix);
+  });
+
+  [vmWheelsInst, vmFramesInst, vmLampsInst, vmPostsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    vanMoofGroup.add(inst);
   });
   const cordon = new THREE.Mesh(tapeGeo, policeBlueMat);
   cordon.position.set(0, 0.85, 0.65);
   vanMoofGroup.add(cordon);
   vanMoofGroup.position.set(-7.3, 0, 7.0);
+  freezeStatic(vanMoofGroup);
   scene.add(vanMoofGroup);
 
   // 2. Rooftop Van Leeuwen Dakrapport Stand (2024 vs 2026)
@@ -1016,7 +1231,6 @@ function createStorySceneryProps(
   [-0.55, 0.55].forEach((lx) => {
     const leg = new THREE.Mesh(standLegGeo, woodMat);
     leg.position.set(lx, 0.525, 0);
-    leg.castShadow = true;
     standGroup.add(leg);
   });
   const board = new THREE.Mesh(standBoardGeo, standBoardMat);
@@ -1024,6 +1238,7 @@ function createStorySceneryProps(
   board.castShadow = true;
   standGroup.add(board);
   standGroup.position.set(-1.5, BUILDING_BOUNDS.roofY, -1.7);
+  freezeStatic(standGroup);
   scene.add(standGroup);
 
   // 3. Parapet Satellite Dish + Perched Seagull (2022 Meeuwen & Schotel)
@@ -1063,6 +1278,7 @@ function createStorySceneryProps(
 
   meeuwGroup.add(dishMount, dish, arm, gull);
   meeuwGroup.position.set(3.8, BUILDING_BOUNDS.roofY, 5.75);
+  freezeStatic(meeuwGroup);
   scene.add(meeuwGroup);
 
   // 4. Portiek 5/7 "Vuil-Water-Gevecht" Bucket & Puddle (2021)
@@ -1082,6 +1298,7 @@ function createStorySceneryProps(
   spill.position.set(0.15, 0.02, 0.18);
   vuilGroup.add(pFrame, bucket, spill);
   vuilGroup.position.set(-4.5, 0, 6.22);
+  freezeStatic(vuilGroup);
   scene.add(vuilGroup);
 
   // 5. Wespennest hanging cleanly under Portiek 15/17 curved luifel (2018)
@@ -1102,6 +1319,7 @@ function createStorySceneryProps(
   bandB.position.set(0.55, 1.9, 0.25);
   wespGroup.add(nestCore, bandA, bandB);
   wespGroup.position.set(6.8, 0, 6.18);
+  freezeStatic(wespGroup);
   scene.add(wespGroup);
 
   // 6. Granidastraat Ceder Tree & Piggelmee Post (2017)
@@ -1128,6 +1346,7 @@ function createStorySceneryProps(
   fallenBranch.position.set(1.25, 0.13, 0.75);
   cedarGroup.add(fallenBranch);
   cedarGroup.position.set(-20.4, 0, 3.8);
+  freezeStatic(cedarGroup);
   scene.add(cedarGroup);
 
   // 7. Standleiding "Grijs Gebied" Exterior Pipe Rig (2019–2026)
@@ -1150,6 +1369,7 @@ function createStorySceneryProps(
   valve.position.set(0, 1.6, 0.22);
   pipeGroup.add(vPipe, hPipe, flange, valve);
   pipeGroup.position.set(13.5, 0, 6.22);
+  freezeStatic(pipeGroup);
   scene.add(pipeGroup);
 
   // 8. Tweede ALV Archival Lectern (2018–2019 Precedent)
@@ -1171,24 +1391,24 @@ function createStorySceneryProps(
   pages.rotation.x = 0.25;
   lecternGroup.add(ped, desk, pages);
   lecternGroup.position.set(-5.5, 0, 12.9);
+  freezeStatic(lecternGroup);
   scene.add(lecternGroup);
 
   // 9. Lucellestraat 23-1 Real Damage Photos Board + CV-Ketel & Rietplafond-gat Diorama
-  const texLoader = new THREE.TextureLoader();
+  // Downscale full-res camera JPEGs to max 384px GPU textures (~96% less VRAM, crisp on 0.68x0.84m boards)
   const damagePhotoPaths = [
-    assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
-    assetUrl('/assets/aistudio/IMG_0274_991e35ab.JPG'),
-    assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
-    assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
-    assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG'),
-    assetUrl('/assets/aistudio/IMG_0284_2938464f.JPG'),
-    assetUrl('/assets/aistudio/IMG_6831_cc59f23c.JPG'),
+    '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+    '/assets/aistudio/IMG_0274_991e35ab.JPG',
+    '/assets/aistudio/IMG_0281_12e81c02.JPG',
+    '/assets/aistudio/IMG_6829_296e93d1.JPG',
+    '/assets/aistudio/IMG_6834_4deccd60.JPG',
+    '/assets/aistudio/IMG_0284_2938464f.JPG',
+    '/assets/aistudio/IMG_6831_cc59f23c.JPG',
   ];
   const photoMats = damagePhotoPaths.map((path) => {
-    const tex = texLoader.load(path);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = loadDownscaledTexture(assetUrl(path), 384, maxAniso, disposables);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05 });
-    disposables.push(tex, mat);
+    disposables.push(mat);
     return mat;
   });
 
@@ -1209,7 +1429,6 @@ function createStorySceneryProps(
     [-1.65, 1.65].forEach((lx) => {
       const leg = new THREE.Mesh(legPostGeo, stoneMat);
       leg.position.set(lx, 0.72, 0);
-      leg.castShadow = true;
       grp.add(leg);
     });
     const back = new THREE.Mesh(boardBackGeo, woodMat);
@@ -1242,6 +1461,7 @@ function createStorySceneryProps(
   const roofPhotoBoard = createPhotoBoard();
   roofPhotoBoard.position.set(-12.3, BUILDING_BOUNDS.roofY, 1.4);
   roofPhotoBoard.rotation.y = 0.55;
+  freezeStatic(roofPhotoBoard);
   scene.add(roofPhotoBoard);
 
   // 9b. Street-side CV-ketel + yellow/green tape + twin ducts + loose plank + exposed reed ceiling slab
@@ -1314,7 +1534,6 @@ function createStorySceneryProps(
   const plank = new THREE.Mesh(plankGeo, plankMat);
   plank.position.set(0.02, 1.19, 0.05);
   plank.rotation.z = -0.06;
-  plank.castShadow = true;
   diorama.add(plank);
 
   // Twin curved metal exhaust ducts
@@ -1333,12 +1552,17 @@ function createStorySceneryProps(
   ceilHole.position.set(0.02, 2.27, 0.04);
   diorama.add(ceilSlab, ceilHole);
 
+  const reedsInst = new THREE.InstancedMesh(reedStripGeo, reedMat, 5);
+  const reedDummy = new THREE.Object3D();
   for (let r = 0; r < 5; r++) {
-    const reed = new THREE.Mesh(reedStripGeo, reedMat);
-    reed.position.set(0.02, 2.21, -0.14 + r * 0.08);
-    reed.rotation.y = (r % 2 === 0 ? 1 : -1) * 0.09;
-    diorama.add(reed);
+    reedDummy.position.set(0.02, 2.21, -0.14 + r * 0.08);
+    reedDummy.rotation.set(0, (r % 2 === 0 ? 1 : -1) * 0.09, 0);
+    reedDummy.updateMatrix();
+    reedsInst.setMatrixAt(r, reedDummy.matrix);
   }
+  reedsInst.instanceMatrix.needsUpdate = true;
+  reedsInst.computeBoundingSphere();
+  diorama.add(reedsInst);
 
   // Mini photo strip beside the CV-ketel diorama
   const streetPhotoBoard = createPhotoBoard();
@@ -1347,6 +1571,7 @@ function createStorySceneryProps(
   diorama.add(streetPhotoBoard);
 
   diorama.position.set(0.55, 0, 7.25);
+  freezeStatic(diorama);
   scene.add(diorama);
 
   // 10. July-September 2022 Email Thread Mailbox & "Zie de Website / Verdwenen Maart-ALV" Sign
@@ -1408,6 +1633,7 @@ function createStorySceneryProps(
 
   mailGroup.add(mPost, mBox, mSlot, sLegL, sLegR, mailBoard);
   mailGroup.position.set(6.5, 0, 10.25);
+  freezeStatic(mailGroup);
   scene.add(mailGroup);
 
   // 11. "Duurzaamheidscommissie" Deflection Sign & "pet 1 jan 2027" Plaque beside ALV Podium
@@ -1433,6 +1659,7 @@ function createStorySceneryProps(
   metaSign.add(mlL, mlR, metaBoard);
   metaSign.position.set(2.95, 0, 13.95);
   metaSign.rotation.y = -0.22;
+  freezeStatic(metaSign);
   scene.add(metaSign);
 
   // 12. Highlight Marker on the 23-1 Dossier Apartment Window (Lucellestraat 23-1, 1st floor)
@@ -1458,6 +1685,7 @@ function createStorySceneryProps(
   hPin.rotation.x = Math.PI;
   hPin.position.set(-0.5, 3.45, 6.2);
   homeGroup.add(hBorder, hSign, hPin);
+  freezeStatic(homeGroup);
   scene.add(homeGroup);
 }
 
@@ -1627,28 +1855,42 @@ export function buildLucellestraatWorld(
   const ground = new THREE.Mesh(groundGeo, pavingMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  freezeStatic(ground);
   scene.add(ground);
 
   const road = new THREE.Mesh(roadGeo, roadMat);
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.015, 12.1);
   road.receiveShadow = true;
+  freezeStatic(road);
   scene.add(road);
 
   const curbNear = new THREE.Mesh(curbGeo, concreteMat);
   curbNear.position.set(0, 0.035, 9.15);
+  freezeStatic(curbNear);
   const curbFar = new THREE.Mesh(curbGeo, concreteMat);
   curbFar.position.set(0, 0.035, 15.05);
+  freezeStatic(curbFar);
   scene.add(curbNear, curbFar);
 
-  // White dashed speed-bump / lane ticks on the klinker street (matching photo)
+  const dummy = new THREE.Object3D();
+
+  // White dashed speed-bump / lane ticks on the klinker street (instanced: 8 -> 1 draw call)
+  const dashesInst = new THREE.InstancedMesh(dashGeo, paintWhiteMat, 8);
+  let dashIdx = 0;
   [-13.5, 13.5].forEach((bumpX) => {
     [-1.6, -0.5, 0.6, 1.7].forEach((dz) => {
-      const dash = new THREE.Mesh(dashGeo, paintWhiteMat);
-      dash.position.set(bumpX, 0.022, 12.1 + dz);
-      scene.add(dash);
+      dummy.position.set(bumpX, 0.022, 12.1 + dz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      dashesInst.setMatrixAt(dashIdx++, dummy.matrix);
     });
   });
+  dashesInst.instanceMatrix.needsUpdate = true;
+  dashesInst.computeBoundingSphere();
+  freezeStatic(dashesInst);
+  scene.add(dashesInst);
 
   // 2. Lucellestraat 1-35 Apartment Block (28m x 6.4m x 12m, authentic ochre brick + cream overstek)
   const buildingGroup = new THREE.Group();
@@ -1675,12 +1917,22 @@ export function buildLucellestraatWorld(
   souterrainGlass.position.y = 0.54;
   buildingGroup.add(plinth, souterrainGlass);
 
-  // Alternating dark souterrain brick piers along front & back
+  // Alternating dark souterrain brick piers along front & back (instanced: 19 -> 1 draw call)
+  const pierXs: number[] = [];
   for (let px = -13.2; px <= 13.2; px += 1.45) {
-    const pier = new THREE.Mesh(pierGeo, souterrainBrickMat);
-    pier.position.set(px, 0.54, 0);
-    buildingGroup.add(pier);
+    pierXs.push(px);
   }
+  const piersInst = new THREE.InstancedMesh(pierGeo, souterrainBrickMat, pierXs.length);
+  pierXs.forEach((px, i) => {
+    dummy.position.set(px, 0.54, 0);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    piersInst.setMatrixAt(i, dummy.matrix);
+  });
+  piersInst.instanceMatrix.needsUpdate = true;
+  piersInst.computeBoundingSphere();
+  buildingGroup.add(piersInst);
 
   // Prominent Cream Wooden Overhang ("Overstek / Boeiboorden") along roof perimeter
   const overstek = new THREE.Mesh(overstekGeo, overstekMat);
@@ -1711,7 +1963,6 @@ export function buildLucellestraatWorld(
   const mullionInst = new THREE.InstancedMesh(winMullionGeo, frameMat, totalWin);
   const sillInst = new THREE.InstancedMesh(winSillGeo, sillMat, totalWin);
 
-  const dummy = new THREE.Object3D();
   let idx = 0;
   for (const side of [1, -1]) {
     for (const fy of floorYs) {
@@ -1739,33 +1990,46 @@ export function buildLucellestraatWorld(
     buildingGroup.add(inst);
   });
 
-  // 2c. Four Vertical Trappenhuis Stairwell Shafts & Curved Portiek Canopies ("Luifels")
+  // 2c. Four Vertical Trappenhuis Stairwell Shafts & Curved Portiek Canopies ("Luifels", instanced: 16 -> 4 draw calls)
   const shaftFrameGeo = new THREE.BoxGeometry(0.95, 4.75, 0.14);
   const shaftGlassGeo = new THREE.BoxGeometry(0.76, 4.58, 0.16);
   const doorGeo = new THREE.BoxGeometry(0.9, 1.85, 0.14);
   const canopyGeo = new THREE.CylinderGeometry(0.68, 0.68, 1.55, 14, 1, false, 0, Math.PI);
   disposables.push(shaftFrameGeo, shaftGlassGeo, doorGeo, canopyGeo);
 
-  portiekXs.forEach((px) => {
-    // Vertical stairwell glass shaft on front facade
-    const shaftF = new THREE.Mesh(shaftFrameGeo, frameMat);
-    shaftF.position.set(px, 3.65, 6.04);
-    const shaftG = new THREE.Mesh(shaftGlassGeo, windowGlassMat);
-    shaftG.position.set(px, 3.65, 6.05);
-    buildingGroup.add(shaftF, shaftG);
+  const shaftFrameInst = new THREE.InstancedMesh(shaftFrameGeo, frameMat, portiekXs.length);
+  const shaftGlassInst = new THREE.InstancedMesh(shaftGlassGeo, windowGlassMat, portiekXs.length);
+  const portiekDoorInst = new THREE.InstancedMesh(doorGeo, darkMetalMat, portiekXs.length);
+  const portiekCanopyInst = new THREE.InstancedMesh(canopyGeo, aluminumMat, portiekXs.length);
+  portiekCanopyInst.castShadow = true;
 
-    // Entrance door + curved half-cylinder luifel canopy (matching photo!)
-    const door = new THREE.Mesh(doorGeo, darkMetalMat);
-    door.position.set(px, 0.95, 6.04);
-    const canopy = new THREE.Mesh(canopyGeo, aluminumMat);
-    canopy.rotation.z = Math.PI / 2;
-    canopy.rotation.y = Math.PI / 2;
-    canopy.position.set(px, 2.02, 6.28);
-    canopy.castShadow = true;
-    buildingGroup.add(door, canopy);
+  portiekXs.forEach((px, i) => {
+    dummy.position.set(px, 3.65, 6.04);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    shaftFrameInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(px, 3.65, 6.05);
+    dummy.updateMatrix();
+    shaftGlassInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(px, 0.95, 6.04);
+    dummy.updateMatrix();
+    portiekDoorInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(px, 2.02, 6.28);
+    dummy.rotation.set(0, Math.PI / 2, Math.PI / 2);
+    dummy.updateMatrix();
+    portiekCanopyInst.setMatrixAt(i, dummy.matrix);
+  });
+  [shaftFrameInst, shaftGlassInst, portiekDoorInst, portiekCanopyInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    buildingGroup.add(inst);
   });
 
-  // 2d. Low Green Facade Hedge Strips ("Gevelgroen / Struiken" along sidewalk)
+  // 2d. Low Green Facade Hedge Strips ("Gevelgroen / Struiken", instanced: 5 -> 1 draw call)
   const hedgeSegments: [number, number][] = [
     [-12.4, 2.4],
     [-7.5, 4.2],
@@ -1773,15 +2037,22 @@ export function buildLucellestraatWorld(
     [4.15, 3.6],
     [10.5, 5.6],
   ];
-  hedgeSegments.forEach(([hx, hw]) => {
-    const hGeo = new THREE.BoxGeometry(hw, 0.56, 0.58);
-    disposables.push(hGeo);
-    const hedge = new THREE.Mesh(hGeo, hedgeMat);
-    hedge.position.set(hx, 0.28, 6.45);
-    hedge.castShadow = true;
-    hedge.receiveShadow = true;
-    scene.add(hedge);
+  const hedgeUnitGeo = new THREE.BoxGeometry(1, 0.56, 0.58);
+  disposables.push(hedgeUnitGeo);
+  const hedgesInst = new THREE.InstancedMesh(hedgeUnitGeo, hedgeMat, hedgeSegments.length);
+  hedgeSegments.forEach(([hx, hw], i) => {
+    dummy.position.set(hx, 0.28, 6.45);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(hw, 1, 1);
+    dummy.updateMatrix();
+    hedgesInst.setMatrixAt(i, dummy.matrix);
   });
+  hedgesInst.castShadow = true;
+  hedgesInst.receiveShadow = true;
+  hedgesInst.instanceMatrix.needsUpdate = true;
+  hedgesInst.computeBoundingSphere();
+  freezeStatic(hedgesInst);
+  scene.add(hedgesInst);
 
   // Street Sign Plaque mounted cleanly on front fascia
   const signGeo = new THREE.PlaneGeometry(3.8, 1.15);
@@ -1791,48 +2062,89 @@ export function buildLucellestraatWorld(
   facadeSign.position.set(-1.5, 5.75, 6.45);
   buildingGroup.add(facadeSign);
 
-  // Roof Parapet & Aluminium Daktrim (with north/south/west edges + opening on east bridge)
+  // Roof Parapet & Aluminium Daktrim (merged into 1 geometry: 5 -> 1 draw call)
   const trimNSGeo = new THREE.BoxGeometry(28.3, 0.34, 0.24);
   const trimWGeo = new THREE.BoxGeometry(0.24, 0.34, 12.2);
   const trimE1Geo = new THREE.BoxGeometry(0.24, 0.34, 3.5);
   const trimE2Geo = new THREE.BoxGeometry(0.24, 0.34, 5.5);
-  disposables.push(trimNSGeo, trimWGeo, trimE1Geo, trimE2Geo);
-
-  const parapetN = new THREE.Mesh(trimNSGeo, aluminumMat);
-  parapetN.position.set(0, BUILDING_BOUNDS.roofY + 0.16, -6.02);
-  parapetN.castShadow = true;
-
-  const parapetS = new THREE.Mesh(trimNSGeo, aluminumMat);
-  parapetS.position.set(0, BUILDING_BOUNDS.roofY + 0.16, 6.02);
-  parapetS.castShadow = true;
-
-  const parapetW = new THREE.Mesh(trimWGeo, aluminumMat);
-  parapetW.position.set(-14.02, BUILDING_BOUNDS.roofY + 0.16, 0);
-  parapetW.castShadow = true;
-
-  const parapetEN = new THREE.Mesh(trimE1Geo, aluminumMat);
-  parapetEN.position.set(14.02, BUILDING_BOUNDS.roofY + 0.16, -4.25);
-
-  const parapetES = new THREE.Mesh(trimE2Geo, aluminumMat);
-  parapetES.position.set(14.02, BUILDING_BOUNDS.roofY + 0.16, 3.25);
-
-  buildingGroup.add(parapetN, parapetS, parapetW, parapetEN, parapetES);
+  const pNGeo = trimNSGeo.clone().translate(0, BUILDING_BOUNDS.roofY + 0.16, -6.02);
+  const pSGeo = trimNSGeo.clone().translate(0, BUILDING_BOUNDS.roofY + 0.16, 6.02);
+  const pWGeo = trimWGeo.clone().translate(-14.02, BUILDING_BOUNDS.roofY + 0.16, 0);
+  const pENGeo = trimE1Geo.clone().translate(14.02, BUILDING_BOUNDS.roofY + 0.16, -4.25);
+  const pESGeo = trimE2Geo.clone().translate(14.02, BUILDING_BOUNDS.roofY + 0.16, 3.25);
+  const mergedParapetGeo = mergeGeometries([pNGeo, pSGeo, pWGeo, pENGeo, pESGeo], false);
+  trimNSGeo.dispose();
+  trimWGeo.dispose();
+  trimE1Geo.dispose();
+  trimE2Geo.dispose();
+  pNGeo.dispose();
+  pSGeo.dispose();
+  pWGeo.dispose();
+  pENGeo.dispose();
+  pESGeo.dispose();
+  if (mergedParapetGeo) {
+    mergedParapetGeo.computeBoundingSphere();
+    disposables.push(mergedParapetGeo);
+    const parapetMesh = new THREE.Mesh(mergedParapetGeo, aluminumMat);
+    parapetMesh.castShadow = true;
+    buildingGroup.add(parapetMesh);
+  }
+  freezeStatic(buildingGroup);
   scene.add(buildingGroup);
 
   // 3. Rooftop Architectural Features (matching 2022 & 2026 Total Top Care PDFs)
-  // 3a. Brick Chimneys ("Schoorstenen")
+  // 3a. Brick Chimneys ("Schoorstenen", instanced: 18 -> 4 draw calls)
   const chimneyPositions: [number, number][] = [
     [-9.2, -3.4],
     [5.5, -3.6],
     [0.8, -3.8],
   ];
-  chimneyPositions.forEach(([cx, cz]) => {
-    const ch = createChimneyGroup(brickMat, concreteMat, darkMetalMat, aluminumMat, disposables);
-    ch.position.set(cx, BUILDING_BOUNDS.roofY, cz);
-    scene.add(ch);
+  const chBaseGeo = new THREE.BoxGeometry(1.3, 1.45, 0.9);
+  const chFlashGeo = new THREE.BoxGeometry(1.55, 0.14, 1.15);
+  const chCapGeo = new THREE.BoxGeometry(1.42, 0.14, 1.02);
+  const chFlueGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.35, 12);
+  disposables.push(chBaseGeo, chFlashGeo, chCapGeo, chFlueGeo);
+
+  const chFlashInst = new THREE.InstancedMesh(chFlashGeo, aluminumMat, chimneyPositions.length);
+  chFlashInst.receiveShadow = true;
+  const chBaseInst = new THREE.InstancedMesh(chBaseGeo, brickMat, chimneyPositions.length);
+  chBaseInst.castShadow = true;
+  chBaseInst.receiveShadow = true;
+  const chCapInst = new THREE.InstancedMesh(chCapGeo, concreteMat, chimneyPositions.length);
+  chCapInst.castShadow = true;
+  const chFlueInst = new THREE.InstancedMesh(chFlueGeo, darkMetalMat, chimneyPositions.length * 3);
+
+  let flueIdx = 0;
+  chimneyPositions.forEach(([cx, cz], i) => {
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+
+    dummy.position.set(cx, BUILDING_BOUNDS.roofY + 0.07, cz);
+    dummy.updateMatrix();
+    chFlashInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(cx, BUILDING_BOUNDS.roofY + 0.725, cz);
+    dummy.updateMatrix();
+    chBaseInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(cx, BUILDING_BOUNDS.roofY + 1.5, cz);
+    dummy.updateMatrix();
+    chCapInst.setMatrixAt(i, dummy.matrix);
+
+    [-0.36, 0, 0.36].forEach((offsetX) => {
+      dummy.position.set(cx + offsetX, BUILDING_BOUNDS.roofY + 1.72, cz);
+      dummy.updateMatrix();
+      chFlueInst.setMatrixAt(flueIdx++, dummy.matrix);
+    });
+  });
+  [chFlashInst, chBaseInst, chCapInst, chFlueInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    freezeStatic(inst);
+    scene.add(inst);
   });
 
-  // 3b. Ventilation Stacks ("Ontluchtingen")
+  // 3b. Ventilation Stacks ("Ontluchtingen", merged + instanced: 18 -> 2 draw calls)
   const ventPositions: [number, number][] = [
     [-11.5, -1.2],
     [-6.2, -1.8],
@@ -1841,39 +2153,132 @@ export function buildLucellestraatWorld(
     [8.2, -1.2],
     [11.0, -3.5],
   ];
-  ventPositions.forEach(([vx, vz]) => {
-    const vent = createVentStackGroup(aluminumMat, darkMetalMat, disposables);
-    vent.position.set(vx, BUILDING_BOUNDS.roofY, vz);
-    scene.add(vent);
+  const vCollarGeo = new THREE.CylinderGeometry(0.22, 0.28, 0.08, 12);
+  const vPipeGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.65, 12);
+  const vCowlGeo = new THREE.ConeGeometry(0.18, 0.16, 12);
+  const vTopParts = [
+    vPipeGeo.clone().translate(0, 0.36, 0),
+    vCowlGeo.clone().translate(0, 0.72, 0),
+  ].map((g) => (g.index ? g.toNonIndexed() : g));
+  const vTopGeo = mergeGeometries(vTopParts, false) ?? vPipeGeo.clone();
+  vTopGeo.computeBoundingSphere();
+  vTopParts.forEach((g) => g.dispose());
+  vPipeGeo.dispose();
+  vCowlGeo.dispose();
+  disposables.push(vCollarGeo, vTopGeo);
+
+  const vCollarsInst = new THREE.InstancedMesh(vCollarGeo, darkMetalMat, ventPositions.length);
+  const vTopsInst = new THREE.InstancedMesh(vTopGeo, aluminumMat, ventPositions.length);
+  vTopsInst.castShadow = true;
+  ventPositions.forEach(([vx, vz], i) => {
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+
+    dummy.position.set(vx, BUILDING_BOUNDS.roofY + 0.04, vz);
+    dummy.updateMatrix();
+    vCollarsInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(vx, BUILDING_BOUNDS.roofY, vz);
+    dummy.updateMatrix();
+    vTopsInst.setMatrixAt(i, dummy.matrix);
+  });
+  [vCollarsInst, vTopsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    freezeStatic(inst);
+    scene.add(inst);
   });
 
-  // 3c. Valbeveiliging Anchor Posts & Steel Lifeline Cable (2022 Photo 2)
+  // 3c. Valbeveiliging Anchor Posts & Steel Lifeline Cable (2022 Photo 2, merged + instanced: 20 -> 1 draw call)
+  const aPlateGeo = new THREE.BoxGeometry(0.45, 0.03, 0.45);
+  const aPostGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.34, 14);
+  const aCapGeo = new THREE.SphereGeometry(0.08, 12, 8);
+  const aEyeGeo = new THREE.TorusGeometry(0.05, 0.015, 8, 14);
+  const anchorParts = [
+    aPlateGeo.clone().translate(0, 0.015, 0),
+    aPostGeo.clone().translate(0, 0.19, 0),
+    aCapGeo.clone().translate(0, 0.36, 0),
+    aEyeGeo.clone().translate(0, 0.44, 0),
+  ].map((g) => (g.index ? g.toNonIndexed() : g));
+  const mergedAnchorGeo = mergeGeometries(anchorParts, false) ?? aPostGeo.clone();
+  mergedAnchorGeo.computeBoundingSphere();
+  anchorParts.forEach((g) => g.dispose());
+  aPlateGeo.dispose();
+  aPostGeo.dispose();
+  aCapGeo.dispose();
+  aEyeGeo.dispose();
+  disposables.push(mergedAnchorGeo);
+
+  const anchorXs = [-11, -5.5, 0, 5.5, 11];
   const anchorPoints: THREE.Vector3[] = [];
-  [-11, -5.5, 0, 5.5, 11].forEach((ax) => {
-    const post = createSafetyAnchorGroup(aluminumMat, aluminumMat, disposables);
-    post.position.set(ax, BUILDING_BOUNDS.roofY, 0.4);
-    scene.add(post);
+  const anchorsInst = new THREE.InstancedMesh(mergedAnchorGeo, aluminumMat, anchorXs.length);
+  anchorXs.forEach((ax, i) => {
+    dummy.position.set(ax, BUILDING_BOUNDS.roofY, 0.4);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    anchorsInst.setMatrixAt(i, dummy.matrix);
     anchorPoints.push(new THREE.Vector3(ax, BUILDING_BOUNDS.roofY + 0.44, 0.4));
   });
+  anchorsInst.instanceMatrix.needsUpdate = true;
+  anchorsInst.computeBoundingSphere();
+  freezeStatic(anchorsInst);
+  scene.add(anchorsInst);
+
   const cableCurve = new THREE.CatmullRomCurve3(anchorPoints);
   const cableGeo = new THREE.TubeGeometry(cableCurve, 32, 0.025, 6, false);
   disposables.push(cableGeo);
   const cableMesh = new THREE.Mesh(cableGeo, darkMetalMat);
+  freezeStatic(cableMesh);
   scene.add(cableMesh);
 
-  // 3d. Plooivorming raised blisters on bitumen (2026 PDF defect)
+  // 3d. Plooivorming raised blisters on bitumen (instanced: 3 -> 1 draw call)
   const blisterGeo = new THREE.SphereGeometry(0.9, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.45);
   disposables.push(blisterGeo);
-  [
+  const blisterCoords: [number, number][] = [
     [-8.5, -1.5],
     [-4.2, 1.4],
     [7.2, 1.5],
-  ].forEach(([bx, bz]) => {
-    const blister = new THREE.Mesh(blisterGeo, roofMat);
-    blister.scale.set(1.4, 0.22, 0.7);
-    blister.position.set(bx, BUILDING_BOUNDS.roofY - 0.02, bz);
-    scene.add(blister);
+  ];
+  const blistersInst = new THREE.InstancedMesh(blisterGeo, roofMat, blisterCoords.length);
+  blisterCoords.forEach(([bx, bz], i) => {
+    dummy.position.set(bx, BUILDING_BOUNDS.roofY - 0.02, bz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1.4, 0.22, 0.7);
+    dummy.updateMatrix();
+    blistersInst.setMatrixAt(i, dummy.matrix);
   });
+  blistersInst.instanceMatrix.needsUpdate = true;
+  blistersInst.computeBoundingSphere();
+  freezeStatic(blistersInst);
+  scene.add(blistersInst);
+
+  // 3e. Satirical Rooftop Duct-Tape "Repair" + Cone ("2024: DAK PRIMA!")
+  const tapePatchGeo = new THREE.BoxGeometry(1.35, 0.03, 0.26);
+  const coneGeo = new THREE.ConeGeometry(0.24, 0.56, 12);
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+  const roofJokeTex = createSignTexture('2024: "DAK IN GOEDE STAAT"', '2026: € 75.000 + DUCT-TAPE', '#9a3412');
+  const roofJokeMat = new THREE.MeshStandardMaterial({ map: roofJokeTex, roughness: 0.5 });
+  const roofJokeBoardGeo = new THREE.BoxGeometry(1.55, 0.5, 0.07);
+  disposables.push(tapePatchGeo, coneGeo, coneMat, roofJokeTex, roofJokeMat, roofJokeBoardGeo);
+
+  const roofJokeGroup = new THREE.Group();
+  const tapeStripA = new THREE.Mesh(tapePatchGeo, aluminumMat);
+  tapeStripA.position.set(0, 0.02, 0);
+  tapeStripA.rotation.y = 0.35;
+  const tapeStripB = new THREE.Mesh(tapePatchGeo, aluminumMat);
+  tapeStripB.position.set(0.15, 0.03, 0.12);
+  tapeStripB.rotation.y = -0.6;
+  const roofCone = new THREE.Mesh(coneGeo, coneMat);
+  roofCone.position.set(-0.65, 0.28, -0.35);
+  roofCone.castShadow = true;
+  const roofJokeSign = new THREE.Mesh(roofJokeBoardGeo, roofJokeMat);
+  roofJokeSign.position.set(0.6, 0.32, -0.45);
+  roofJokeSign.rotation.x = -0.25;
+  roofJokeGroup.add(tapeStripA, tapeStripB, roofCone, roofJokeSign);
+  roofJokeGroup.position.set(-9.9, BUILDING_BOUNDS.roofY, -2.0);
+  freezeStatic(roofJokeGroup);
+  scene.add(roofJokeGroup);
 
   // 4. Exterior Staircase Ramp (connects Courtyard to Roof smoothly)
   const rampLen = Math.hypot(STAIR_RAMP.startZ - STAIR_RAMP.endZ, BUILDING_BOUNDS.roofY);
@@ -1895,6 +2300,7 @@ export function buildLucellestraatWorld(
   rampMesh.rotation.x = rampSlopeAngle;
   rampMesh.castShadow = true;
   rampMesh.receiveShadow = true;
+  freezeStatic(rampMesh);
   scene.add(rampMesh);
 
   // Subtle step risers along the ramp for visual readability
@@ -1910,10 +2316,13 @@ export function buildLucellestraatWorld(
       STAIR_RAMP.startZ - t * (STAIR_RAMP.startZ - STAIR_RAMP.endZ)
     );
     dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     stepsInst.setMatrixAt(i, dummy.matrix);
   }
+  stepsInst.instanceMatrix.needsUpdate = true;
   stepsInst.computeBoundingSphere();
+  freezeStatic(stepsInst);
   scene.add(stepsInst);
 
   const bridgeMesh = new THREE.Mesh(bridgeGeo, rampMat);
@@ -1923,6 +2332,7 @@ export function buildLucellestraatWorld(
     (STAIR_RAMP.bridgeMinZ + STAIR_RAMP.bridgeMaxZ) / 2
   );
   bridgeMesh.receiveShadow = true;
+  freezeStatic(bridgeMesh);
   scene.add(bridgeMesh);
 
   // 5. Courtyard Features: Hek bij Nr. 1 + Bergingengang + ALV Podium + Dutch Bikes
@@ -1952,6 +2362,38 @@ export function buildLucellestraatWorld(
   gateDoorCloser.visible = false; // Becomes visible once player installs it!
   gateGroup.add(gateDoorCloser);
   scene.add(gateGroup);
+
+  // 5a-2. Empty "(medewerker kantoor)" Desk & Cobweb Chair beside Hek Nr. 1
+  const mkSignTex = createSignTexture('(MEDEWERKER KANTOOR)', 'ACTIELIJST: "VASTGELEGD" SINDS 2025', '#334155');
+  const mkSignMat = new THREE.MeshStandardMaterial({ map: mkSignTex, roughness: 0.5 });
+  const stickyMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.6 });
+  const deskWoodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.72 });
+  const mkDeskGeo = new THREE.BoxGeometry(1.15, 0.72, 0.64);
+  const mkSignGeo = new THREE.BoxGeometry(1.32, 0.44, 0.06);
+  const mkSeatGeo = new THREE.BoxGeometry(0.46, 0.44, 0.46);
+  const mkBackGeo = new THREE.BoxGeometry(0.46, 0.52, 0.08);
+  const mkNoteGeo = new THREE.BoxGeometry(0.18, 0.16, 0.18);
+  disposables.push(mkSignTex, mkSignMat, stickyMat, deskWoodMat, mkDeskGeo, mkSignGeo, mkSeatGeo, mkBackGeo, mkNoteGeo);
+
+  const mkGroup = new THREE.Group();
+  const mkDesk = new THREE.Mesh(mkDeskGeo, deskWoodMat);
+  mkDesk.position.set(0, 0.36, 0);
+  mkDesk.castShadow = true;
+  const mkChairSeat = new THREE.Mesh(mkSeatGeo, darkMetalMat);
+  mkChairSeat.position.set(0, 0.22, -0.52);
+  const mkChairBack = new THREE.Mesh(mkBackGeo, darkMetalMat);
+  mkChairBack.position.set(0, 0.62, -0.71);
+  mkChairBack.rotation.x = -0.15;
+  const mkStickyStack = new THREE.Mesh(mkNoteGeo, stickyMat);
+  mkStickyStack.position.set(-0.32, 0.8, 0.08);
+  mkStickyStack.rotation.y = 0.25;
+  const mkSign = new THREE.Mesh(mkSignGeo, mkSignMat);
+  mkSign.position.set(0, 1.0, 0.22);
+  mkGroup.add(mkDesk, mkChairSeat, mkChairBack, mkStickyStack, mkSign);
+  mkGroup.position.set(-18.2, 0, 11.4);
+  mkGroup.rotation.y = 0.35;
+  freezeStatic(mkGroup);
+  scene.add(mkGroup);
 
   // 5b. Bergingengang clutter boxes (Notulen punt 5 & 8)
   const bergingBoxes = new THREE.Group();
@@ -2039,15 +2481,14 @@ export function buildLucellestraatWorld(
   // Tiny AA battery box sitting next to the unplugged post
   const battery = new THREE.Mesh(batteryBoxGeo, batteryMat);
   battery.position.set(-0.2, 0.08, 0.2);
-  battery.castShadow = true;
 
   // Cheeky sign mounted on top of the lamp post
   const lampSign = new THREE.Mesh(lampSignGeo, lampSignMat);
   lampSign.position.set(-0.05, 2.68, 0.04);
-  lampSign.castShadow = true;
 
   lampRig.add(lPost, lArm, lCord, lSocket, lBulb, danglingCord, plugBody, prong1, prong2, battery, lampSign);
   lampRig.position.set(3.2, 0, 10.45);
+  freezeStatic(lampRig);
   scene.add(lampRig);
 
   // 5c. ALV Podium (Bolsenbroek & Soomers)
@@ -2058,19 +2499,63 @@ export function buildLucellestraatWorld(
   podiumGroup.position.set(ALV_PODIUM_POS[0], ALV_PODIUM_POS[1], ALV_PODIUM_POS[2]);
   scene.add(podiumGroup);
 
-  // 5d. Parked Dutch Bicycles along the sidewalk
-  [
+  // 5d. Parked Dutch Bicycles along the sidewalk (instanced: 18 -> 3 draw calls)
+  const bikeShared = createBikeSharedAssets(disposables);
+  const bikeCoords: [number, number, number][] = [
     [-8.0, 7.6, 0.2],
     [-6.6, 7.7, -0.15],
     [7.5, 7.6, 0.3],
-  ].forEach(([bx, bz, rot]) => {
-    const bike = createDutchBike(disposables);
-    bike.position.set(bx, 0, bz);
-    bike.rotation.y = rot;
-    scene.add(bike);
+  ];
+  const bikeWheelsInst = new THREE.InstancedMesh(bikeShared.wheelGeo, bikeShared.tireMat, bikeCoords.length * 2);
+  const bikeFramesInst = new THREE.InstancedMesh(bikeShared.barGeo, bikeShared.frameMat, bikeCoords.length * 3);
+  const bikeSaddlesInst = new THREE.InstancedMesh(bikeShared.seatGeo, bikeShared.saddleMat, bikeCoords.length);
+  const bikeParent = new THREE.Object3D();
+  const bikeChild = new THREE.Object3D();
+  const bikeMat4 = new THREE.Matrix4();
+  let bwIdx = 0;
+  let bfIdx = 0;
+  bikeCoords.forEach(([bx, bz, rot], i) => {
+    bikeParent.position.set(bx, 0, bz);
+    bikeParent.rotation.set(0, rot, 0);
+    bikeParent.scale.set(1, 1, 1);
+    bikeParent.updateMatrix();
+
+    for (const wx of [0.55, -0.55]) {
+      bikeChild.position.set(wx, 0.36, 0);
+      bikeChild.rotation.set(0, 0, 0);
+      bikeChild.updateMatrix();
+      bikeMat4.multiplyMatrices(bikeParent.matrix, bikeChild.matrix);
+      bikeWheelsInst.setMatrixAt(bwIdx++, bikeMat4);
+    }
+
+    const bars: [number, number, number][] = [
+      [0, 0.68, Math.PI / 2],
+      [0.42, 0.66, 0.22],
+      [-0.28, 0.66, -0.2],
+    ];
+    bars.forEach(([px, py, rz]) => {
+      bikeChild.position.set(px, py, 0);
+      bikeChild.rotation.set(0, 0, rz);
+      bikeChild.updateMatrix();
+      bikeMat4.multiplyMatrices(bikeParent.matrix, bikeChild.matrix);
+      bikeFramesInst.setMatrixAt(bfIdx++, bikeMat4);
+    });
+
+    bikeChild.position.set(-0.34, 0.98, 0);
+    bikeChild.rotation.set(0, 0, 0);
+    bikeChild.updateMatrix();
+    bikeMat4.multiplyMatrices(bikeParent.matrix, bikeChild.matrix);
+    bikeSaddlesInst.setMatrixAt(i, bikeMat4);
+  });
+  [bikeWheelsInst, bikeFramesInst, bikeSaddlesInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    freezeStatic(inst);
+    scene.add(inst);
   });
 
   // 5e. Street cars: parked, two moving traffic cars, and the drivable hero lease car.
+  const carPalette = createCarPalette(disposables);
   const cars: CarActor[] = [];
   const addCar = (
     options: Parameters<typeof createCinematicCar>[0],
@@ -2078,9 +2563,12 @@ export function buildLucellestraatWorld(
     z: number,
     yaw: number
   ): CarActor => {
-    const car = createCinematicCar(options, disposables);
+    const car = createCinematicCar({ ...options, palette: carPalette }, disposables);
     car.group.position.set(x, 0, z);
     car.group.rotation.y = yaw;
+    if (options.mode === 'parked') {
+      freezeStatic(car.group);
+    }
     scene.add(car.group);
     cars.push(car);
     return car;
@@ -2198,12 +2686,16 @@ export function buildLucellestraatWorld(
     tint.setHSL(0.24 + ((i % 4) - 1.5) * 0.02, 0.45, 0.25 + (i % 3) * 0.04);
     crownsInst.setColorAt(i, tint);
   });
+  trunksInst.instanceMatrix.needsUpdate = true;
+  crownsInst.instanceMatrix.needsUpdate = true;
   trunksInst.computeBoundingSphere();
   crownsInst.computeBoundingSphere();
   if (crownsInst.instanceColor) crownsInst.instanceColor.needsUpdate = true;
+  freezeStatic(trunksInst);
+  freezeStatic(crownsInst);
   scene.add(trunksInst, crownsInst);
 
-  // Streetlamps (emissive globes + pole)
+  // Streetlamps (instanced poles + emissive globes: 8 -> 2 draw calls)
   const poleGeo = new THREE.CylinderGeometry(0.08, 0.12, 4.4, 8);
   const globeGeo = new THREE.SphereGeometry(0.24, 10, 8);
   const globeMat = new THREE.MeshStandardMaterial({
@@ -2213,20 +2705,30 @@ export function buildLucellestraatWorld(
   });
   disposables.push(poleGeo, globeGeo, globeMat);
 
-  [
+  const cornerLampCoords: [number, number][] = [
     [-12, 16.5],
     [12, 16.5],
     [-16, -9.5],
     [16, -9.5],
-  ].forEach(([lx, lz]) => {
-    const lamp = new THREE.Group();
-    const pole = new THREE.Mesh(poleGeo, darkMetalMat);
-    pole.position.y = 2.2;
-    const globe = new THREE.Mesh(globeGeo, globeMat);
-    globe.position.y = 4.45;
-    lamp.add(pole, globe);
-    lamp.position.set(lx, 0, lz);
-    scene.add(lamp);
+  ];
+  const cornerPolesInst = new THREE.InstancedMesh(poleGeo, darkMetalMat, cornerLampCoords.length);
+  const cornerGlobesInst = new THREE.InstancedMesh(globeGeo, globeMat, cornerLampCoords.length);
+  cornerLampCoords.forEach(([lx, lz], i) => {
+    dummy.position.set(lx, 2.2, lz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    cornerPolesInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(lx, 4.45, lz);
+    dummy.updateMatrix();
+    cornerGlobesInst.setMatrixAt(i, dummy.matrix);
+  });
+  [cornerPolesInst, cornerGlobesInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    freezeStatic(inst);
+    scene.add(inst);
   });
 
   // 7. Player Character (Renger Vegting)
@@ -2235,11 +2737,12 @@ export function buildLucellestraatWorld(
   scene.add(player.root);
 
   // 8. Interactive Collectibles & Roof Inspection Beacons
+  const collectibleShared = createCollectibleSharedAssets(disposables);
   const collectibles: CollectibleActor[] = [];
   const clickables: THREE.Object3D[] = [];
 
   WORLD_ITEMS.forEach((item) => {
-    const { group, ring, hitProxy } = createCollectibleMesh(item, disposables);
+    const { group, ring, hitProxy } = createCollectibleMesh(item, disposables, collectibleShared);
     scene.add(group);
     clickables.push(hitProxy);
     collectibles.push({
@@ -2252,7 +2755,7 @@ export function buildLucellestraatWorld(
   });
 
   // 8b. Interactive 2016–2026 Chronicle Story Scenery Props
-  createStorySceneryProps(scene, disposables);
+  createStorySceneryProps(scene, maxAniso, disposables);
 
   // 9. Moving Hazards ("Loze Beloftes" & "Lekkage")
   const hazards: HazardActor[] = WORLD_HAZARDS.map((h, i) => {
@@ -2267,8 +2770,9 @@ export function buildLucellestraatWorld(
   });
 
   // 10. Walking Residents & Sudden Pop-Up JVB Property Managers
+  const npcShared = createNpcSharedAssets(shadowTex, disposables);
   const npcs: NpcActor[] = WORLD_NPCS.map((def, i) => {
-    const rig = createNpcRig(def, shadowTex, groundHeightAt, disposables);
+    const rig = createNpcRig(def, shadowTex, groundHeightAt, disposables, npcShared);
     scene.add(rig.group);
     clickables.push(rig.hitProxy);
     return {

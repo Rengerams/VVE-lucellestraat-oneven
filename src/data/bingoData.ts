@@ -81,6 +81,9 @@ export const JVB_BINGO_TILES: BingoTile[] = [
 
 export const JVB_EXCUSE_GENERATOR: string[] = [
   '"Justen is niet meer in dienst. Sorry!" — (13 dagen later tekent hij tóch gewoon de 2e ALV-brief.)',
+  '"Mailkop: Geert Bolsenbroek. Handtekening onderaan: Justen! Copy-paste gaat bij ons sneller dan lezen."',
+  '"De vergadering is pas op 11 januari, maar op 24 december staat alles alvast in de verleden tijd. Efficiënt!"',
+  '"€ 392,48 dubbel overgemaakt op één dag? Geen fout, gewoon een spontane incassodreiging van € 463,71!"',
   '"Wij geven alleen advies en hebben geen stem — dus wij kunnen er helaas niets aan doen."',
   '"Die onderbouwing? Staat vermeld in het MJOP. En dat staat op de website."',
   '"Uitstekend idee! Leg dat maar voor aan de duurzaamheidscommissie."',
@@ -90,5 +93,9 @@ export const JVB_EXCUSE_GENERATOR: string[] = [
   '"31-1 krijgt achteraf akkoord voor de CV-ketel; voor 23-1 stemmen we eerst even alles weg."',
   '"Het schoonmaakprogramma staat op de website. Stuur maar foto’s direct na vertrek van de schoonmaker."',
   '"De deurdranger uit november 2025 staat keurig op status Vastgelegd bij (medewerker kantoor)."',
+  '"Drie agendapunten ingestuurd? Wij nummeren ze gewoon alle drie als 1., dan telt er maar één!"',
+  '"Volmacht met tijdstempel opsturen? Sorry, onze fax uit 1998 heeft helaas geen klokje."',
+  '"De nieuwe bijdragen gaan \'pet\' 1 januari 2027 in — bladzijde 4 van de notulen blijft intussen leeg."',
+  '"In 2024 was het dak in goede staat, in 2026 plots € 75.000 spoed. Wat vliegt de tijd hè!"',
   '"Bedankt voor uw mail. Bij doorvragen blijft het hier even aangenaam stil."',
 ];
