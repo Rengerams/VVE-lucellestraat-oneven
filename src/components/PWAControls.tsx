@@ -82,7 +82,7 @@ export const PWAInstallButton: React.FC = () => {
             aria-modal="true"
             aria-label="Installeren op iPhone of iPad"
             onClick={() => setShowIOSGuide(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 safe-p-4"
           >
             <div
               onClick={(e) => e.stopPropagation()}

@@ -109,11 +109,11 @@ export const MiniGamePickerModal: React.FC<MiniGamePickerModalProps> = ({
       aria-modal="true"
       aria-label="Mini-games overzicht"
       onClick={onClose}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent p-4"
+      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent safe-p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border-2 border-amber-400/60 bg-[#141821] p-5 text-white shadow-2xl sm:p-6"
+        className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-xl border-2 border-amber-400/60 bg-[#141821] p-5 text-white shadow-2xl sm:p-6"
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
           <div className="flex items-center gap-2.5">

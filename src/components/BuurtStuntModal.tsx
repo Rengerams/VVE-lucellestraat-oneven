@@ -984,7 +984,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         };
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent p-2 sm:p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent safe-p-2 sm:p-4">
       <div
         className={`max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-4 sm:p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
           screwShake ||

@@ -53,7 +53,7 @@ export const JustenReentranceOverlay: React.FC<JustenReentranceOverlayProps> = (
       aria-modal="true"
       aria-labelledby="justen-comeback-title"
       onClick={onClose}
-      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-transparent p-2.5 sm:p-5"
+      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-transparent safe-p-4 sm:p-5"
     >
       {/* Dramatic rotating spotlight beams */}
       <motion.div

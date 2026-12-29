@@ -1902,11 +1902,11 @@ export const GameHud: React.FC<GameHudProps> = ({
       {/* JVB Beheerder-Bingo & Excuses-Generator Modal */}
       {bingoOpen && (
         <div
-          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 safe-p-4"
           onClick={() => onBingoOpenChange(false)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-6 text-white"
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-6 text-white"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
@@ -2005,11 +2005,11 @@ export const GameHud: React.FC<GameHudProps> = ({
       {/* Lightbox Modal for Enlarged Damage Photos */}
       {enlargedPhoto && (
         <div
-          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/85 safe-p-4"
           onClick={() => setEnlargedPhoto(null)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-lg border border-white/20 bg-[#12161e] text-white"
+            className="relative max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-lg border border-white/20 bg-[#12161e] text-white"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">

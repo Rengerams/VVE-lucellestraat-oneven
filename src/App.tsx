@@ -1369,9 +1369,9 @@ export default function App() {
 
       {/* Slide-Over Legal Dossier & Source PDFs Drawer */}
       {dossierOpen && (
-        <div className="fixed inset-0 z-30 overflow-y-auto bg-[#F8F7F4] text-[#1C1917]">
-          <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white">
-            <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-6 py-4">
+        <div className="fixed inset-0 z-30 overflow-y-auto bg-[#F8F7F4] text-[#1C1917] safe-pb-inset">
+          <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white safe-pt-inset">
+            <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 py-4 safe-px-6">
               <span className="font-[var(--font-display)] text-lg font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0">
                 VvE Dossier
               </span>
@@ -1524,7 +1524,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="flex lg:hidden overflow-x-auto border-t border-stone-200 px-6 gap-5">
+            <div className="flex lg:hidden overflow-x-auto border-t border-stone-200 gap-5 safe-px-6">
               {navItems.map((item) => {
                 const isActive = activeTab === item.id;
                 return (
@@ -1552,7 +1552,7 @@ export default function App() {
             </div>
           </header>
 
-          <main className="mx-auto max-w-[1200px] px-6 py-8">
+          <main className="mx-auto max-w-[1200px] py-8 safe-px-6">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeTab}
@@ -2271,11 +2271,11 @@ export default function App() {
           aria-modal="true"
           aria-label={lightboxPhoto.title}
           onClick={() => setLightboxPhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 safe-p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-lg border border-white/20 bg-stone-950 text-white shadow-2xl"
+            className="max-h-[92dvh] w-full max-w-4xl overflow-hidden rounded-lg border border-white/20 bg-stone-950 text-white shadow-2xl"
           >
             <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3">
               <div className="min-w-0">
@@ -2310,7 +2310,7 @@ export default function App() {
           aria-modal="true"
           aria-labelledby="confirm-restart-title"
           onClick={() => setConfirmRestartMode(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 safe-p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}

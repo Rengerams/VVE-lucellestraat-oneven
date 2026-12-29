@@ -70,10 +70,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return (
       <div
         role="alert"
-        className={`flex items-center justify-center p-6 ${
+        className={`flex items-center justify-center ${
           fullScreen
-            ? 'fixed inset-0 z-40 bg-[#F8F7F4] text-[#1C1917]'
-            : 'min-h-[260px] w-full rounded-lg border border-amber-200 bg-amber-50/70 text-stone-900'
+            ? 'fixed inset-0 z-40 bg-[#F8F7F4] text-[#1C1917] safe-p-4'
+            : 'min-h-[260px] w-full rounded-lg border border-amber-200 bg-amber-50/70 p-6 text-stone-900'
         }`}
       >
         <div className="max-w-md space-y-4 rounded-xl border border-stone-200 bg-white p-6 text-center shadow-sm">

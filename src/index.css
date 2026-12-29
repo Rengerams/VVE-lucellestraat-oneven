@@ -28,6 +28,31 @@
   }
 }
 
+@layer utilities {
+  .safe-p-2 {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-right: max(0.5rem, env(safe-area-inset-right));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    padding-left: max(0.5rem, env(safe-area-inset-left));
+  }
+  .safe-p-4 {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+  .safe-px-6 {
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+  .safe-pt-inset {
+    padding-top: env(safe-area-inset-top);
+  }
+  .safe-pb-inset {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
 /* Cinematic director presentation layer (rendered below the HUD). */
 .cinematic-bar {
   position: absolute;

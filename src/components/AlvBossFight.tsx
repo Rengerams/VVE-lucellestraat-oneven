@@ -540,7 +540,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   const endingDetail = getEndingDetails(resolvedEnding, perks);
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent p-1.5 sm:p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent safe-p-2 sm:p-4">
       <div
         className={`relative flex max-h-[97dvh] w-full max-w-2xl flex-col overflow-y-auto rounded-xl border-4 border-amber-400 bg-[#141722] text-white shadow-[10px_10px_0px_#000] transition-transform ${
           compactLandscape ? 'p-2.5' : 'p-3 sm:p-5'
