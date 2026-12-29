@@ -157,15 +157,13 @@ function formatTime(sec: number): string {
 }
 
 export function useLiveArenaSync(enabled: boolean, lang: 'en' | 'nl') {
-  const { user, authReady } = useFirebaseAuth();
+  const { authReady } = useFirebaseAuth();
   const [scores, setScores] = useState<LiveGameScore[]>([]);
   const [shouts, setShouts] = useState<LiveAlvShout[]>([]);
   const [cloudError, setCloudError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!enabled || !authReady || !user) {
-      setScores([]);
-      setShouts([]);
+    if (!enabled || !authReady) {
       return;
     }
     setCloudError(null);
@@ -280,7 +278,7 @@ export function useLiveArenaSync(enabled: boolean, lang: 'en' | 'nl') {
       unsubScores();
       unsubShouts();
     };
-  }, [authReady, enabled, lang, user]);
+  }, [authReady, enabled, lang]);
 
   return { scores, shouts, cloudError };
 }
@@ -638,8 +636,8 @@ export const LiveArenaHubModal: React.FC<LiveArenaHubModalProps> = ({
           <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100">
             <p className="font-bold text-amber-200">
               {en
-                ? 'Sign in with Google to enter the live Firebase Hall of Fame & broadcast your banner onto the street ticker!'
-                : 'Log in met Google om jouw score + 0–26 Renger Vegting-ranglijst live te publiceren en je eigen spandoek door het 3D-spel te laten rollen!'}
+                ? 'Everyone can view the live Hall of Fame & banners below without logging in. Sign in with Google only if you want to publish your own score or hang your own banner!'
+                : 'Iedereen kan de live Hall of Fame & spandoeken hieronder zonder inloggen bekijken. Log alleen in met Google als je zelf een score wilt publiceren of een spandoek wilt ophangen!'}
             </p>
             <button
               type="button"
@@ -648,7 +646,7 @@ export const LiveArenaHubModal: React.FC<LiveArenaHubModalProps> = ({
               className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-stone-950 hover:bg-amber-300 disabled:opacity-60"
             >
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{en ? 'Sign in with Google now' : 'Nu inloggen met Google'}</span>
+              <span>{en ? 'Sign in with Google to post' : 'Inloggen met Google om te plaatsen'}</span>
             </button>
           </div>
         )}
@@ -762,13 +760,9 @@ export const LiveArenaHubModal: React.FC<LiveArenaHubModalProps> = ({
             <div className="space-y-2.5">
               {scores.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-[#121927] p-6 text-center text-xs text-slate-300">
-                  {user
-                    ? en
-                      ? 'No verified scores yet — be the first owner to claim #1!'
-                      : 'Nog geen live scores — zet als eerste jouw run (of 26/26 Renger Vegting!) op nummer 1!'
-                    : en
-                      ? 'Sign in with Google to view live verified scores from all neighbors.'
-                      : 'Log in met Google om de gedeelde live ranglijst van alle buren te bekijken.'}
+                  {en
+                    ? 'No live scores published yet — sign in to claim #1!'
+                    : 'Nog geen live scores gepubliceerd — zet als eerste jouw run (of 26/26 Renger Vegting!) op nummer 1!'}
                 </div>
               ) : (
                 scores.map((entry, idx) => {
@@ -985,13 +979,9 @@ export const LiveArenaHubModal: React.FC<LiveArenaHubModalProps> = ({
             <div className="space-y-2.5">
               {shouts.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-[#121927] p-6 text-center text-xs text-slate-300">
-                  {user
-                    ? en
-                      ? 'No live banners hung yet — be the first to shout at the ALV!'
-                      : 'Nog geen live spandoeken opgehangen — breek het ijs voor de ALV!'
-                    : en
-                      ? 'Sign in with Google to view and hang live protest banners.'
-                      : 'Log in met Google om live buren-spandoeken te zien én op te hangen.'}
+                  {en
+                    ? 'No live protest banners hung yet — be the first to shout at the ALV!'
+                    : 'Nog geen live spandoeken opgehangen — breek het ijs voor de ALV!'}
                 </div>
               ) : (
                 shouts.map((item) => {

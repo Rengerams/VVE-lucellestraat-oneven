@@ -275,9 +275,9 @@ service cloud.firestore {
     }
 
     match /gameScores/{scoreId} {
-      allow get: if isSignedIn() && isValidId(scoreId)
-        && (resource == null || scoreId == request.auth.uid || existing().visibility == 'shared');
-      allow list: if isSignedIn() && existing().visibility == 'shared';
+      allow get: if isValidId(scoreId)
+        && ((isSignedIn() && (resource == null || scoreId == request.auth.uid)) || (resource != null && existing().visibility == 'shared'));
+      allow list: if existing().visibility == 'shared';
       allow create: if isVerifiedSignedIn()
         && isValidId(scoreId)
         && scoreId == request.auth.uid
@@ -311,9 +311,9 @@ service cloud.firestore {
     }
 
     match /alvShouts/{shoutId} {
-      allow get: if isSignedIn() && isValidId(shoutId)
-        && (resource == null || shoutId == request.auth.uid || existing().visibility == 'shared');
-      allow list: if isSignedIn() && existing().visibility == 'shared';
+      allow get: if isValidId(shoutId)
+        && ((isSignedIn() && (resource == null || shoutId == request.auth.uid)) || (resource != null && existing().visibility == 'shared'));
+      allow list: if existing().visibility == 'shared';
       allow create: if isVerifiedSignedIn()
         && isValidId(shoutId)
         && shoutId == request.auth.uid

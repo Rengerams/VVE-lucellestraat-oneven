@@ -7,7 +7,7 @@
 4. **Immutable Ownership & Creation Time:** `ownerUid`, `voteId`/`recordId`/`scoreId`/`shoutId`, `visibility`, and `createdAt` cannot be modified after creation.
 5. **Server Timestamps:** `createdAt` on create and `updatedAt` on create/update must equal `request.time`.
 6. **Strict Schema & Bounds:** Every string length, enum value, and integer range (`appSatireRating` 1..5, `score` 0..999999, `diplomaScore` 0..26, `collectedCount` 0..31) is validated inside `isValidPollVote`, `isValidVerification`, `isValidGameScore`, and `isValidAlvShout`, and `affectedKeys().hasOnly(...)` guards all updates.
-7. **Scoped Queries:** `allow list` enforces `isSignedIn() && resource.data.visibility == 'shared'`.
+7. **Scoped Queries:** `/pollVotes` and `/dossierVerifications` require `isSignedIn() && resource.data.visibility == 'shared'`. `/gameScores` and `/alvShouts` store zero PII and allow public `get`/`list` strictly scoped to `resource.data.visibility == 'shared'`, while all creates/updates/deletes still require verified sign-in and ownership.
 
 ## Dirty Dozen Adversarial Payloads (Must Return PERMISSION_DENIED)
 1. Unauthenticated read or write to `/pollVotes/{uid}` or `/dossierVerifications/{id}`.
