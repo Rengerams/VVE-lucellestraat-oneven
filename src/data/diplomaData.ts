@@ -1,4 +1,4 @@
-export interface DiplomaLocalizedText {
+interface DiplomaLocalizedText {
   en: string;
   nl: string;
 }

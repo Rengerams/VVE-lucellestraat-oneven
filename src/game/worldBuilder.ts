@@ -98,7 +98,7 @@ function loadDownscaledTexture(
   return tex;
 }
 
-export interface PlayerRig {
+interface PlayerRig {
   root: THREE.Group;
   leftLeg: THREE.Group;
   rightLeg: THREE.Group;
@@ -107,7 +107,7 @@ export interface PlayerRig {
   headGroup: THREE.Group;
 }
 
-export interface CollectibleActor {
+interface CollectibleActor {
   config: WorldItemConfig;
   group: THREE.Group;
   ring: THREE.Mesh;
@@ -115,7 +115,7 @@ export interface CollectibleActor {
   collected: boolean;
 }
 
-export interface HazardActor {
+interface HazardActor {
   config: HazardConfig;
   group: THREE.Group;
   basePos: THREE.Vector3;

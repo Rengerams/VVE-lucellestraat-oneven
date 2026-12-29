@@ -5,26 +5,16 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import {
-  app,
-  auth,
-  googleProvider,
-  signInWithGoogle,
-  signOutFirebase,
-} from './firebaseAuth';
-
-export { app, auth, googleProvider, signInWithGoogle, signOutFirebase };
+import { app, auth } from './firebaseAuth';
 
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
   DELETE = 'delete',
   LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
 }
 
-export interface FirestoreErrorInfo {
+interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
   path: string | null;

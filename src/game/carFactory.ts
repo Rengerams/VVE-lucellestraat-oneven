@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type CarMode = 'parked' | 'traffic' | 'hero';
+type CarMode = 'parked' | 'traffic' | 'hero';
 
-export interface CarEyes {
+interface CarEyes {
   left: THREE.Group;
   right: THREE.Group;
   leftPupil: THREE.Mesh;

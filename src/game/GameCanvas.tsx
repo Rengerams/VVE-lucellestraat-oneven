@@ -132,12 +132,12 @@ const CINEMATIC_SUN = {
   exposure: 1.16,
 };
 
-export interface NearbyCarPrompt {
+interface NearbyCarPrompt {
   name: string;
   actionLabel: string;
 }
 
-export interface DrivingCarSnapshot {
+interface DrivingCarSnapshot {
   name: string;
   speedKph: number;
 }

@@ -37,7 +37,7 @@ const NL_HOLIDAYS = new Set<string>([
   '2027-12-26',
 ]);
 
-export function isDutchWorkday(date: Date): boolean {
+function isDutchWorkday(date: Date): boolean {
   const day = date.getUTCDay();
   if (day === 0 || day === 6) return false;
   return !NL_HOLIDAYS.has(formatIsoDate(date));

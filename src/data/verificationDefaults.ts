@@ -160,7 +160,7 @@ export const DOSSIER_VERIFICATION_ITEMS: DossierVerificationItem[] = [
   },
 ];
 
-export function buildInitialVerifications(lang: 'en' | 'nl'): Record<string, StoredVerificationRecord> {
+function buildInitialVerifications(lang: 'en' | 'nl'): Record<string, StoredVerificationRecord> {
   const out: Record<string, StoredVerificationRecord> = {};
   for (const item of DOSSIER_VERIFICATION_ITEMS) {
     out[item.recordId] = {
@@ -220,15 +220,6 @@ export function loadLocalVerifications(lang: 'en' | 'nl'): Record<string, Stored
     // Ignore storage errors
   }
   return base;
-}
-
-export function mapDocumentStatusToVerification(
-  docStatus: 'openstaand' | 'deels' | 'ontvangen' | 'geweigerd'
-): VerificationStatus {
-  if (docStatus === 'ontvangen') return 'verified';
-  if (docStatus === 'geweigerd') return 'disputed';
-  if (docStatus === 'deels') return 'unverified';
-  return 'pending_delivery';
 }
 
 export function mapVerificationToDocumentStatus(

@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BUILDING_BOUNDS } from './gameData';
 import { createSignTexture } from './textures';
 
-export interface WindowResidentActor {
+interface WindowResidentActor {
   id: string;
   name: string;
   role: string;
@@ -23,7 +23,7 @@ export interface WindowResidentActor {
   nextSpeakTimer: number;
 }
 
-export interface CoffeePickupActor {
+interface CoffeePickupActor {
   id: string;
   x: number;
   y: number;
@@ -32,9 +32,9 @@ export interface CoffeePickupActor {
   cooldown: number;
 }
 
-export type StreetEventKind = 'blz4' | 'vanmoof' | 'meeuwen' | 'koffiebus' | 'copypaste' | 'kantoor';
+type StreetEventKind = 'blz4' | 'vanmoof' | 'meeuwen' | 'koffiebus' | 'copypaste' | 'kantoor';
 
-export interface ActiveStreetEventState {
+interface ActiveStreetEventState {
   kind: StreetEventKind;
   headline: string;
   label: string;
@@ -47,7 +47,7 @@ export interface ActiveStreetEventState {
   colorHex: number;
 }
 
-export interface StreetEventCollectResult {
+interface StreetEventCollectResult {
   kind: StreetEventKind;
   label: string;
   points: number;

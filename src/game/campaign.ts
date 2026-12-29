@@ -84,7 +84,7 @@ export function clearSavedGame(): void {
   }
 }
 
-export interface CategoryProgress {
+interface CategoryProgress {
   collected: number;
   total: number;
 }

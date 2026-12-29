@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { WORLD_LIMITS } from './gameData';
 import { createSignTexture } from './textures';
 
-export interface CarMissionProxy {
+interface CarMissionProxy {
   id: string;
   label: string;
   group: THREE.Group;
@@ -10,7 +10,7 @@ export interface CarMissionProxy {
   collected: boolean;
 }
 
-export interface CarMissionObstacle {
+interface CarMissionObstacle {
   kind: 'bakfiets' | 'meeuw' | 'foutparkeerder';
   label: string;
   group: THREE.Group;
@@ -56,7 +56,7 @@ export interface CarMissionController {
   ) => void;
 }
 
-export const CAR_MISSION_DURATION = 90;
+const CAR_MISSION_DURATION = 90;
 
 export function buildCarMission(
   scene: THREE.Scene,

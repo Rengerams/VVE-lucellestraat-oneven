@@ -1,6 +1,6 @@
-export type NpcKind = 'bewoner' | 'beheerder' | 'spook';
+type NpcKind = 'bewoner' | 'beheerder' | 'spook';
 
-export interface NpcWaypoint {
+interface NpcWaypoint {
   x: number;
   z: number;
 }

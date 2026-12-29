@@ -369,7 +369,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
       />
 
       {/* Top Bar */}
-      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:gap-8 sm:px-10 sm:pt-6 sm:pb-4">
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-2 pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:gap-8 sm:px-10 sm:pt-6 sm:pb-4">
         <div className="relative shrink-0">
           <motion.span
             key={`impact-${slamKey}`}
@@ -406,7 +406,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               y: [null, 4, -2, 0],
               scale: [null, 0.99, 1.015, 1],
               scaleY: [null, 0.88, 1.03, 1],
-              rotate: [null, -1.2, 0.5, -0.4],
+              rotate: [null, -0.8, 0.3, 0],
               opacity: [0, 1, 1, 1],
               boxShadow: [
                 '0 44px 55px rgba(0,0,0,0.72), 0 3px 0 #e2e8f0, 0 5px 0 #94a3b8, 0 7px 0 #475569',
@@ -421,7 +421,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               times: [0, 0.44, 0.68, 1],
               ease: [0.22, 1, 0.36, 1],
             }}
-            whileHover={{ y: -2, rotate: -1, scale: 1.02 }}
+            whileHover={{ y: -2, rotate: 0, scale: 1.02 }}
             whileTap={{ y: 2, scaleY: 0.94, rotate: 0 }}
             className="group relative flex origin-bottom cursor-pointer items-center gap-1.5 rounded-sm border-2 border-stone-900 bg-[#f7f2e4] px-2.5 py-1.5 text-stone-950 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:gap-3 sm:px-4 sm:py-2.5"
           >
@@ -434,8 +434,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             </span>
             <motion.span
               key={`stamp-${slamKey}`}
-              initial={{ opacity: 0, scale: 1.85, rotate: -14 }}
-              animate={{ opacity: 1, scale: 1, rotate: -3 }}
+              initial={{ opacity: 0, scale: 1.6, rotate: 0 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
               transition={{
                 duration: 0.24,
                 delay: slamKey === 0 ? 0.56 : 0.36,
@@ -529,15 +529,15 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               setCreditIndex((prev) => (prev >= OPENING_CREDITS.length - 1 ? 0 : prev + 1))
             }
             aria-label={en ? 'Next cast credit' : 'Volgende castvermelding'}
-            className="group relative mt-5 w-full max-w-lg cursor-pointer border-y border-white/15 py-4 text-left transition-colors hover:border-amber-300/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="group relative mt-5 w-full max-w-xl cursor-pointer border-y border-white/15 py-4 text-left transition-colors hover:border-amber-300/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
-            <div className="flex min-h-[68px] flex-col items-center justify-center text-center sm:min-h-[72px]">
+            <div className="flex min-h-[68px] flex-col items-start justify-center text-left sm:min-h-[72px]">
               <AnimatePresence mode="wait">
                 {creditIndex === -1 ? (
                   <motion.div
                     key="credit-starring-intro"
-                    initial={{ opacity: 0, letterSpacing: '0.28em' }}
-                    animate={{ opacity: 1, letterSpacing: '0.45em' }}
+                    initial={{ opacity: 0, letterSpacing: '0.24em' }}
+                    animate={{ opacity: 1, letterSpacing: '0.32em' }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
                     className="font-mono text-sm font-semibold text-amber-300 uppercase sm:text-base"
@@ -551,9 +551,9 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex flex-col items-center"
+                    className="flex flex-col items-start"
                   >
-                    <span className="font-mono text-[10px] font-medium tracking-[0.38em] text-amber-300/80 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-[0.28em] text-amber-300/80 uppercase">
                       {en ? 'Starring' : 'Met'}
                     </span>
                     <span className="mt-1 font-[var(--font-display)] text-2xl font-bold leading-tight tracking-tight text-white sm:text-[1.7rem]">
@@ -576,20 +576,20 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             />
           </button>
 
-          <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-200/90 sm:text-base">
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-200/90 sm:text-base">
             {en
               ? 'Everything is possible — pending ALV approval. Collect the roof, minutes, and photo evidence of Lucellestraat 1–35, or jump straight to the formal legal dossier.'
               : 'Alles kan — onder voorbehoud van ALV-mandaat. Verzamel het dak-, notulen- en fotobewijs van Lucellestraat 1–35, of open direct het Formele Juridische Dossier.'}
           </p>
 
           {/* Primary Actions */}
-          <div className="mt-7 flex flex-wrap items-stretch gap-2.5">
+          <div className="mt-7 flex w-full max-w-xl flex-wrap items-stretch gap-2.5 sm:flex-nowrap">
             <motion.button
               type="button"
               whileHover={{ scale: 1.018 }}
               whileTap={{ scale: 0.985 }}
               onClick={handleStartClick}
-              className="group inline-flex h-14 cursor-pointer items-center gap-2.5 rounded-xl bg-amber-400 px-4.5 text-stone-950 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.55)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18]"
+              className="group inline-flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-amber-400 px-4.5 text-stone-950 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.55)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18] sm:flex-1"
             >
               <Play className="h-4.5 w-4.5 shrink-0 fill-stone-950" aria-hidden="true" />
               <span className="flex flex-col items-start text-left">
@@ -612,7 +612,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   unlockAudio();
                   onStartNew();
                 }}
-                className="inline-flex h-14 cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 text-sm font-semibold text-white whitespace-nowrap backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/18 active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="inline-flex h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white whitespace-nowrap backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/18 active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 <RotateCcw className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                 <span>{en ? 'New Round' : 'Nieuwe Ronde'}</span>
@@ -622,7 +622,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             <button
               type="button"
               onClick={onOpenDossier}
-              className="inline-flex h-14 cursor-pointer items-center gap-2 rounded-xl border border-amber-300/45 bg-[#111a2b]/90 px-3.5 text-sm font-semibold text-amber-100 whitespace-nowrap transition-colors hover:border-amber-300 hover:bg-[#1a2740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="inline-flex h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-300/45 bg-[#111a2b]/90 px-4 text-sm font-semibold text-amber-100 whitespace-nowrap transition-colors hover:border-amber-300 hover:bg-[#1a2740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <FileText className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
               <span>{en ? 'Formal Dossier' : 'Juridisch Dossier'}</span>
@@ -720,8 +720,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                   />
 
                   <motion.span
-                    initial={{ opacity: 0, scale: 1.2, rotate: -10 }}
-                    animate={{ opacity: 1, scale: 1, rotate: -4 }}
+                    initial={{ opacity: 0, scale: 1.15, rotate: 0 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
                     transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                     className={`absolute top-4 right-4 rounded-md border px-2.5 py-1 text-xs font-semibold shadow-md ${activeSlide.stampClass}`}
                   >
