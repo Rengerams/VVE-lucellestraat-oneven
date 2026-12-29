@@ -361,8 +361,7 @@ export default function App() {
   const [dossierOpen, setDossierOpen] = useState<boolean>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('mode') === 'dossier') return true;
-      return window.localStorage.getItem(MODE_PREF_KEY) === 'dossier';
+      return params.get('mode') === 'dossier';
     } catch {
       return false;
     }
@@ -370,8 +369,7 @@ export default function App() {
   const [gameActivated, setGameActivated] = useState<boolean>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('mode') === 'dossier') return false;
-      return window.localStorage.getItem(MODE_PREF_KEY) !== 'dossier';
+      return params.get('mode') !== 'dossier';
     } catch {
       return true;
     }
@@ -384,8 +382,7 @@ export default function App() {
   const [showEpicIntro, setShowEpicIntro] = useState<boolean>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('mode') === 'dossier') return false;
-      return window.localStorage.getItem(MODE_PREF_KEY) !== 'dossier';
+      return params.get('mode') !== 'dossier';
     } catch {
       return true;
     }
@@ -1149,7 +1146,6 @@ export default function App() {
               onStartNew={handleStartNew}
               onOpenDossier={() => {
                 gameAudio.stopMusic();
-                handleSetPreferredMode('dossier');
                 setActiveTab('ubo');
                 setShowEpicIntro(false);
                 setDossierOpen(true);
