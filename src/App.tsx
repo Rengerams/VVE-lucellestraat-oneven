@@ -2367,21 +2367,6 @@ export default function App() {
             )}
               </motion.div>
             </AnimatePresence>
-            <footer className="mt-12 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500">
-              {en ? (
-                <>
-                  <strong>Privacy / GDPR:</strong> Dossier edits are stored locally on this device
-                  (export a JSON backup to transfer). Do not publish source PDFs containing owner
-                  names or signatures to public repositories without permission.
-                </>
-              ) : (
-                <>
-                  <strong>Privacy / AVG:</strong> Dossierstatus wordt lokaal op dit apparaat opgeslagen
-                  (exporteer een JSON-back-up om over te zetten). Deel archief-PDF&rsquo;s met namen of
-                  handtekeningen niet zonder toestemming in openbare repositories.
-                </>
-              )}
-            </footer>
           </main>
           </div>
         </motion.div>
