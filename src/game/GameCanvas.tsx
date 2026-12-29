@@ -1,6 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { gameAudio } from './audio';
 import { JVB_EXCUSE_GENERATOR } from '../data/bingoData';
 import { createFloatingPopups, createParticleSystem, createRainSystem } from './fx';
@@ -517,6 +521,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
     const initialMood = cinematicModeRef.current && moodRef.current === 'zon'
       ? CINEMATIC_SUN
       : MOOD_PRESETS[moodRef.current];
@@ -583,6 +588,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const world = buildLucellestraatWorld(scene, maxAniso);
     const fx = createParticleSystem(scene, 180);
     const rain = createRainSystem(scene, 400);
+
+    // Cinematic post-processing is reserved for the explicit High graphics preset.
+    // Auto/Bespaar stay on the original direct renderer to protect laptop frame rates.
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(cachedViewportW, cachedViewportH), 0.18, 0.42, 0.89);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+    let cinematicPostFx = false;
 
     // Pre-allocated mood lerp target colors (zero GC)
     const targetSkyColor = new THREE.Color(MOOD_PRESETS.zon.sky);
@@ -818,6 +832,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       cachedDpr = nextDpr;
       renderer.setPixelRatio(nextDpr);
       renderer.setSize(nextW, nextH, false);
+      composer.setPixelRatio(nextDpr);
+      composer.setSize(nextW, nextH);
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, nextW, nextH);
       camera.aspect = nextW / nextH;
@@ -828,11 +844,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const applyQualityProfile = (force = false) => {
       const mode = qualityModeRef.current;
       const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
-      const desiredShadowSize = mode === 'hoog' ? 1536 : 1024;
+      const desiredShadowSize = mode === 'hoog' ? 2048 : 1024;
       const sig = `${mode}:${desiredLow ? 1 : 0}:${desiredShadowSize}`;
       if (!force && sig === lastAppliedQualitySig) return;
       lastAppliedQualitySig = sig;
       effectiveLowSpec = desiredLow;
+      cinematicPostFx = mode === 'hoog' && !desiredLow;
+      scene.environmentIntensity = cinematicPostFx ? 0.78 : 0.58;
       renderer.shadowMap.enabled = !desiredLow;
       keyLight.castShadow = !desiredLow;
       if (!desiredLow && desiredShadowSize !== lastShadowSize) {
@@ -3385,7 +3403,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
       }
 
-      renderer.render(scene, camera);
+      if (cinematicPostFx) composer.render();
+      else renderer.render(scene, camera);
       if (!didSignalReadyRef.current) {
         didSignalReadyRef.current = true;
         onReadyRef.current?.();
@@ -3643,6 +3662,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         keyLight.shadow.map = null;
       }
       world.disposables.forEach((d) => d.dispose());
+      composer.dispose();
       envTex.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
