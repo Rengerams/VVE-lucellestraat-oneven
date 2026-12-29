@@ -93,7 +93,7 @@ export const JustenReentranceOverlay: React.FC<JustenReentranceOverlayProps> = (
           transition={{ delay: 0.38, type: 'spring', stiffness: 360, damping: 18 }}
           className="pointer-events-none absolute right-3 top-14 z-10 rounded-md border-4 border-amber-200 bg-teal-600 px-3 py-1 font-mono text-xs font-black tracking-widest text-white shadow-lg sm:right-6 sm:top-16 sm:text-sm"
         >
-          HERREZEN!
+          HERREZEN (OP PAPIER)!
         </motion.div>
 
         {/* Top breaking bar */}
@@ -134,7 +134,7 @@ export const JustenReentranceOverlay: React.FC<JustenReentranceOverlayProps> = (
             transition={{ delay: 0.22, type: 'spring', stiffness: 300, damping: 20 }}
             className="mt-1 font-[var(--font-display)] text-3xl font-black tracking-tight text-amber-300 drop-shadow-[0_3px_0_rgba(0,0,0,0.8)] sm:text-5xl"
           >
-            Justen is terug!
+            Justen is terug!*
           </motion.h2>
           <motion.p
             initial={{ opacity: 0 }}
@@ -142,7 +142,7 @@ export const JustenReentranceOverlay: React.FC<JustenReentranceOverlayProps> = (
             transition={{ delay: 0.44, duration: 0.4 }}
             className="mt-1.5 text-xs italic text-slate-200 sm:text-sm"
           >
-            “Met vriendelijke groet, Justen van Leeuwen — VvE Manager”
+            *Grapje natuurlijk — Geert pakte gewoon het verkeerde briefpapier. “Met vriendelijke groet, Justen van Leeuwen — VvE Manager”
           </motion.p>
         </div>
 
@@ -194,7 +194,7 @@ export const JustenReentranceOverlay: React.FC<JustenReentranceOverlayProps> = (
                 <span className="rounded border border-dashed border-stone-400 px-2 py-1 text-center font-mono text-[9px] uppercase text-stone-500">
                   90% blanco blz. 2
                   <br />
-                  speciaal voor zijn comeback
+                  op Justens oude briefpapier
                 </span>
               </div>
               <div className="flex items-center justify-between border-t border-stone-200 pt-1.5 font-mono text-[8px] text-stone-400">

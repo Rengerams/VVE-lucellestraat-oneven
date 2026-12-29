@@ -189,7 +189,7 @@ export const WORLD_NPCS: NpcDefinition[] = [
   {
     id: 'jvb-justen',
     name: 'Justen van Leeuwen',
-    role: 'Ex-medewerker (Terug 22 dec!)',
+    role: 'Ex-medewerker (Verkeerd briefpapier!)',
     kind: 'spook',
     coatColor: 0x0f766e,
     pantsColor: 0x134e4a,
@@ -205,8 +205,8 @@ export const WORLD_NPCS: NpcDefinition[] = [
       { x: 0.0, z: -2.8 },
     ],
     quotes: [
-      'KOEKOEK! Ik ben terug! Althans, volgens de brief van 22 december!',
-      '9 dec: ontslagen. 22 dec: weer VvE Manager! Snelle doorstart, hè Geert?',
+      'KOEKOEK! Niet écht terug — Geert pakte gewoon mijn oude briefpapier van 22 december!',
+      '9 dec: ontslagen. 22 dec: weer VvE Manager dankzij Geerts sjabloon! Snelle doorstart, hè?',
       'Beloftes gedaan? Ik werk hier niet eens meer… behalve onderaan de uitnodiging!',
       'Geert zette mij bovenaan als zichzelf en onderaan als mij. Teamwork!',
       '€ 75.000 voor het dak? Da’s gewoon… ehm… seizoensslijtage!',

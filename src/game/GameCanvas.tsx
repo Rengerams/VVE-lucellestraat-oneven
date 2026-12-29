@@ -540,6 +540,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
+    scene.environmentIntensity = 0.58;
     pmremGenerator.dispose();
 
     const camera = new THREE.PerspectiveCamera(
@@ -563,11 +564,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     keyLight.shadow.mapSize.width = initialShadowSize;
     keyLight.shadow.mapSize.height = initialShadowSize;
     keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 66;
-    keyLight.shadow.camera.left = -22;
-    keyLight.shadow.camera.right = 22;
-    keyLight.shadow.camera.top = 22;
-    keyLight.shadow.camera.bottom = -22;
+    keyLight.shadow.camera.far = 74;
+    keyLight.shadow.camera.left = -26;
+    keyLight.shadow.camera.right = 26;
+    keyLight.shadow.camera.top = 26;
+    keyLight.shadow.camera.bottom = -26;
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);

@@ -1144,15 +1144,6 @@ export default function App() {
                 setPhase('playing');
               }}
               onStartNew={handleStartNew}
-              onSkip={() => {
-                if (musicOn && !muted) {
-                  gameAudio.startTrack(musicTrack);
-                } else {
-                  gameAudio.stopMusic();
-                }
-                handleSetPreferredMode('game');
-                setShowEpicIntro(false);
-              }}
               onOpenDossier={() => {
                 gameAudio.stopMusic();
                 handleSetPreferredMode('dossier');

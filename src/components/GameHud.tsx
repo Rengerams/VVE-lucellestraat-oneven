@@ -310,54 +310,73 @@ export const GameHud: React.FC<GameHudProps> = ({
         isShortViewport ? 'p-2' : 'p-3 sm:p-5'
       }`}
     >
-      {/* Top Bar: Minimal Title + Unboxed Telemetry Left, Action Buttons Right */}
-      <div className="flex flex-col gap-2 sm:gap-2.5">
+      {snapshot.phase === 'playing' && snapshot.health <= 35 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 shadow-[inset_0_0_90px_rgba(220,38,38,0.42)] transition-opacity duration-300"
+        />
+      )}
+
+      {/* Top Bar: Minimal Title + Color-Coded Telemetry Left, Action Buttons Right */}
+      <div className="relative z-10 flex flex-col gap-2 sm:gap-2.5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-          <div className="pointer-events-auto min-w-0 flex-1 rounded-lg border border-white/12 bg-[#12161e]/92 px-3 py-1.5 text-white sm:px-4 sm:py-2.5">
+          <div
+            className={`pointer-events-auto relative min-w-0 flex-1 overflow-hidden rounded-xl border bg-[#0b1019]/92 px-3 pt-1.5 pb-2 text-white shadow-xl backdrop-blur-md transition-colors sm:px-4 sm:pt-2.5 sm:pb-3 ${
+              readyForAlv ? 'border-emerald-400/50' : 'border-white/18'
+            }`}
+          >
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-x-3 sm:gap-y-1">
               <span className="font-[var(--font-display)] text-sm font-semibold tracking-tight whitespace-nowrap sm:text-base">
                 VvE Lucellestraat 1–35
               </span>
-              <span aria-hidden="true" className="text-white/30">
+              <span aria-hidden="true" className="text-white/25">
                 |
               </span>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-slate-200 sm:gap-x-2.5 sm:text-xs">
-                <span>
+                <span className="text-amber-300">
                   {en ? 'Roof' : 'Dak'} {roofCollected}/{roofTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/30">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
-                <span>
+                <span className="text-sky-300">
                   5:126 BW {proofCollected}/{proofTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/30">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
                 <span className="text-purple-300">
                   {en ? 'Chronicle' : 'Kroniek'} {storyCollected}/{storyTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/30">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
-                <span>
+                <span className="text-emerald-300">
                   {en ? 'Actions' : 'Acties'} {actionCollected}/{actionTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/30">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
-                <span className={snapshot.health > 40 ? 'text-emerald-400' : 'text-amber-400'}>
+                <span
+                  className={
+                    snapshot.health > 45
+                      ? 'text-emerald-400'
+                      : snapshot.health > 25
+                      ? 'text-amber-400'
+                      : 'font-bold text-red-400'
+                  }
+                >
                   {en ? 'Patience' : 'Geduld'} {snapshot.health}%
                 </span>
-                <span aria-hidden="true" className="text-white/30">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
-                <span>
+                <span className="text-white">
                   {snapshot.score} {en ? 'pts' : 'ptn'}
                 </span>
                 {snapshot.bestScore > 0 && (
                   <>
-                    <span aria-hidden="true" className="text-white/30">
+                    <span aria-hidden="true" className="text-white/25">
                       ·
                     </span>
                     <span className="inline-flex items-center gap-1 text-amber-300">
@@ -366,11 +385,25 @@ export const GameHud: React.FC<GameHudProps> = ({
                     </span>
                   </>
                 )}
-                <span aria-hidden="true" className="text-white/30">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
-                <span>{formatTimer(snapshot.elapsedSeconds)}</span>
+                <span className="text-slate-300">{formatTimer(snapshot.elapsedSeconds)}</span>
               </div>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/8"
+            >
+              <div
+                className={`h-full transition-all duration-300 ${
+                  readyForAlv ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+                style={{
+                  width: `${Math.min(100, Math.round((snapshot.collectedIds.length / WORLD_ITEMS.length) * 100))}%`,
+                }}
+              />
             </div>
 
             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] sm:flex-nowrap sm:gap-x-3 sm:text-xs">
@@ -444,10 +477,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                     ? 'Lock mouse cursor for 360° GTA camera (or press C / middle-click; Esc releases)'
                     : 'Vergrendel muiscursor voor 360° GTA-camera (of druk C / middelklik; Esc geeft vrij)'
                 }
-                className={`hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
+                className={`hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 backdrop-blur-md transition-colors sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
                   gtaLocked
                     ? 'border-amber-400/65 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
-                    : 'border-white/15 bg-[#12161e]/92 text-slate-200 hover:bg-[#1e2636]'
+                    : 'border-white/18 bg-[#0b1019]/92 text-slate-200 hover:bg-[#1e2636]'
                 }`}
               >
                 {gtaLocked ? (
@@ -474,7 +507,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   setMenuOpen(false);
                   onOpenMiniGamePicker();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#12161e]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#0b1019]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
               >
                 <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
                 <span>Mini-games (10)</span>
@@ -487,7 +520,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 setMenuOpen(false);
                 onOpenDossier();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#12161e]/92 px-3 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#1e2636] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/18 bg-[#0b1019]/92 px-3 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#1e2636] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
             >
               <FileText className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
               <span className="sm:hidden">Dossier</span>
@@ -501,7 +534,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 type="button"
                 onClick={onToggleLang}
                 aria-label={en ? 'Switch language to Dutch' : 'Schakel taal naar Engels'}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-[#12161e]/92 px-2 py-1.5 font-mono text-[11px] font-semibold text-white whitespace-nowrap shrink-0 hover:bg-[#1e2636] sm:px-2.5 sm:py-2 sm:text-xs"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/18 bg-[#0b1019]/92 px-2 py-1.5 font-mono text-[11px] font-semibold text-white whitespace-nowrap shrink-0 backdrop-blur-md hover:bg-[#1e2636] sm:px-2.5 sm:py-2 sm:text-xs"
               >
                 <span className={en ? 'text-amber-300' : 'text-slate-400'}>EN</span>
                 <span className="text-white/30">|</span>
@@ -513,7 +546,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/18 bg-[#12161e]/92 px-2.5 py-1.5 text-[11px] font-medium text-slate-100 whitespace-nowrap shrink-0 transition-colors hover:bg-[#1e2636] sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/18 bg-[#0b1019]/92 px-2.5 py-1.5 text-[11px] font-medium text-slate-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#1e2636] sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
             >
               <Menu className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
               <span>Menu</span>
@@ -716,7 +749,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             <div className="min-w-0 flex-1">
               {activeCard && (
                 <div
-                  className={`pointer-events-auto max-h-[38dvh] w-full max-w-md overflow-y-auto rounded-lg border ${cardAccent.border} bg-[#12161e]/94 p-3 text-white shadow-lg sm:max-h-[55dvh] sm:p-4`}
+                  className={`pointer-events-auto max-h-[38dvh] w-full max-w-md overflow-y-auto rounded-xl border ${cardAccent.border} bg-[#0b1019]/92 p-3 text-white shadow-xl backdrop-blur-md sm:max-h-[55dvh] sm:p-4`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <p className={`min-w-0 flex-1 font-mono text-[11px] leading-snug ${cardAccent.label}`}>
@@ -809,30 +842,41 @@ export const GameHud: React.FC<GameHudProps> = ({
               )}
             </div>
 
-            {/* Compact Live Lucellestraat Mini-Radar (desktop/tablet during gameplay) */}
+            {/* Upgraded Live Lucellestraat Mini-Radar (desktop/tablet during gameplay) */}
             {snapshot.phase === 'playing' && !isShortViewport && !menuOpen && snapshot.playerPos && (
               <div
                 aria-label="Minikaart Lucellestraat"
-                className="pointer-events-none hidden shrink-0 rounded-lg border border-white/15 bg-[#12161e]/88 p-1.5 text-white shadow-lg sm:block"
+                className="pointer-events-none hidden shrink-0 rounded-xl border border-white/20 bg-[#0b1019]/92 p-2.5 text-white shadow-2xl backdrop-blur-md sm:block"
               >
-                <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-wider text-slate-400">
-                  <span>
-                    Radar · {snapshot.playerPos.onRoof ? (en ? 'Roof' : 'Dak') : en ? 'Street' : 'Straat'}
+                <div className="mb-1.5 flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        snapshot.playerPos.onRoof ? 'bg-sky-400' : 'bg-emerald-400'
+                      }`}
+                    />
+                    Radar ·{' '}
+                    <span className={snapshot.playerPos.onRoof ? 'text-sky-300' : 'text-emerald-300'}>
+                      {snapshot.playerPos.onRoof ? (en ? 'Roof' : 'Dak') : en ? 'Street' : 'Straat'}
+                    </span>
                   </span>
-                  <span className="text-amber-300">
+                  <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 tabular-nums">
                     {WORLD_ITEMS.length - snapshot.collectedIds.length} {en ? 'left' : 'over'}
                   </span>
                 </div>
+
                 <svg
-                  viewBox="0 0 120 90"
-                  className="h-[74px] w-[104px] rounded bg-black/45"
+                  viewBox="0 0 216 162"
+                  className="h-[132px] w-[176px] rounded-lg border border-white/10 bg-[#090d14] lg:h-[162px] lg:w-[216px]"
                   aria-hidden="true"
                 >
                   {(() => {
+                    const W = 216;
+                    const H = 162;
                     const toX = (wx: number) =>
-                      ((wx - WORLD_LIMITS.minX) / (WORLD_LIMITS.maxX - WORLD_LIMITS.minX)) * 120;
+                      ((wx - WORLD_LIMITS.minX) / (WORLD_LIMITS.maxX - WORLD_LIMITS.minX)) * W;
                     const toY = (wz: number) =>
-                      ((wz - WORLD_LIMITS.minZ) / (WORLD_LIMITS.maxZ - WORLD_LIMITS.minZ)) * 90;
+                      ((wz - WORLD_LIMITS.minZ) / (WORLD_LIMITS.maxZ - WORLD_LIMITS.minZ)) * H;
                     const bx = toX(BUILDING_BOUNDS.minX);
                     const by = toY(BUILDING_BOUNDS.minZ);
                     const bw = toX(BUILDING_BOUNDS.maxX) - bx;
@@ -845,64 +889,272 @@ export const GameHud: React.FC<GameHudProps> = ({
                     const py = toY(snapshot.playerPos.z);
                     const playerOnRoof = snapshot.playerPos.onRoof;
                     const needStairs = snapshot.nextGoalLabel.toLowerCase().includes('oosttrap');
+                    const yaw = snapshot.playerPos.yaw || 0;
+                    const headingDeg = driving
+                      ? ((Math.PI / 2 - yaw) * 180) / Math.PI
+                      : ((Math.PI - yaw) * 180) / Math.PI;
 
                     return (
                       <>
-                        {/* Road strip (z = 9.2..15.0) */}
+                        {/* Subtle Cartographic Grid */}
+                        <g stroke="rgba(148,163,184,0.06)" strokeWidth={0.7}>
+                          {[36, 72, 108, 144, 180].map((gx) => (
+                            <line key={`gx-${gx}`} x1={gx} y1={0} x2={gx} y2={H} />
+                          ))}
+                          {[32, 64, 96, 128].map((gy) => (
+                            <line key={`gy-${gy}`} x1={0} y1={gy} x2={W} y2={gy} />
+                          ))}
+                        </g>
+
+                        {/* Sidewalks (Stoeptegels) */}
+                        <rect
+                          x={0}
+                          y={toY(6.0)}
+                          width={W}
+                          height={toY(9.15) - toY(6.0)}
+                          fill="rgba(148,163,184,0.09)"
+                        />
+                        <rect
+                          x={0}
+                          y={toY(15.05)}
+                          width={W}
+                          height={H - toY(15.05)}
+                          fill="rgba(148,163,184,0.07)"
+                        />
+
+                        {/* Red-Brown Amsterdam Klinker Roadway */}
                         <rect
                           x={0}
                           y={toY(9.2)}
-                          width={120}
+                          width={W}
                           height={toY(15.0) - toY(9.2)}
-                          fill="rgba(148,163,184,0.16)"
+                          fill="rgba(120, 62, 50, 0.34)"
                         />
-                        {/* Lucellestraat Building / Roof Footprint */}
+                        <line
+                          x1={0}
+                          y1={toY(9.2)}
+                          x2={W}
+                          y2={toY(9.2)}
+                          stroke="rgba(226,232,240,0.32)"
+                          strokeWidth={1}
+                        />
+                        <line
+                          x1={0}
+                          y1={toY(15.0)}
+                          x2={W}
+                          y2={toY(15.0)}
+                          stroke="rgba(226,232,240,0.32)"
+                          strokeWidth={1}
+                        />
+                        {/* Center road dashed line */}
+                        <line
+                          x1={4}
+                          y1={toY(12.1)}
+                          x2={W - 4}
+                          y2={toY(12.1)}
+                          stroke="rgba(241,245,249,0.22)"
+                          strokeWidth={0.9}
+                          strokeDasharray="5 5"
+                        />
+                        <text
+                          x={toX(-4.8)}
+                          y={toY(12.5)}
+                          textAnchor="middle"
+                          fontSize={6.5}
+                          fontFamily="monospace"
+                          fontWeight="700"
+                          letterSpacing="2"
+                          fill="rgba(241,245,249,0.24)"
+                        >
+                          LUCELLESTRAAT
+                        </text>
+
+                        {/* Amsterdam Perimeter Elm/Linden Trees */}
+                        {[
+                          [-20.8, 17.5],
+                          [-8.4, 17.5],
+                          [2.0, 17.5],
+                          [14.5, 17.5],
+                          [21.2, 17.5],
+                          [-22.5, -15.5],
+                          [-13.5, -15.5],
+                          [-4.5, -15.5],
+                          [4.5, -15.5],
+                          [13.5, -15.5],
+                          [22.5, -15.5],
+                        ].map(([tx, tz], ti) => (
+                          <circle
+                            key={`tree-${ti}`}
+                            cx={toX(tx)}
+                            cy={toY(tz)}
+                            r={3.2}
+                            fill="rgba(77,124,15,0.42)"
+                            stroke="rgba(163,230,53,0.3)"
+                            strokeWidth={0.7}
+                          />
+                        ))}
+
+                        {/* Front Facade Privet Hedges */}
+                        {[
+                          [-12.4, 2.4],
+                          [-7.5, 4.2],
+                          [-1.5, 4.2],
+                          [4.15, 3.6],
+                          [10.5, 5.6],
+                        ].map(([hx, hw], hi) => {
+                          const hLeft = toX(hx - hw / 2);
+                          const hRight = toX(hx + hw / 2);
+                          return (
+                            <rect
+                              key={`hedge-${hi}`}
+                              x={hLeft}
+                              y={toY(6.2)}
+                              width={hRight - hLeft}
+                              height={2.6}
+                              rx={1}
+                              fill="rgba(74,222,128,0.45)"
+                            />
+                          );
+                        })}
+
+                        {/* Lucellestraat 1–35 Building & Roof Deck */}
                         <rect
                           x={bx}
                           y={by}
                           width={bw}
                           height={bh}
-                          rx={2}
-                          fill={playerOnRoof ? 'rgba(71,85,105,0.8)' : 'rgba(30,41,59,0.85)'}
-                          stroke={playerOnRoof ? 'rgba(255,255,255,0.45)' : 'rgba(248,113,113,0.45)'}
-                          strokeWidth={playerOnRoof ? 0.9 : 1.0}
+                          rx={3}
+                          fill={playerOnRoof ? 'rgba(51,65,85,0.9)' : 'rgba(30,41,59,0.82)'}
+                          stroke={playerOnRoof ? 'rgba(251,191,36,0.75)' : 'rgba(217,119,6,0.55)'}
+                          strokeWidth={playerOnRoof ? 1.4 : 1.1}
                         />
+                        {/* Roof Lifeline & 3 Brick Chimneys */}
+                        <line
+                          x1={toX(-11)}
+                          y1={toY(0.4)}
+                          x2={toX(11)}
+                          y2={toY(0.4)}
+                          stroke="rgba(148,163,184,0.35)"
+                          strokeWidth={0.8}
+                          strokeDasharray="2 2"
+                        />
+                        {[
+                          [-9.2, -3.4],
+                          [0.8, -3.8],
+                          [5.5, -3.6],
+                        ].map(([cx, cz], ci) => (
+                          <rect
+                            key={`chimney-${ci}`}
+                            x={toX(cx) - 2.5}
+                            y={toY(cz) - 1.8}
+                            width={5}
+                            height={3.6}
+                            rx={0.6}
+                            fill="rgba(180,83,9,0.65)"
+                            stroke="rgba(251,191,36,0.45)"
+                            strokeWidth={0.5}
+                          />
+                        ))}
+                        <text
+                          x={bx + bw / 2}
+                          y={by + bh / 2 + 2}
+                          textAnchor="middle"
+                          fontSize={7.5}
+                          fontFamily="monospace"
+                          fontWeight="700"
+                          fill={playerOnRoof ? 'rgba(248,250,252,0.32)' : 'rgba(248,250,252,0.2)'}
+                        >
+                          1–35
+                        </text>
+
                         {/* East Stair Top Bridge + Ramp */}
                         <rect
                           x={toX(STAIR_RAMP.bridgeMinX)}
                           y={toY(STAIR_RAMP.bridgeMinZ)}
                           width={toX(STAIR_RAMP.bridgeMaxX) - toX(STAIR_RAMP.bridgeMinX)}
                           height={toY(STAIR_RAMP.bridgeMaxZ) - toY(STAIR_RAMP.bridgeMinZ)}
-                          fill={needStairs ? 'rgba(251,191,36,0.55)' : 'rgba(245,158,11,0.28)'}
+                          rx={1.5}
+                          fill={needStairs ? 'rgba(251,191,36,0.6)' : 'rgba(245,158,11,0.32)'}
+                          stroke={needStairs ? '#fde047' : 'rgba(245,158,11,0.55)'}
+                          strokeWidth={0.8}
                         />
                         <rect
                           x={toX(STAIR_RAMP.minX)}
                           y={toY(STAIR_RAMP.endZ)}
                           width={toX(STAIR_RAMP.maxX) - toX(STAIR_RAMP.minX)}
                           height={toY(STAIR_RAMP.startZ) - toY(STAIR_RAMP.endZ)}
-                          fill={needStairs ? 'rgba(251,191,36,0.65)' : 'rgba(245,158,11,0.28)'}
-                          stroke={needStairs ? '#fde047' : 'none'}
-                          strokeWidth={0.7}
+                          rx={1.5}
+                          fill={needStairs ? 'rgba(251,191,36,0.65)' : 'rgba(245,158,11,0.3)'}
+                          stroke={needStairs ? '#fde047' : 'rgba(245,158,11,0.5)'}
+                          strokeWidth={0.9}
                         />
+                        {[0.2, 0.4, 0.6, 0.8].map((t) => {
+                          const sy =
+                            toY(STAIR_RAMP.endZ) +
+                            t * (toY(STAIR_RAMP.startZ) - toY(STAIR_RAMP.endZ));
+                          return (
+                            <line
+                              key={`stair-${t}`}
+                              x1={toX(STAIR_RAMP.minX) + 1.5}
+                              y1={sy}
+                              x2={toX(STAIR_RAMP.maxX) - 1.5}
+                              y2={sy}
+                              stroke="rgba(255,255,255,0.4)"
+                              strokeWidth={0.7}
+                            />
+                          );
+                        })}
+
                         {/* Courtyard Bounce Pad */}
                         <circle
                           cx={padX}
                           cy={padY}
-                          r={playerOnRoof ? 1.8 : 2.3}
+                          r={playerOnRoof ? 3.2 : 4.2}
+                          fill="rgba(245,158,11,0.28)"
+                          stroke="#fbbf24"
+                          strokeWidth={0.9}
+                        />
+                        <circle
+                          cx={padX}
+                          cy={padY}
+                          r={1.8}
                           fill="#f59e0b"
-                          opacity={playerOnRoof ? 0.5 : 0.9}
+                          opacity={playerOnRoof ? 0.65 : 0.95}
                         />
-                        {/* ALV Table */}
+
+                        {/* ALV Podium */}
+                        {readyForAlv && (
+                          <circle
+                            cx={alvX}
+                            cy={alvY}
+                            r={8.5}
+                            fill="rgba(239,68,68,0.18)"
+                            stroke="rgba(248,113,113,0.75)"
+                            strokeWidth={0.9}
+                          />
+                        )}
                         <rect
-                          x={alvX - 2.4}
-                          y={alvY - 2.4}
-                          width={4.8}
-                          height={4.8}
-                          rx={1}
-                          fill={readyForAlv ? '#ef4444' : '#f87171'}
-                          stroke="#ffffff"
-                          strokeWidth={0.6}
+                          x={alvX - 5.2}
+                          y={alvY - 4.2}
+                          width={10.4}
+                          height={8.4}
+                          rx={2}
+                          fill={readyForAlv ? '#dc2626' : '#ef4444'}
+                          stroke="#fef3c7"
+                          strokeWidth={0.9}
                         />
+                        <text
+                          x={alvX}
+                          y={alvY + 1.9}
+                          textAnchor="middle"
+                          fontSize={4.8}
+                          fontFamily="monospace"
+                          fontWeight="800"
+                          fill="#ffffff"
+                        >
+                          ALV
+                        </text>
+
                         {/* Remaining Collectibles (solid = same layer, hollow ring = other layer) */}
                         {WORLD_ITEMS.map((item) => {
                           if (snapshot.collectedIds.includes(item.id)) return null;
@@ -917,64 +1169,118 @@ export const GameHud: React.FC<GameHudProps> = ({
                           const itemOnRoof = item.position[1] >= BUILDING_BOUNDS.roofY - 1.2;
                           const sameLayer = itemOnRoof === playerOnRoof;
                           return sameLayer ? (
-                            <circle
-                              key={item.id}
-                              cx={toX(item.position[0])}
-                              cy={toY(item.position[2])}
-                              r={2.1}
-                              fill={color}
-                            />
+                            <g key={item.id}>
+                              <circle
+                                cx={toX(item.position[0])}
+                                cy={toY(item.position[2])}
+                                r={3.6}
+                                fill={color}
+                                opacity={0.22}
+                              />
+                              <circle
+                                cx={toX(item.position[0])}
+                                cy={toY(item.position[2])}
+                                r={2.45}
+                                fill={color}
+                                stroke="#090d14"
+                                strokeWidth={0.65}
+                              />
+                            </g>
                           ) : (
                             <circle
                               key={item.id}
                               cx={toX(item.position[0])}
                               cy={toY(item.position[2])}
-                              r={1.95}
-                              fill="none"
+                              r={2.35}
+                              fill="rgba(9,13,20,0.65)"
                               stroke={color}
-                              strokeWidth={1.05}
-                              opacity={0.78}
+                              strokeWidth={1.25}
+                              opacity={0.85}
                             />
                           );
                         })}
+
                         {/* Active Random Street Event Token */}
                         {snapshot.activeStreetEvent?.tokenActive && (
-                          <circle
-                            cx={toX(snapshot.activeStreetEvent.tokenX)}
-                            cy={toY(snapshot.activeStreetEvent.tokenZ)}
-                            r={2.8}
-                            fill="#fde047"
-                            stroke="#0f172a"
-                            strokeWidth={0.7}
-                          />
+                          <g>
+                            <circle
+                              cx={toX(snapshot.activeStreetEvent.tokenX)}
+                              cy={toY(snapshot.activeStreetEvent.tokenZ)}
+                              r={5.5}
+                              fill="rgba(253,224,71,0.22)"
+                            />
+                            <circle
+                              cx={toX(snapshot.activeStreetEvent.tokenX)}
+                              cy={toY(snapshot.activeStreetEvent.tokenZ)}
+                              r={3.5}
+                              fill="#fde047"
+                              stroke="#0f172a"
+                              strokeWidth={0.9}
+                            />
+                          </g>
                         )}
+
                         {/* Active Car Mission Target */}
                         {snapshot.carMission?.active && (
                           <circle
                             cx={toX(snapshot.carMission.nextProxyX)}
                             cy={toY(snapshot.carMission.nextProxyZ)}
-                            r={3.3}
-                            fill="none"
+                            r={5.2}
+                            fill="rgba(253,224,71,0.16)"
                             stroke="#fde047"
-                            strokeWidth={1.2}
+                            strokeWidth={1.5}
                           />
                         )}
-                        {/* Player Dot */}
-                        <circle
-                          cx={px}
-                          cy={py}
-                          r={3.0}
-                          fill={driving ? '#ef4444' : '#ffffff'}
-                          stroke="#0f172a"
-                          strokeWidth={1}
-                        />
+
+                        {/* Directional Player Marker + View Cone */}
+                        <g transform={`translate(${px}, ${py}) rotate(${headingDeg})`}>
+                          <path
+                            d="M 0 0 L -8 -16 A 17 17 0 0 1 8 -16 Z"
+                            fill={driving ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.22)'}
+                          />
+                          <circle
+                            cx={0}
+                            cy={0}
+                            r={6.2}
+                            fill={driving ? 'rgba(239,68,68,0.25)' : 'rgba(255,255,255,0.2)'}
+                          />
+                          <polygon
+                            points="0,-5.5 4.3,4.2 0,2.2 -4.3,4.2"
+                            fill={driving ? '#ef4444' : '#ffffff'}
+                            stroke="#090d14"
+                            strokeWidth={1.1}
+                            strokeLinejoin="round"
+                          />
+                        </g>
+
+                        {/* North Compass Badge */}
+                        <g transform="translate(12, 12)">
+                          <circle cx={0} cy={0} r={6.5} fill="rgba(15,23,42,0.85)" stroke="rgba(255,255,255,0.22)" strokeWidth={0.8} />
+                          <text
+                            x={0}
+                            y={2.4}
+                            textAnchor="middle"
+                            fontSize={6.5}
+                            fontFamily="monospace"
+                            fontWeight="800"
+                            fill="#fbbf24"
+                          >
+                            N
+                          </text>
+                        </g>
                       </>
                     );
                   })()}
                 </svg>
-                <p className="mt-0.5 text-center font-mono text-[8px] text-slate-400">
-                  {en ? '● same layer · ○ roof/street' : '● zelfde laag · ○ dak/straat'}
-                </p>
+
+                <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[9px] text-slate-400">
+                  <span>
+                    {en ? '● same layer · ○ roof/street' : '● zelfde laag · ○ dak/straat'}
+                  </span>
+                  <span className="text-slate-300">
+                    {en ? '▲ You' : '▲ Jij'}
+                  </span>
+                </div>
               </div>
             )}
           </div>
@@ -1438,7 +1744,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   onClick={() => {
                     actionQueueRef.current.jump = true;
                   }}
-                  className="h-11 rounded-lg border border-white/15 bg-[#12161e]/92 px-3 text-xs font-semibold text-white sm:h-12 sm:px-4"
+                  className="h-11 rounded-lg border border-white/18 bg-[#0b1019]/92 px-3 text-xs font-semibold text-white backdrop-blur-md sm:h-12 sm:px-4"
                 >
                   {en ? 'Jump' : 'Spring'}
                 </button>
@@ -1461,7 +1767,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           <button
             type="button"
             onClick={() => setDockCollapsed((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-t-md border border-b-0 border-white/15 bg-[#12161e]/92 px-3 py-1 text-[11px] font-medium text-slate-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-t-md border border-b-0 border-white/18 bg-[#0b1019]/92 px-3 py-1 text-[11px] font-medium text-slate-300 backdrop-blur-md hover:text-white"
           >
             {dockCollapsed ? (
               <>
@@ -1479,7 +1785,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           {!dockCollapsed && (
-            <div className="flex max-w-full items-center justify-start gap-2.5 overflow-x-auto rounded-lg border border-white/15 bg-[#12161e]/92 px-3 py-1.5 text-xs text-white sm:flex-wrap sm:justify-center sm:gap-3 sm:px-4 sm:py-2">
+            <div className="flex max-w-full items-center justify-start gap-2.5 overflow-x-auto rounded-xl border border-white/18 bg-[#0b1019]/92 px-3 py-1.5 text-xs text-white shadow-xl backdrop-blur-md sm:flex-wrap sm:justify-center sm:gap-3 sm:px-4 sm:py-2">
               {/* Camera Preset Switcher */}
               <div className="flex items-center gap-1 rounded-md bg-white/8 p-0.5">
                 <Camera className="mx-1.5 h-3.5 w-3.5 text-slate-300" aria-hidden="true" />

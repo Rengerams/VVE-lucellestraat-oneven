@@ -24,7 +24,6 @@ interface EpicIntroProps {
   onToggleMute: () => void;
   onStart: () => void;
   onStartNew?: () => void;
-  onSkip: () => void;
   onOpenDossier: () => void;
 }
 
@@ -123,16 +122,16 @@ const TRAILER_SLIDES: TrailerSlide[] = [
     id: 'justen-comeback',
     src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
     chapter: { en: '05 · Plot twist Dec 22, 2026', nl: '05 · Plottwist 22 dec 2026' },
-    title: { en: 'The great return of Justen', nl: 'De grote comeback van Justen' },
+    title: { en: 'The “great return” of Justen', nl: 'De “grote comeback” van Justen' },
     quote: {
       en: 'Dec 9: “no longer employed.” → Dec 22: “Contact: Justen van Leeuwen”',
       nl: '9 dec: “niet meer werkzaam.” → 22 dec: “Contactpersoon: Justen van Leeuwen”',
     },
     reality: {
-      en: 'Thirteen days later his signature reappears on Letter 7020 with a nearly blank page 2.',
-      nl: 'Dertien dagen later duikt zijn handtekening weer op in Brief 7020 met een blanco blad 2.',
+      en: 'Not actually back — Geert just grabbed Justen’s old letterhead on Letter 7020 (with a 90% blank page 2).',
+      nl: 'Niet echt terug natuurlijk — Geert pakte gewoon het verkeerde briefpapier voor Brief 7020 (mét blanco blad 2).',
     },
-    stamp: { en: 'He’s Back!', nl: 'Hij is terug!' },
+    stamp: { en: 'Wrong Template!', nl: 'Verkeerd papier!' },
     stampClass: 'border-amber-200/80 bg-teal-700/95 text-white',
     sfxLabel: 'Fanfare',
     sfx: () => gameAudio.playFanfare(),
@@ -162,8 +161,8 @@ const OPENING_CREDITS: CreditEntry[] = [
   {
     name: 'Robert Lucas',
     role: {
-      en: '100% UBO · Behind the scenes since 2015',
-      nl: '100% UBO · Achter de schermen sinds 2015',
+      en: 'Master pimp of the VVE',
+      nl: 'Master pimp of de VVE',
     },
   },
   {
@@ -176,8 +175,8 @@ const OPENING_CREDITS: CreditEntry[] = [
   {
     name: 'Justen van Leeuwen',
     role: {
-      en: 'Former employee (Returned Dec 22)',
-      nl: 'Oud-medewerker (Teruggekeerd 22 dec)',
+      en: 'Former employee (Still on Geert’s letterhead)',
+      nl: 'Oud-medewerker (Nog op Geerts verkeerde briefpapier)',
     },
   },
   {
@@ -227,7 +226,6 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
   onToggleMute,
   onStart,
   onStartNew,
-  onSkip,
   onOpenDossier,
 }) => {
   const en = lang === 'en';
@@ -451,16 +449,6 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <nav className="hidden items-center gap-2 sm:flex">
-            <button
-              type="button"
-              onClick={onSkip}
-              className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-white/20 bg-white/8 px-3.5 text-xs font-medium text-slate-100 whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              {en ? '3D Overview' : '3D-Overzicht'}
-            </button>
-          </nav>
-
           {onToggleLang && (
             <button
               type="button"
@@ -638,16 +626,6 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             >
               <FileText className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
               <span>{en ? 'Formal Dossier' : 'Juridisch Dossier'}</span>
-            </button>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-5 text-sm text-slate-300 sm:hidden">
-            <button
-              type="button"
-              onClick={onSkip}
-              className="cursor-pointer hover:text-white underline underline-offset-4"
-            >
-              {en ? '3D Overview' : '3D-Overzicht'}
             </button>
           </div>
 

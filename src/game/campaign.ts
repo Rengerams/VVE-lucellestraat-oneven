@@ -259,54 +259,60 @@ export function getCampaignProgress(collectedIds: readonly string[]): CampaignPr
   };
 }
 
+const FINALE_CUE: ActCue = {
+  id: 'finale',
+  kicker: 'FINALE',
+  title: 'QUORUM ONTMASKERD',
+  subtitle: 'De spookvolmacht is verslagen. De Tweede ALV kan beginnen.',
+  accent: 'emerald',
+};
+
+const DEFEAT_CUE: ActCue = {
+  id: 'afloop',
+  kicker: 'DE AFLOOP',
+  title: 'GEDULD OFFICIEEL OP',
+  subtitle: 'Even diep ademhalen. De VvE wacht geduldig op uw volgende poging.',
+  accent: 'red',
+};
+
+const ACT_1_CUE: ActCue = {
+  id: 'act-1',
+  kicker: 'AKTE I · HET DAK',
+  title: 'ALLES IN GOEDE STAAT',
+  subtitle: 'Vijf gebreken, nul excuses. Fotografeer de waarheid.',
+  accent: 'amber',
+};
+
+const ACT_2_CUE: ActCue = {
+  id: 'act-2',
+  kicker: 'AKTE II · HET BEWIJS',
+  title: 'DE SPOOKVOLMACHT',
+  subtitle: 'Het dak is vastgelegd. Nu de vier 5:126 BW-stukken verzamelen.',
+  accent: 'sky',
+};
+
+const ACT_3_CUE: ActCue = {
+  id: 'act-3',
+  kicker: 'AKTE III · DE TWEEDE ALV',
+  title: 'TIJD VOOR QUORUM',
+  subtitle: 'Daal af via de oosttrap en daag Bolsenbroek uit.',
+  accent: 'sky',
+};
+
 /** The current story act, based on the same canonical progress counters the HUD shows. */
 export function getActCue(progress: CampaignProgress, phase: GamePhase): ActCue | null {
-  if (phase === 'victory') {
-    return {
-      id: 'finale',
-      kicker: 'FINALE',
-      title: 'QUORUM ONTMASKERD',
-      subtitle: 'De spookvolmacht is verslagen. De Tweede ALV kan beginnen.',
-      accent: 'emerald',
-    };
-  }
-  if (phase === 'defeat') {
-    return {
-      id: 'afloop',
-      kicker: 'DE AFLOOP',
-      title: 'GEDULD OFFICIEEL OP',
-      subtitle: 'Even diep ademhalen. De VvE wacht geduldig op uw volgende poging.',
-      accent: 'red',
-    };
-  }
+  if (phase === 'victory') return FINALE_CUE;
+  if (phase === 'defeat') return DEFEAT_CUE;
   if (phase !== 'playing') return null;
 
   if (!progress.readyForAlv) {
     if (progress.roof.collected >= progress.roof.total && progress.proof.collected < progress.proof.total) {
-      return {
-        id: 'act-2',
-        kicker: 'AKTE II · HET BEWIJS',
-        title: 'DE SPOOKVOLMACHT',
-        subtitle: 'Het dak is vastgelegd. Nu de vier 5:126 BW-stukken verzamelen.',
-        accent: 'sky',
-      };
+      return ACT_2_CUE;
     }
-    return {
-      id: 'act-1',
-      kicker: 'AKTE I · HET DAK',
-      title: 'ALLES IN GOEDE STAAT',
-      subtitle: 'Vijf gebreken, nul excuses. Fotografeer de waarheid.',
-      accent: 'amber',
-    };
+    return ACT_1_CUE;
   }
 
-  return {
-    id: 'act-3',
-    kicker: 'AKTE III · DE TWEEDE ALV',
-    title: 'TIJD VOOR QUORUM',
-    subtitle: 'Daal af via de oosttrap en daag Bolsenbroek uit.',
-    accent: 'sky',
-  };
+  return ACT_3_CUE;
 }
 
 export const AUTO_CINEMA_CUE: ActCue = {
