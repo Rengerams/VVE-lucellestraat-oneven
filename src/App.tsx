@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Check, Copy, Download, ExternalLink, Link2, Search, Upload, X } from 'lucide-react';
 import { CinematicOverlay } from './components/CinematicOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -1039,6 +1039,7 @@ export default function App() {
   }, [pdfCategory, pdfQuery]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#7bb2e8]">
       {gmpQuotaExceeded && dossierOpen && activeTab === 'kaart' && (
         <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
@@ -1159,7 +1160,16 @@ export default function App() {
       </AnimatePresence>
 
       {/* Non-occluding Game HUD */}
-      {!dossierOpen && !showEpicIntro && (
+      <AnimatePresence>
+        {!dossierOpen && !showEpicIntro && (
+          <motion.div
+            key="game-hud"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none fixed inset-0 z-10"
+          >
         <GameHud
           snapshot={snapshot}
           cameraPreset={cameraPreset}
@@ -1210,7 +1220,9 @@ export default function App() {
           virtualInputRef={virtualInputRef}
           actionQueueRef={actionQueueRef}
         />
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Quick Mini-game Replay Picker Modal */}
       <AnimatePresence>
@@ -1368,9 +1380,18 @@ export default function App() {
       </AnimatePresence>
 
       {/* Slide-Over Legal Dossier & Source PDFs Drawer */}
+      <AnimatePresence>
       {dossierOpen && (
-        <div className="fixed inset-0 z-30 overflow-y-auto bg-[#F8F7F4] text-[#1C1917] safe-pb-inset">
-          <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white safe-pt-inset">
+        <motion.div
+          key="legal-dossier"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 14 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-30 flex flex-col bg-[#F8F7F4] text-[#1C1917] safe-pt-inset safe-pb-inset"
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto">
+          <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white">
             <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 py-4 safe-px-6">
               <span className="font-[var(--font-display)] text-lg font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0">
                 VvE Dossier
@@ -2260,20 +2281,32 @@ export default function App() {
               )}
             </footer>
           </main>
-        </div>
+          </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <OfflineIndicator />
 
+      <AnimatePresence>
       {lightboxPhoto && (
-        <div
+        <motion.div
+          key="dossier-lightbox"
           role="dialog"
           aria-modal="true"
           aria-label={lightboxPhoto.title}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           onClick={() => setLightboxPhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 safe-p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 safe-p-4 backdrop-blur-[2px]"
         >
-          <div
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
             className="max-h-[92dvh] w-full max-w-4xl overflow-hidden rounded-lg border border-white/20 bg-stone-950 text-white shadow-2xl"
           >
@@ -2287,7 +2320,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setLightboxPhoto(null)}
-                className="inline-flex shrink-0 items-center gap-1 rounded border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-white/20 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{en ? 'Close (Esc)' : 'Sluit (Esc)'}</span>
@@ -2300,19 +2333,30 @@ export default function App() {
                 className="max-h-[76vh] w-auto object-contain"
               />
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
+      <AnimatePresence>
       {confirmRestartMode && (
-        <div
+        <motion.div
+          key="confirm-restart"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-restart-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           onClick={() => setConfirmRestartMode(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 safe-p-4 backdrop-blur-sm"
         >
-          <div
+          <motion.div
+            initial={{ opacity: 0, scale: 0.93, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-xl border border-amber-400/40 bg-slate-950 p-5 text-white shadow-2xl"
           >
@@ -2327,21 +2371,23 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setConfirmRestartMode(null)}
-                className="cursor-pointer rounded-lg border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                className="cursor-pointer rounded-lg border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10"
               >
                 Annuleren
               </button>
               <button
                 type="button"
                 onClick={() => executeRestart(confirmRestartMode === 'intro-new')}
-                className="cursor-pointer rounded-lg border border-amber-300/60 bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                className="cursor-pointer rounded-lg border border-amber-300/60 bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400"
               >
                 Wis &amp; herstart
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

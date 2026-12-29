@@ -206,6 +206,7 @@ export const STUNT_ITEM_IDS = new Set([
   'stunt-quorum-volmacht',
   'stunt-dubbele-uitbetaling',
   'stunt-justen-handtekening',
+  'stunt-hageman-scheuren',
 ]);
 
 export interface CompleteStuntPayload {
@@ -599,6 +600,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       {
         root: HTMLDivElement;
         text: HTMLSpanElement;
+        tail: HTMLDivElement;
         shown: boolean;
         cachedHalfW: number;
         cachedH: number;
@@ -656,6 +658,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         bubbleEls.set(npc.config.id, {
           root: el,
           text: textSpan,
+          tail,
           shown: false,
           cachedHalfW: 123,
           cachedH: 68,
@@ -712,6 +715,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         bubbleEls.set(res.id, {
           root: el,
           text: textSpan,
+          tail,
           shown: false,
           cachedHalfW: 118,
           cachedH: 68,
@@ -3391,6 +3395,89 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const vw = cachedViewportW;
       const vh = cachedViewportH;
       popups.update(delta, camera, vw, vh);
+      // Project player torso once per frame so speech bubbles can dodge the player too
+      _npcHeadPos.set(
+        world.player.root.position.x,
+        world.player.root.position.y + 1.35,
+        world.player.root.position.z
+      );
+      _projPos.copy(_npcHeadPos).project(camera);
+      const playerOnScreen = _projPos.z >= -1 && _projPos.z <= 1;
+      const playerSx = (_projPos.x * 0.5 + 0.5) * vw;
+      const playerSy = (-_projPos.y * 0.5 + 0.5) * vh;
+
+      const placeSpeechBubble = (
+        b: {
+          root: HTMLDivElement;
+          tail: HTMLDivElement;
+          cachedHalfW: number;
+          cachedH: number;
+        },
+        headSx: number,
+        headSy: number,
+        avoidPlayer: boolean
+      ) => {
+        const halfBubbleW = Math.min(vw * 0.48, b.cachedHalfW || 120);
+        const bubbleH = b.cachedH || 74;
+        const hudTop = vh < 500 ? 78 : 114;
+        const topSafe = hudTop + bubbleH;
+        const bottomSafe = vh - 96;
+        const rawTargetY = headSy - 16;
+
+        let tx = THREE.MathUtils.clamp(
+          headSx,
+          halfBubbleW,
+          Math.max(halfBubbleW, vw - halfBubbleW)
+        );
+        let ty = Math.min(rawTargetY, Math.max(topSafe, bottomSafe));
+        let offsetSide = rawTargetY < topSafe;
+
+        // If centered above the speaker still sits over the player character, move sideways
+        if (!offsetSide && avoidPlayer && playerOnScreen) {
+          const bTop = ty - bubbleH;
+          const bBot = ty;
+          const overlapsPlayerX = Math.abs(tx - playerSx) < halfBubbleW + 26;
+          const overlapsPlayerY = bBot > playerSy - 52 && bTop < playerSy + 48;
+          if (overlapsPlayerX && overlapsPlayerY) {
+            offsetSide = true;
+          }
+        }
+
+        if (offsetSide) {
+          const clearX = vh < 500 ? 34 : 46;
+          const minX = halfBubbleW + 6;
+          const maxX = Math.max(minX, vw - halfBubbleW - 6);
+          const rightCenter = headSx + clearX + halfBubbleW;
+          const leftCenter = headSx - clearX - halfBubbleW;
+          const canRight = rightCenter <= maxX;
+          const canLeft = leftCenter >= minX;
+
+          if (canRight && canLeft) {
+            // Prefer the side opposite the player avatar (or side with more room)
+            const preferRight =
+              avoidPlayer && playerOnScreen ? playerSx < headSx : headSx <= vw * 0.5;
+            tx = preferRight ? rightCenter : leftCenter;
+          } else if (canRight) {
+            tx = rightCenter;
+          } else if (canLeft) {
+            tx = leftCenter;
+          } else {
+            tx = headSx <= vw * 0.5 ? maxX : minX;
+          }
+
+          ty = THREE.MathUtils.clamp(
+            headSy + bubbleH * 0.65,
+            topSafe,
+            Math.max(topSafe, bottomSafe)
+          );
+          if (b.tail.style.display !== 'none') b.tail.style.display = 'none';
+        } else if (b.tail.style.display !== 'block') {
+          b.tail.style.display = 'block';
+        }
+
+        b.root.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) translate(-50%, -100%)`;
+      };
+
       world.npcs.forEach((npc) => {
         const b = bubbleEls.get(npc.config.id);
         if (!b) return;
@@ -3422,14 +3509,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
           return;
         }
-        const halfBubbleW = Math.min(vw * 0.48, (b.cachedHalfW || 123));
-        const sx = THREE.MathUtils.clamp(
-          (_projPos.x * 0.5 + 0.5) * vw,
-          halfBubbleW,
-          Math.max(halfBubbleW, vw - halfBubbleW)
-        );
-        const sy = (-_projPos.y * 0.5 + 0.5) * vh;
-        if (sy < -80 || sy > vh + 80) {
+        const headSx = (_projPos.x * 0.5 + 0.5) * vw;
+        const headSy = (-_projPos.y * 0.5 + 0.5) * vh;
+        if (headSy < -80 || headSy > vh + 80) {
           if (b.shown) {
             b.root.style.display = 'none';
             b.shown = false;
@@ -3444,9 +3526,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           b.cachedHalfW = (b.root.offsetWidth || 230) * 0.5 + 8;
           b.cachedH = (b.root.offsetHeight || 68) + 8;
         }
-        const topSafeNpc = (vh < 500 ? 78 : 114) + (b.cachedH || 74);
-        const clampedSyNpc = THREE.MathUtils.clamp(sy, topSafeNpc, Math.max(topSafeNpc, vh - 96));
-        b.root.style.transform = `translate(${sx.toFixed(1)}px, ${clampedSyNpc.toFixed(1)}px) translate(-50%, -100%)`;
+        placeSpeechBubble(b, headSx, headSy, true);
       });
 
       world.streetLife.windowResidents.forEach((res) => {
@@ -3481,14 +3561,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
           return;
         }
-        const halfBubbleW = Math.min(vw * 0.48, (b.cachedHalfW || 118));
-        const sx = THREE.MathUtils.clamp(
-          (_projPos.x * 0.5 + 0.5) * vw,
-          halfBubbleW,
-          Math.max(halfBubbleW, vw - halfBubbleW)
-        );
-        const sy = (-_projPos.y * 0.5 + 0.5) * vh;
-        if (sy < -80 || sy > vh + 80) {
+        const headSx = (_projPos.x * 0.5 + 0.5) * vw;
+        const headSy = (-_projPos.y * 0.5 + 0.5) * vh;
+        if (headSy < -80 || headSy > vh + 80) {
           if (b.shown) {
             b.root.style.display = 'none';
             b.shown = false;
@@ -3503,9 +3578,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           b.cachedHalfW = (b.root.offsetWidth || 220) * 0.5 + 8;
           b.cachedH = (b.root.offsetHeight || 68) + 8;
         }
-        const topSafeRes = (vh < 500 ? 78 : 114) + (b.cachedH || 74);
-        const clampedSyRes = THREE.MathUtils.clamp(sy, topSafeRes, Math.max(topSafeRes, vh - 96));
-        b.root.style.transform = `translate(${sx.toFixed(1)}px, ${clampedSyRes.toFixed(1)}px) translate(-50%, -100%)`;
+        placeSpeechBubble(b, headSx, headSy, true);
       });
 
       emitSnapshot(false);

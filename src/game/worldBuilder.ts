@@ -1066,6 +1066,42 @@ function createCollectibleMesh(
     pen.position.set(0.26, 0.06, 0.14);
     pen.rotation.z = -0.42;
     holder.add(board, page, clip, sig, pen);
+  } else if (item.id === 'stunt-hageman-scheuren') {
+    // Crack-gauge (scheurwijzer) ruler card + glowing zinc KB anode cube + crack line
+    const cardMat = new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      roughness: 0.35,
+      metalness: 0.12,
+    });
+    const crackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+    const tickMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 });
+    const anodeMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.5,
+      metalness: 0.82,
+      roughness: 0.25,
+    });
+    const cardGeo = new THREE.BoxGeometry(0.76, 0.46, 0.07);
+    const crackGeo = new THREE.BoxGeometry(0.035, 0.42, 0.09);
+    const tickGeo = new THREE.BoxGeometry(0.025, 0.12, 0.09);
+    const anodeGeo = new THREE.BoxGeometry(0.26, 0.18, 0.16);
+    disposables.push(cardMat, crackMat, tickMat, anodeMat, cardGeo, crackGeo, tickGeo, anodeGeo);
+
+    const card = new THREE.Mesh(cardGeo, cardMat);
+    card.castShadow = true;
+    const crack = new THREE.Mesh(crackGeo, crackMat);
+    crack.position.set(-0.08, 0, 0.01);
+    crack.rotation.z = -0.32;
+    for (let i = 0; i < 4; i += 1) {
+      const tick = new THREE.Mesh(tickGeo, tickMat);
+      tick.position.set(-0.26 + i * 0.12, -0.14, 0.01);
+      holder.add(tick);
+    }
+    const anode = new THREE.Mesh(anodeGeo, anodeMat);
+    anode.position.set(0.22, 0.18, 0.06);
+    anode.castShadow = true;
+    holder.add(card, crack, anode);
   } else if (item.category === 'verhaal') {
     // Archival Open Chronicle Book + Gold Spine + Halo
     const cover = new THREE.Mesh(assets.bookCoverGeo, coreMat);

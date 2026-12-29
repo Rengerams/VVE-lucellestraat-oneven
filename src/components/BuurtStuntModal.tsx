@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   BatteryCharging,
   BrickWall,
@@ -8,6 +9,7 @@ import {
   FileSearch,
   Grid3x3,
   ReceiptEuro,
+  Ruler,
   Scale,
   Vote,
   Wrench,
@@ -376,6 +378,86 @@ const HAGEMAN_FINDINGS: HagemanFinding[] = [
   },
 ];
 
+interface HagemanLabRound {
+  kind: 'gauge' | 'diagnosis' | 'weld';
+  ref: string;
+  unit: string;
+  prompt: string;
+  crackType: 'hairline' | 'ceiling' | 'diagonal' | 'vertical' | 'beam';
+  options?: string[];
+  correctIndex?: number;
+  rightNote: string;
+  wrongNote: string;
+}
+
+const HAGEMAN_LAB_ROUNDS: HagemanLabRound[] = [
+  {
+    kind: 'gauge',
+    ref: 'Dossier 10079 · §4.2 · foto 3 & 5',
+    unit: '3-II & 7-III · Woonkamer',
+    prompt: 'Meet de diagonale haarscheur tussen schoorsteen en voorgevel met de scheurwijzer:',
+    crackType: 'hairline',
+    options: ['max. 0,1 mm', 'ca. 2,5 mm', 'ruim 10 mm'],
+    correctIndex: 0,
+    rightNote: 'Exact! De overige schuine scheuren zijn max. 0,1 mm (geringe invloed op draagkracht).',
+    wrongNote: 'Kijk nog eens op de scheurwijzer — dit is een fijne haarscheur van max. 0,1 mm!',
+  },
+  {
+    kind: 'diagnosis',
+    ref: 'Dossier 10079 · §3.2a / §4.1 · foto 1–2',
+    unit: '3-II · Kast boven verlaagd plafond',
+    prompt: 'Wijde scheuren in metselwerk boven de gang. Wat concludeert ir. G.W.J. van Drie?',
+    crackType: 'ceiling',
+    options: [
+      'Niet-dragende wand zonder starre steun',
+      'Directe bezwijking stalen kolom',
+      'Nieuwe schade uit dakinspectie 2022',
+    ],
+    correctIndex: 0,
+    rightNote: 'Juist! Geen constructief onderdeel; zichtzijden waren vermoedelijk al eerder dichtgesmeerd.',
+    wrongNote: 'Niet helemaal — onder deze wanddelen zit geen starre steun; het is niet-dragend.',
+  },
+  {
+    kind: 'diagnosis',
+    ref: 'Dossier 10079 · §3.3b / §5 · foto 4',
+    unit: '7-III · Achter-slaapkamer',
+    prompt: 'Aanzienlijke diagonale scheur (oude reparatie laat los). Waarom adviseert Hageman herstel?',
+    crackType: 'diagonal',
+    options: [
+      'Alleen een likje latex tegen vocht',
+      'Scheidende functie (lucht & geluid)',
+      'Gehele voorgevel van 220 mm slopen',
+    ],
+    correctIndex: 1,
+    rightNote: 'Raak! Enige scheur waarbij herstel nodig is voor lucht- en geluidsdichtheid.',
+    wrongNote: 'Fout — volgens §5 moet deze scheur dicht om lucht en geluid tegen te houden.',
+  },
+  {
+    kind: 'diagnosis',
+    ref: 'Dossier 10079 · §3.5a / §4.3 · foto 9',
+    unit: '31-hs · Tussenwand keuken/slaapkamer',
+    prompt: 'Verticale scheur (stopt ca. 1 m boven vloer). Wat is volgens Hageman de oorzaak?',
+    crackType: 'vertical',
+    options: [
+      'Elastische vloerdoorbuiging',
+      'Houtrot vanuit het souterrain',
+      'Verstopping van de regenpijp',
+    ],
+    correctIndex: 0,
+    rightNote: 'Klopt! Niet-dragende wanden steunen de vloer in praktijk bij verbouwingen.',
+    wrongNote: 'Niet goed — §4.3 verklaart verticale scheuren door elastische vloerdoorbuiging.',
+  },
+  {
+    kind: 'weld',
+    ref: 'Dossier 10079 · §3.4d / §4.4 / §5 · foto 8 & 10',
+    unit: '23-I · Stalen balkonligger',
+    prompt: 'Roest zet uit en drukt de balkonplaat omhoog! Las 2 zinkblokjes (KB) op de ligger:',
+    crackType: 'beam',
+    rightNote: '2/2 zink-KB gelast! Samen met voegwerk/hydrofoberen stopt dit verdere corrosie.',
+    wrongNote: '',
+  },
+];
+
 interface BuurtStuntModalProps {
   stuntId: string;
   alreadyCompleted?: boolean;
@@ -485,6 +567,15 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     'Spot per ronde de echte tegenstrijdigheid uit het VvE-dossier!'
   );
   const [contraShake, setContraShake] = useState(false);
+
+  // --- Stunt 11: Hageman Scheurwijzer & Zink-KB Lab ---
+  const [labIdx, setLabIdx] = useState(0);
+  const [gaugeMm, setGaugeMm] = useState(0.4);
+  const [weldedNodes, setWeldedNodes] = useState<number[]>([]);
+  const [labFeedback, setLabFeedback] = useState(
+    'Dossier 10079 (25-01-2019): doorloop alle 5 inspecties uit het rapport!'
+  );
+  const [labShake, setLabShake] = useState(false);
 
   const [won, setWon] = useState(false);
   const wonRef = useRef(false);
@@ -823,6 +914,47 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     [contraIdx, finishStunt, scheduleTimeout]
   );
 
+  const handleLabOption = useCallback(
+    (optionIdx: number) => {
+      if (wonRef.current) return;
+      const round = HAGEMAN_LAB_ROUNDS[labIdx];
+      if (!round || round.kind === 'weld') return;
+      if (optionIdx === round.correctIndex) {
+        gameAudio.playDrill();
+        if (round.kind === 'gauge') setGaugeMm(0.1);
+        setLabFeedback(`✓ ${round.rightNote}`);
+        setLabIdx((prev) => Math.min(HAGEMAN_LAB_ROUNDS.length - 1, prev + 1));
+      } else {
+        gameAudio.playBoing();
+        setLabFeedback(`✗ ${round.wrongNote}`);
+        setLabShake(true);
+        scheduleTimeout(() => setLabShake(false), 260);
+      }
+    },
+    [labIdx, scheduleTimeout]
+  );
+
+  const handleLabWeld = useCallback(
+    (nodeId: number) => {
+      if (wonRef.current) return;
+      const round = HAGEMAN_LAB_ROUNDS[labIdx];
+      if (!round || round.kind !== 'weld') return;
+      setWeldedNodes((prev) => {
+        if (prev.includes(nodeId)) return prev;
+        const next = [...prev, nodeId];
+        gameAudio.playDrill();
+        if (next.length >= 2) {
+          setLabFeedback(`✓ ${round.rightNote}`);
+          finishStunt(240);
+        } else {
+          setLabFeedback('✓ Zinkblokje 1/2 gelast! Klik de andere roestplek op de ligger.');
+        }
+        return next;
+      });
+    },
+    [finishStunt, labIdx]
+  );
+
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -877,6 +1009,29 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         }
         return;
       }
+      if (stuntId === 'stunt-hageman-scheuren') {
+        if (e.repeat) return;
+        const round = HAGEMAN_LAB_ROUNDS[labIdx];
+        if (round?.kind === 'weld') {
+          if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            const nextNode = !weldedNodes.includes(0) ? 0 : 1;
+            handleLabWeld(nextNode);
+          }
+          return;
+        }
+        if (e.key === '1') {
+          e.preventDefault();
+          handleLabOption(0);
+        } else if (e.key === '2') {
+          e.preventDefault();
+          handleLabOption(1);
+        } else if (e.key === '3') {
+          e.preventDefault();
+          handleLabOption(2);
+        }
+        return;
+      }
       if (stuntId === 'stunt-gordijnrail-23-1') {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
           e.preventDefault();
@@ -905,11 +1060,15 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     handleContraAnswer,
     handleDynamoTap,
     handleHagemanAnswer,
+    handleLabOption,
+    handleLabWeld,
     handleQuorumDecision,
     handleRodNudge,
     handleScrewHit,
     handleStandAnswer,
+    labIdx,
     stuntId,
+    weldedNodes,
   ]);
 
   const headerMeta =
@@ -976,6 +1135,13 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
           accent: 'border-fuchsia-400',
           icon: <FileSearch className="h-5 w-5 text-fuchsia-300" aria-hidden="true" />,
         }
+      : stuntId === 'stunt-hageman-scheuren'
+      ? {
+          tag: 'BUURT-STUNT · DOSSIER 10079 (25 JAN 2019)',
+          title: 'Hageman Scheurwijzer & Zink-KB Lab',
+          accent: 'border-teal-400',
+          icon: <Ruler className="h-5 w-5 text-teal-300" aria-hidden="true" />,
+        }
       : {
           tag: 'BUURT-STUNT · DAK & SCHOTEL 2022',
           title: 'Verjaag de Slachtafval-Meeuwen!',
@@ -984,26 +1150,27 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         };
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent safe-p-2 sm:p-4">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-transparent safe-p-2 sm:p-4 [@media(max-height:520px)]:py-1.5">
       <div
-        className={`max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-4 sm:p-6 text-white shadow-[8px_8px_0px_#000] transition-transform ${
+        className={`max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-xl border-4 ${headerMeta.accent} bg-[#141821] p-4 sm:p-6 [@media(max-height:520px)]:max-w-2xl [@media(max-height:520px)]:max-h-[96dvh] [@media(max-height:520px)]:p-2.5 text-white shadow-[8px_8px_0px_#000] transition-transform ${
           screwShake ||
           hagemanShake ||
           standShake ||
           bingoShake ||
           quorumShake ||
           ledgerShake ||
-          contraShake
+          contraShake ||
+          labShake
             ? 'translate-x-1.5 -rotate-1'
             : ''
         }`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3 [@media(max-height:520px)]:items-center [@media(max-height:520px)]:pb-1.5">
+          <div className="flex items-center gap-2.5 [@media(max-height:520px)]:gap-2">
             {headerMeta.icon}
             <div>
-              <p className="font-mono text-[11px] font-bold text-amber-300">{headerMeta.tag}</p>
-              <h2 className="font-[var(--font-display)] text-xl font-bold leading-tight">
+              <p className="font-mono text-[11px] font-bold text-amber-300 [@media(max-height:520px)]:hidden">{headerMeta.tag}</p>
+              <h2 className="font-[var(--font-display)] text-xl font-bold leading-tight [@media(max-height:520px)]:text-base">
                 {headerMeta.title}
               </h2>
             </div>
@@ -1011,7 +1178,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
           <button
             type="button"
             onClick={handleCancelSafe}
-            className="inline-flex items-center gap-1 rounded border border-white/20 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-white/20 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Stop</span>
@@ -1020,17 +1187,17 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 1: DEURDRANGER */}
         {stuntId === 'actie-deurdranger' && (
-          <div className="mt-5 space-y-4">
-            <p className="text-sm text-slate-200">
+          <div className="mt-5 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
+            <p className="text-sm text-slate-200 [@media(max-height:520px)]:text-xs">
               In nov 2025 <strong>unaniem</strong> besloten, in dec 2026 nog steeds los. Raak de
               groene zone <strong>3x</strong> met <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">SPATIE</kbd> of klik!
             </p>
 
-            <div className="flex items-center justify-center gap-3 py-1 font-mono text-xs">
+            <div className="flex items-center justify-center gap-3 py-1 font-mono text-xs [@media(max-height:520px)]:py-0">
               {[0, 1, 2].map((idx) => (
                 <span
                   key={idx}
-                  className={`rounded-md border-2 px-3 py-1 font-bold ${
+                  className={`rounded-md border-2 px-3 py-1 font-bold [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5 [@media(max-height:520px)]:text-[11px] ${
                     screwsDone > idx
                       ? 'border-emerald-400 bg-emerald-500/25 text-emerald-200'
                       : 'border-white/15 bg-white/5 text-slate-400'
@@ -1042,7 +1209,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             </div>
 
             {/* Timing Bar */}
-            <div className="relative h-12 w-full overflow-hidden rounded-lg border-2 border-white/25 bg-slate-900">
+            <div className="relative h-12 w-full overflow-hidden rounded-lg border-2 border-white/25 bg-slate-900 [@media(max-height:520px)]:h-10">
               <div
                 className="absolute inset-y-0 border-x-2 border-emerald-200 bg-emerald-500/65"
                 style={{ left: `${zoneStart}%`, width: `${zoneWidth}%` }}
@@ -1059,7 +1226,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               type="button"
               onClick={handleScrewHit}
               disabled={won}
-              className="w-full rounded-lg border-2 border-black bg-emerald-500 py-3 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
+              className="w-full rounded-lg border-2 border-black bg-emerald-500 py-3 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
             >
               {won
                 ? alreadyCompleted
@@ -1072,41 +1239,43 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 2: BERGING 0W DYNAMO */}
         {stuntId === 'actie-berging' && (
-          <div className="mt-5 space-y-4">
-            <p className="text-sm text-slate-200">
+          <div className="mt-5 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
+            <p className="text-sm text-slate-200 [@media(max-height:520px)]:text-xs">
               JVB verbiedt stroom in de berging! Zwengel razendsnel je eigen{' '}
               <strong>AA-batterijlamp</strong> naar <strong>100%</strong> met{' '}
               <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">SPATIE</kbd> of klikken.
             </p>
 
-            <div className="flex flex-col items-center gap-3 py-2">
+            <div className="flex flex-col items-center gap-3 py-2 [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:gap-4 [@media(max-height:520px)]:py-0.5">
               <div
-                className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/25 transition-colors"
+                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-white/25 transition-colors [@media(max-height:520px)]:h-14 [@media(max-height:520px)]:w-14"
                 style={{
                   backgroundColor: charge >= 100 ? '#fde047' : `rgba(250, 204, 21, ${0.08 + charge / 140})`,
                   boxShadow: charge > 35 ? `0 0 ${Math.round(charge * 0.4)}px #fde047` : 'none',
                 }}
               >
-                <span className="font-mono text-lg font-black text-black">
+                <span className="font-mono text-lg font-black text-black [@media(max-height:520px)]:text-sm">
                   {Math.round(charge)}%
                 </span>
               </div>
-              <div className="h-5 w-full overflow-hidden rounded-full border-2 border-white/25 bg-slate-900">
-                <div
-                  className="h-full bg-amber-400 transition-all duration-75"
-                  style={{ width: `${charge}%` }}
-                />
+              <div className="w-full space-y-2 [@media(max-height:520px)]:space-y-1">
+                <div className="h-5 w-full overflow-hidden rounded-full border-2 border-white/25 bg-slate-900 [@media(max-height:520px)]:h-4">
+                  <div
+                    className="h-full bg-amber-400 transition-all duration-75"
+                    style={{ width: `${charge}%` }}
+                  />
+                </div>
+                <p className="text-center font-mono text-[11px] text-slate-300 [@media(max-height:520px)]:text-left">
+                  VvE-stroom verbruikt: <strong className="text-emerald-300">0,00 Watt</strong> · Zwengels: {taps}
+                </p>
               </div>
-              <p className="font-mono text-[11px] text-slate-300">
-                VvE-stroom verbruikt: <strong className="text-emerald-300">0,00 Watt</strong> · Zwengels: {taps}
-              </p>
             </div>
 
             <button
               type="button"
               onClick={handleDynamoTap}
               disabled={won}
-              className="w-full rounded-lg border-2 border-black bg-amber-400 py-3.5 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
+              className="w-full rounded-lg border-2 border-black bg-amber-400 py-3.5 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
             >
               {won
                 ? alreadyCompleted
@@ -1119,16 +1288,16 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 3: MEEUWEN VERJAGEN */}
         {stuntId === 'story-meeuwen-2022' && (
-          <div className="mt-4 space-y-3">
-            <p className="text-sm text-slate-200">
+          <div className="mt-4 space-y-3 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-1.5">
+            <p className="text-sm text-slate-200 [@media(max-height:520px)]:text-xs">
               Verboden in 2022: meeuwen voeren met slachtafval op de tv-schotel. Klik alle{' '}
               <strong>5 meeuwen</strong> weg! ({shooedCount}/5)
             </p>
 
-            <div className="relative h-64 w-full overflow-hidden rounded-lg border-2 border-white/20 bg-gradient-to-b from-sky-700 via-sky-500 to-slate-700">
+            <div className="relative h-64 w-full overflow-hidden rounded-lg border-2 border-white/20 bg-gradient-to-b from-sky-700 via-sky-500 to-slate-700 [@media(max-height:520px)]:h-48">
               {/* Roof parapet line */}
-              <div className="absolute inset-x-0 bottom-0 h-14 border-t-4 border-stone-400 bg-stone-800" />
-              <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 rounded-t-full border-4 border-slate-200 bg-slate-500 px-8 py-2 text-[11px] font-black text-slate-900">
+              <div className="absolute inset-x-0 bottom-0 h-14 border-t-4 border-stone-400 bg-stone-800 [@media(max-height:520px)]:h-10" />
+              <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 rounded-t-full border-4 border-slate-200 bg-slate-500 px-8 py-2 text-[11px] font-black text-slate-900 [@media(max-height:520px)]:bottom-8 [@media(max-height:520px)]:py-1">
                 TV-SCHOTEL
               </div>
 
@@ -1143,7 +1312,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                         left: `${g.x}%`,
                         top: `${g.y}%`,
                       }}
-                      className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-slate-900 shadow-[3px_3px_0px_#000] transition-all duration-500 hover:scale-110 hover:bg-amber-200"
+                      className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-slate-900 shadow-[3px_3px_0px_#000] transition-all duration-500 hover:scale-110 hover:bg-amber-200 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1"
                     >
                       <span className={g.flipped ? 'inline-block -scale-x-100' : 'inline-block'}>
                         KRIEK!
@@ -1164,7 +1333,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         )}
         {/* STUNT 4: HAGEMAN 2019 (DOSSIER 10079) */}
         {stuntId === 'story-hageman-2019' && (
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
             <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-sky-300">
               <span>
                 Woning {Math.min(hagemanIdx + 1, HAGEMAN_FINDINGS.length)} / {HAGEMAN_FINDINGS.length}
@@ -1180,37 +1349,51 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               </a>
             </div>
 
+            <AnimatePresence mode="wait" initial={false}>
             {!won ? (
-              <>
-                <div className="rounded-lg border-2 border-white/15 bg-slate-900 p-4">
+              <motion.div
+                key={`hag-${hagemanIdx}`}
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-4 [@media(max-height:520px)]:space-y-2"
+              >
+                <div className="rounded-lg border-2 border-white/15 bg-slate-900 p-4 [@media(max-height:520px)]:p-2.5">
                   <p className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
                     {HAGEMAN_FINDINGS[hagemanIdx].ref}
                   </p>
-                  <h3 className="mt-1 text-lg font-bold text-white">
+                  <h3 className="mt-1 text-lg font-bold text-white [@media(max-height:520px)]:mt-0.5 [@media(max-height:520px)]:text-sm">
                     {HAGEMAN_FINDINGS[hagemanIdx].unit}
                   </h3>
-                  <p className="mt-1 text-sm text-slate-200">
+                  <p className="mt-1 text-sm text-slate-200 [@media(max-height:520px)]:mt-0.5 [@media(max-height:520px)]:text-xs">
                     {HAGEMAN_FINDINGS[hagemanIdx].issue}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 [@media(max-height:520px)]:grid-cols-3 [@media(max-height:520px)]:gap-1.5">
                   {HAGEMAN_FINDINGS[hagemanIdx].options.map((opt, idx) => (
                     <button
                       key={opt}
                       type="button"
                       onClick={() => handleHagemanAnswer(idx)}
-                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-4 py-3 text-left text-sm font-semibold text-white transition-colors hover:border-sky-400 hover:bg-sky-500/20"
+                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-4 py-3 text-left text-sm font-semibold text-white transition-all duration-150 hover:border-sky-400 hover:bg-sky-500/20 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-xs [@media(max-height:520px)]:leading-snug"
                     >
-                      <span className="mr-2 font-mono text-xs text-sky-300">[{idx + 1}]</span>
+                      <span className="mr-2 font-mono text-xs text-sky-300 [@media(max-height:520px)]:mr-1">[{idx + 1}]</span>
                       {opt}
                     </button>
                   ))}
                 </div>
-              </>
+              </motion.div>
             ) : (
-              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
-                <p className="text-xl font-black text-emerald-200">
+              <motion.div
+                key="hag-won"
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center [@media(max-height:520px)]:p-3"
+              >
+                <p className="text-xl font-black text-emerald-200 [@media(max-height:520px)]:text-lg">
                   {alreadyCompleted
                     ? 'DOSSIER 10079 GECONTROLEERD! (OEFENRONDE)'
                     : 'DOSSIER 10079 VRIJGESPEELD! +220 BONUS!'}
@@ -1219,8 +1402,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                   Hageman (ir. G.W.J. van Drie): geen overdrijving over instorting, maar wél
                   roestende stalen liggers in gevels &amp; balkons (o.a. bij 23-I) aanpakken!
                 </p>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
 
             <p className="text-center text-xs font-semibold text-amber-200">{hagemanFeedback}</p>
           </div>
@@ -1228,7 +1412,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 5: STANDLEIDING & DE ENKELE BAKSTEEN */}
         {stuntId === 'stunt-standleiding-baksteen' && (
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
             <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-orange-300">
               <span>
                 Afwijking {Math.min(standIdx + 1, STANDLEIDING_FINDINGS.length)} /{' '}
@@ -1237,46 +1421,60 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               <span>Offerte vs. Schacht 23-1</span>
             </div>
 
+            <AnimatePresence mode="wait" initial={false}>
             {!won ? (
-              <>
-                <div className="flex flex-col gap-3 rounded-lg border-2 border-orange-500/40 bg-slate-900 p-3 sm:flex-row sm:items-center">
+              <motion.div
+                key={`stand-${standIdx}`}
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-4 [@media(max-height:520px)]:space-y-2"
+              >
+                <div className="flex flex-col gap-3 rounded-lg border-2 border-orange-500/40 bg-slate-900 p-3 sm:flex-row sm:items-center [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-2.5 [@media(max-height:520px)]:p-2">
                   <img
                     src={assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG')}
                     alt="Opengehakte standleiding-schacht bij 23-1 met enkele rode baksteen"
                     loading="lazy"
                     decoding="async"
-                    className="h-32 w-full shrink-0 rounded border border-white/15 object-cover sm:w-28"
+                    className="h-32 w-full shrink-0 rounded border border-white/15 object-cover sm:w-28 [@media(max-height:520px)]:h-20 [@media(max-height:520px)]:w-20"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-mono text-[11px] uppercase tracking-wider text-orange-300">
                       {STANDLEIDING_FINDINGS[standIdx].ref}
                     </p>
-                    <h3 className="mt-1 text-lg font-bold text-white">
+                    <h3 className="mt-1 text-lg font-bold text-white [@media(max-height:520px)]:mt-0.5 [@media(max-height:520px)]:text-sm">
                       {STANDLEIDING_FINDINGS[standIdx].unit}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-200">
+                    <p className="mt-1 text-sm text-slate-200 [@media(max-height:520px)]:mt-0.5 [@media(max-height:520px)]:text-xs [@media(max-height:520px)]:leading-snug">
                       {STANDLEIDING_FINDINGS[standIdx].issue}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 [@media(max-height:520px)]:grid-cols-3 [@media(max-height:520px)]:gap-1.5">
                   {STANDLEIDING_FINDINGS[standIdx].options.map((opt, idx) => (
                     <button
                       key={opt}
                       type="button"
                       onClick={() => handleStandAnswer(idx)}
-                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-4 py-3 text-left text-sm font-semibold text-white transition-colors hover:border-orange-400 hover:bg-orange-500/20"
+                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-4 py-3 text-left text-sm font-semibold text-white transition-all duration-150 hover:border-orange-400 hover:bg-orange-500/20 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-xs [@media(max-height:520px)]:leading-snug"
                     >
-                      <span className="mr-2 font-mono text-xs text-orange-300">[{idx + 1}]</span>
+                      <span className="mr-2 font-mono text-xs text-orange-300 [@media(max-height:520px)]:mr-1">[{idx + 1}]</span>
                       {opt}
                     </button>
                   ))}
                 </div>
-              </>
+              </motion.div>
             ) : (
-              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
-                <p className="text-xl font-black text-emerald-200">
+              <motion.div
+                key="stand-won"
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center [@media(max-height:520px)]:p-3"
+              >
+                <p className="text-xl font-black text-emerald-200 [@media(max-height:520px)]:text-lg">
                   {alreadyCompleted
                     ? 'SCHACHT GECONTROLEERD! (OEFENRONDE)'
                     : 'SCHACHT VASTGELEGD! +220 BONUS!'}
@@ -1285,8 +1483,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                   De eenzame rode baksteen mag met vervroegd pensioen — onafhankelijke toetsing
                   tegen de oorspronkelijke offerte blijft keihard op de agenda!
                 </p>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
 
             <p className="text-center text-xs font-semibold text-amber-200">{standFeedback}</p>
           </div>
@@ -1294,8 +1493,8 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 6: GORDIJNRAIL-BALANS 23-1 */}
         {stuntId === 'stunt-gordijnrail-23-1' && (
-          <div className="mt-4 space-y-4">
-            <p className="text-sm text-slate-200">
+          <div className="mt-4 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
+            <p className="text-sm text-slate-200 [@media(max-height:520px)]:text-xs">
               Gebruik <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">←</kbd>{' '}
               / <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">→</kbd> (of de
               knoppen) om de gordijnrail <strong>5,0 seconden</strong> binnen de groene zone
@@ -1303,7 +1502,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             </p>
 
             {/* Visual window cutout + real photo backdrop + tilting curtain rod */}
-            <div className="relative flex h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-white/20 bg-stone-900">
+            <div className="relative flex h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-white/20 bg-stone-900 [@media(max-height:520px)]:h-28">
               <img
                 src={assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG')}
                 alt="Gestripte betonstrook en gordijnroede boven het kozijn bij 23-1"
@@ -1313,8 +1512,8 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               />
               <div className="pointer-events-none absolute inset-0 bg-black/35" />
               {/* Orange lintel strip */}
-              <div className="absolute inset-x-0 bottom-8 h-2.5 bg-orange-600/90" />
-              <div className="absolute inset-x-0 bottom-0 h-8 border-t-4 border-white bg-slate-200/95 text-center text-[11px] font-black leading-7 text-slate-800">
+              <div className="absolute inset-x-0 bottom-8 h-2.5 bg-orange-600/90 [@media(max-height:520px)]:bottom-6 [@media(max-height:520px)]:h-2" />
+              <div className="absolute inset-x-0 bottom-0 h-8 border-t-4 border-white bg-slate-200/95 text-center text-[11px] font-black leading-7 text-slate-800 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:border-t-2 [@media(max-height:520px)]:leading-5">
                 KUNSTSTOF KOZIJN 23-1
               </div>
 
@@ -1347,7 +1546,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                   {rodHoldSec.toFixed(1)}s / 5.0s
                 </strong>
               </div>
-              <div className="h-4 w-full overflow-hidden rounded-full border-2 border-white/20 bg-slate-900">
+              <div className="h-4 w-full overflow-hidden rounded-full border-2 border-white/20 bg-slate-900 [@media(max-height:520px)]:h-3">
                 <div
                   className="h-full bg-emerald-400 transition-all duration-75"
                   style={{ width: `${Math.min(100, (rodHoldSec / 5) * 100)}%` }}
@@ -1355,12 +1554,12 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 [@media(max-height:520px)]:gap-2">
               <button
                 type="button"
                 onClick={() => handleRodNudge(-1)}
                 disabled={won}
-                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
+                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2"
               >
                 ← Duw Links
               </button>
@@ -1368,7 +1567,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                 type="button"
                 onClick={() => handleRodNudge(1)}
                 disabled={won}
-                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
+                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2"
               >
                 Duw Rechts →
               </button>
@@ -1378,19 +1577,19 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 7: JVB ANTWOORD-BINGO */}
         {stuntId === 'stunt-pet-en-website' && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-1.5">
             {!won ? (
               <>
-                <div className="rounded-lg border-2 border-yellow-400/50 bg-slate-900 p-3 text-center">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-yellow-300">
+                <div className="rounded-lg border-2 border-yellow-400/50 bg-slate-900 p-3 text-center [@media(max-height:520px)]:p-2">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-yellow-300 [@media(max-height:520px)]:hidden">
                     Inkomende bewonersvraag:
                   </p>
-                  <p className="mt-1 text-sm font-bold text-white">
+                  <p className="mt-1 text-sm font-bold text-white [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:text-xs">
                     {bingoPrompts[bingoPromptIdx]?.prompt}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2 [@media(max-height:520px)]:gap-1.5">
                   {BINGO_SQUARES.map((sq) => {
                     const marked = bingoMarks.includes(sq.id);
                     return (
@@ -1399,22 +1598,22 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                         type="button"
                         onClick={() => handleBingoClick(sq.id)}
                         disabled={marked}
-                        className={`flex min-h-[76px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 p-2 text-center transition-colors ${
+                        className={`flex min-h-[76px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 p-2 text-center transition-colors [@media(max-height:520px)]:min-h-[52px] [@media(max-height:520px)]:p-1.5 ${
                           marked
                             ? 'border-emerald-300 bg-emerald-500/30 text-emerald-100'
                             : 'border-white/20 bg-white/5 text-white hover:border-yellow-400 hover:bg-yellow-500/15'
                         }`}
                       >
-                        <span className="text-xs font-black leading-tight">{sq.label}</span>
-                        <span className="mt-0.5 font-mono text-[11px] leading-tight text-slate-300">{sq.sub}</span>
+                        <span className="text-xs font-black leading-tight [@media(max-height:520px)]:text-[11px]">{sq.label}</span>
+                        <span className="mt-0.5 font-mono text-[11px] leading-tight text-slate-300 [@media(max-height:520px)]:text-[10px]">{sq.sub}</span>
                       </button>
                     );
                   })}
                 </div>
               </>
             ) : (
-              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
-                <p className="text-2xl font-black text-emerald-200">
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center [@media(max-height:520px)]:p-3">
+                <p className="text-2xl font-black text-emerald-200 [@media(max-height:520px)]:text-lg">
                   {alreadyCompleted ? 'BINGO!! (OEFENRONDE)' : 'BINGO!! +240 BONUS!'}
                 </p>
                 <p className="text-xs text-slate-200">
@@ -1430,9 +1629,17 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 8: QUORUM-CHECK (721 STEMMEN) */}
         {stuntId === 'stunt-quorum-volmacht' && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
+            <AnimatePresence mode="wait" initial={false}>
             {!won ? (
-              <>
+              <motion.div
+                key={`quorum-${quorumIdx}`}
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-3 [@media(max-height:520px)]:space-y-2"
+              >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between font-mono text-[11px] text-cyan-200">
                     <span>
@@ -1442,7 +1649,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                     <div
-                      className={`h-full transition-all ${
+                      className={`h-full transition-all duration-300 ${
                         quorumVotes >= 361 ? 'bg-emerald-400' : 'bg-cyan-400'
                       }`}
                       style={{ width: `${Math.min(100, Math.round((quorumVotes / 721) * 100))}%` }}
@@ -1450,59 +1657,66 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                   </div>
                 </div>
 
-                <div className="rounded-lg border-2 border-cyan-400/50 bg-slate-900 p-4 space-y-1.5">
+                <div className="rounded-lg border-2 border-cyan-400/50 bg-slate-900 p-4 space-y-1.5 [@media(max-height:520px)]:space-y-1 [@media(max-height:520px)]:p-2.5">
                   <p className="font-mono text-[11px] font-bold uppercase text-cyan-300">
                     {QUORUM_CARDS[quorumIdx].votes} stemmen op tafel
                   </p>
                   <p className="text-sm font-black text-white">
                     {QUORUM_CARDS[quorumIdx].label}
                   </p>
-                  <p className="text-xs leading-relaxed text-slate-300">
+                  <p className="text-xs leading-relaxed text-slate-300 [@media(max-height:520px)]:leading-snug">
                     {QUORUM_CARDS[quorumIdx].detail}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 [@media(max-height:520px)]:gap-2">
                   <button
                     type="button"
                     onClick={() => handleQuorumDecision(true)}
-                    className="cursor-pointer rounded-lg border-2 border-emerald-400 bg-emerald-600/25 px-3 py-3 text-sm font-black text-emerald-100 hover:bg-emerald-600/40"
+                    className="cursor-pointer rounded-lg border-2 border-emerald-400 bg-emerald-600/25 px-3 py-3 text-sm font-black text-emerald-100 transition-colors hover:bg-emerald-600/40 [@media(max-height:520px)]:py-2"
                   >
                     [1] Geldig ✓
                   </button>
                   <button
                     type="button"
                     onClick={() => handleQuorumDecision(false)}
-                    className="cursor-pointer rounded-lg border-2 border-rose-400 bg-rose-600/25 px-3 py-3 text-sm font-black text-rose-100 hover:bg-rose-600/40"
+                    className="cursor-pointer rounded-lg border-2 border-rose-400 bg-rose-600/25 px-3 py-3 text-sm font-black text-rose-100 transition-colors hover:bg-rose-600/40 [@media(max-height:520px)]:py-2"
                   >
                     [2] Ongeldig ✗
                   </button>
                 </div>
-              </>
+              </motion.div>
             ) : (
-              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
-                <p className="text-2xl font-black text-emerald-200">
+              <motion.div
+                key="quorum-won"
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center [@media(max-height:520px)]:p-3"
+              >
+                <p className="text-2xl font-black text-emerald-200 [@media(max-height:520px)]:text-lg">
                   {alreadyCompleted ? 'QUORUM GECORRIGEERD! (OEFENRONDE)' : 'QUORUM-CHECK GEHAALD! +240!'}
                 </p>
                 <p className="text-xs text-slate-200">
                   Alle 5 stemkaarten en volmachten juist beoordeeld — zonder spookstemmen!
                 </p>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
             <p className="text-center text-xs font-semibold text-cyan-200">{quorumFeedback}</p>
           </div>
         )}
 
         {/* STUNT 9: KASCONTROLE DUBBELE € 392,48 */}
         {stuntId === 'stunt-dubbele-uitbetaling' && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
             {!won ? (
               <>
                 <div className="flex items-center justify-between font-mono text-[11px] text-lime-200">
                   <span>Specificatie d.d. 21-12-2026</span>
                   <span>Gevonden fouten: {foundErrors.length}/3</span>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 [@media(max-height:520px)]:grid [@media(max-height:520px)]:grid-cols-2 [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:space-y-0">
                   {LEDGER_LINES.map((line) => {
                     const found = foundErrors.includes(line.id);
                     return (
@@ -1511,7 +1725,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                         type="button"
                         disabled={found}
                         onClick={() => handleLedgerClick(line)}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-2 px-3 py-2.5 text-left transition-colors ${
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-2 px-3 py-2.5 text-left transition-colors [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2 ${
                           found
                             ? 'border-emerald-300 bg-emerald-500/25 text-emerald-100'
                             : 'border-white/15 bg-white/5 text-white hover:border-lime-400 hover:bg-lime-500/10'
@@ -1521,7 +1735,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                           <p className="font-mono text-[10px] text-slate-400">{line.date}</p>
                           <p className="truncate text-xs font-bold">{line.desc}</p>
                         </div>
-                        <span className="shrink-0 font-mono text-xs font-bold text-amber-200">
+                        <span className="shrink-0 font-mono text-xs font-bold text-amber-200 [@media(max-height:520px)]:text-[11px]">
                           {found ? '✓ FOUT' : line.amount}
                         </span>
                       </button>
@@ -1530,8 +1744,8 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                 </div>
               </>
             ) : (
-              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
-                <p className="text-2xl font-black text-emerald-200">
+              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center [@media(max-height:520px)]:p-3">
+                <p className="text-2xl font-black text-emerald-200 [@media(max-height:520px)]:text-lg">
                   {alreadyCompleted ? 'KASCONTROLE OK! (OEFENRONDE)' : 'AANMANING ONTMASKERD! +250!'}
                 </p>
                 <p className="text-xs text-slate-200">
@@ -1545,49 +1759,269 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
         {/* STUNT 10: WIE IS DE AFZENDER? (TEGENSTRIJDIGHEDEN-SPRINT) */}
         {stuntId === 'stunt-justen-handtekening' && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-1.5">
+            <AnimatePresence mode="wait" initial={false}>
             {!won ? (
-              <>
+              <motion.div
+                key={`contra-${contraIdx}`}
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-3 [@media(max-height:520px)]:space-y-1.5"
+              >
                 <div className="flex items-center justify-between font-mono text-[11px] text-fuchsia-200">
                   <span>
                     Ronde {contraIdx + 1}/{CONTRADICTION_ROUNDS.length}
                   </span>
                   <span>Toetsen: 1 / 2 / 3</span>
                 </div>
-                <div className="space-y-2 rounded-lg border-2 border-fuchsia-400/50 bg-slate-900 p-3.5 text-xs leading-relaxed">
+                <div className="space-y-2 rounded-lg border-2 border-fuchsia-400/50 bg-slate-900 p-3.5 text-xs leading-relaxed [@media(max-height:520px)]:space-y-1 [@media(max-height:520px)]:p-2 [@media(max-height:520px)]:text-[11px] [@media(max-height:520px)]:leading-snug">
                   <p className="text-amber-200">📄 {CONTRADICTION_ROUNDS[contraIdx].docA}</p>
                   <p className="text-sky-200">📎 {CONTRADICTION_ROUNDS[contraIdx].docB}</p>
                 </div>
                 <p className="text-xs font-bold text-white">
                   {CONTRADICTION_ROUNDS[contraIdx].question}
                 </p>
-                <div className="space-y-2">
+                <div className="space-y-2 [@media(max-height:520px)]:grid [@media(max-height:520px)]:grid-cols-3 [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:space-y-0">
                   {CONTRADICTION_ROUNDS[contraIdx].options.map((opt, idx) => (
                     <button
                       key={opt}
                       type="button"
                       onClick={() => handleContraAnswer(idx)}
-                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-3 py-2.5 text-left text-xs font-semibold text-white transition-colors hover:border-fuchsia-400 hover:bg-fuchsia-500/15"
+                      className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-3 py-2.5 text-left text-xs font-semibold text-white transition-all duration-150 hover:border-fuchsia-400 hover:bg-fuchsia-500/15 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1.5 [@media(max-height:520px)]:text-[11px] [@media(max-height:520px)]:leading-snug"
                     >
-                      <span className="mr-2 font-mono text-fuchsia-300">[{idx + 1}]</span>
+                      <span className="mr-2 font-mono text-fuchsia-300 [@media(max-height:520px)]:mr-1">[{idx + 1}]</span>
                       {opt}
                     </button>
                   ))}
                 </div>
-              </>
+              </motion.div>
             ) : (
-              <div className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center">
-                <p className="text-2xl font-black text-emerald-200">
+              <motion.div
+                key="contra-won"
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center [@media(max-height:520px)]:p-3"
+              >
+                <p className="text-2xl font-black text-emerald-200 [@media(max-height:520px)]:text-lg">
                   {alreadyCompleted ? '4/4 GESPOT! (OEFENRONDE)' : 'DOSSIER OP ORDE! +260!'}
                 </p>
                 <p className="text-xs text-slate-200">
                   Alle 4 de tegenstrijdigheden uit de notulen, brieven en e-mails feilloos gespot!
                 </p>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
             <p className="text-center text-xs font-semibold text-fuchsia-200">{contraFeedback}</p>
           </div>
         )}
+
+        {/* STUNT 11: HAGEMAN SCHEURWIJZER & ZINK-KB LAB */}
+        {stuntId === 'stunt-hageman-scheuren' && (() => {
+          const round = HAGEMAN_LAB_ROUNDS[labIdx];
+          return (
+            <div className="mt-4 space-y-3 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-1.5">
+              <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-teal-300">
+                <span>
+                  Stap {Math.min(labIdx + 1, HAGEMAN_LAB_ROUNDS.length)} / {HAGEMAN_LAB_ROUNDS.length} · {round.unit}
+                </span>
+                <a
+                  href={assetUrl(HAGEMAN_PDF_PATH)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-amber-300 underline underline-offset-2 hover:text-amber-200"
+                >
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  <span>Open PDF (13 blz.)</span>
+                </a>
+              </div>
+
+              <AnimatePresence mode="wait" initial={false}>
+              {!won ? (
+                <motion.div
+                  key={`lab-${labIdx}`}
+                  initial={{ opacity: 0, x: 14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-3 [@media(max-height:520px)]:space-y-1.5"
+                >
+                  {/* Interactive SVG Crack Diagram / Scheurwijzer / Steel I-Beam */}
+                  <div className="rounded-lg border-2 border-teal-400/50 bg-slate-900 p-2.5 [@media(max-height:520px)]:p-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center">
+                      <svg
+                        viewBox="0 0 220 96"
+                        className="h-24 w-full shrink-0 rounded border border-white/15 bg-stone-200 sm:w-48 [@media(max-height:520px)]:h-20 [@media(max-height:520px)]:w-44"
+                        role="img"
+                        aria-label={round.unit}
+                      >
+                        {round.crackType === 'hairline' && (
+                          <>
+                            <rect width="220" height="96" fill="#e7e5e4" />
+                            <path d="M 38 14 L 84 36 L 122 52 L 178 82" fill="none" stroke="#1c1917" strokeWidth="1.2" />
+                            {/* Movable scheurwijzer gauge overlay */}
+                            <g transform={`translate(${Math.round(((gaugeMm - 0.05) / 0.35) * 34)}, 0)`}>
+                              <rect x="64" y="20" width="66" height="54" rx="4" fill="rgba(255,255,255,0.88)" stroke="#0284c7" strokeWidth="2" />
+                              <line x1="78" y1="26" x2="78" y2="52" stroke="#0f172a" strokeWidth="0.6" />
+                              <line x1="92" y1="26" x2="92" y2="52" stroke="#0f172a" strokeWidth="1.2" />
+                              <line x1="106" y1="26" x2="106" y2="52" stroke="#0f172a" strokeWidth="2.1" />
+                              <line x1="120" y1="26" x2="120" y2="52" stroke="#0f172a" strokeWidth="3.2" />
+                              <text x="97" y="67" textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#0369a1" fontWeight="bold">
+                                {gaugeMm.toFixed(2).replace('.', ',')} mm
+                              </text>
+                            </g>
+                          </>
+                        )}
+                        {round.crackType === 'ceiling' && (
+                          <>
+                            <rect width="220" height="96" fill="#d6d3d1" />
+                            <rect x="0" y="0" width="220" height="18" fill="#57534e" />
+                            <rect x="0" y="70" width="220" height="26" fill="#a8a29e" />
+                            <path d="M 108 18 L 104 34 L 112 52 L 106 70" fill="none" stroke="#1c1917" strokeWidth="5" strokeLinejoin="round" />
+                            <path d="M 108 26 L 142 46" fill="none" stroke="#1c1917" strokeWidth="3" />
+                            <text x="110" y="86" textAnchor="middle" fontSize="9" fontFamily="monospace" fill="#1c1917" fontWeight="bold">
+                              VERLAAGD PLAFOND · 3-II
+                            </text>
+                          </>
+                        )}
+                        {round.crackType === 'diagonal' && (
+                          <>
+                            <rect width="220" height="96" fill="#e7e5e4" />
+                            <path d="M 32 10 L 66 28 L 96 48 L 138 64 L 172 88" fill="none" stroke="#1c1917" strokeWidth="4.2" strokeLinejoin="round" />
+                            <rect x="82" y="34" width="28" height="28" fill="none" stroke="#dc2626" strokeWidth="2.2" />
+                            <text x="110" y="90" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill="#991b1b" fontWeight="bold">
+                              WONING-SCHEIDING · 7-III
+                            </text>
+                          </>
+                        )}
+                        {round.crackType === 'vertical' && (
+                          <>
+                            <rect width="220" height="96" fill="#f5f5f4" />
+                            <rect x="0" y="78" width="220" height="18" fill="#78716c" />
+                            <path d="M 110 8 L 108 24 L 113 40 L 109 56" fill="none" stroke="#1c1917" strokeWidth="2.6" />
+                            <line x1="116" y1="56" x2="152" y2="56" stroke="#0d9488" strokeWidth="1.5" strokeDasharray="3 2" />
+                            <text x="156" y="59" fontSize="8" fontFamily="monospace" fill="#0f766e" fontWeight="bold">~1m</text>
+                            <text x="110" y="90" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill="#f5f5f4" fontWeight="bold">
+                              VLOER · 31-hs
+                            </text>
+                          </>
+                        )}
+                        {round.crackType === 'beam' && (
+                          <>
+                            <rect width="220" height="96" fill="#334155" />
+                            <rect x="0" y="0" width="220" height="20" fill="#94a3b8" />
+                            <rect x="10" y="26" width="200" height="10" fill="#0f172a" />
+                            <rect x="10" y="36" width="200" height="26" fill="#1e293b" />
+                            <rect x="10" y="62" width="200" height="10" fill="#0f172a" />
+                            <text x="110" y="13" textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#0f172a" fontWeight="bold">
+                              BALKONPLAAT 23-I
+                            </text>
+                            <rect x="44" y="34" width="38" height="30" rx="3" fill={weldedNodes.includes(0) ? '#38bdf8' : '#c2410c'} stroke="#f8fafc" strokeWidth="1.5" />
+                            <rect x="138" y="34" width="38" height="30" rx="3" fill={weldedNodes.includes(1) ? '#38bdf8' : '#c2410c'} stroke="#f8fafc" strokeWidth="1.5" />
+                            <text x="63" y="52" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill="#0f172a" fontWeight="bold">
+                              {weldedNodes.includes(0) ? 'KB ✓' : 'ROEST'}
+                            </text>
+                            <text x="157" y="52" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill="#0f172a" fontWeight="bold">
+                              {weldedNodes.includes(1) ? 'KB ✓' : 'ROEST'}
+                            </text>
+                          </>
+                        )}
+                      </svg>
+                      <div className="min-w-0 space-y-1">
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-teal-300">
+                          {round.ref}
+                        </p>
+                        <p className="text-sm font-bold leading-snug text-white [@media(max-height:520px)]:text-xs">
+                          {round.prompt}
+                        </p>
+                        {round.kind === 'gauge' && (
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <span className="font-mono text-[10px] text-slate-400">0,05</span>
+                            <input
+                              type="range"
+                              min="0.05"
+                              max="0.40"
+                              step="0.05"
+                              value={gaugeMm}
+                              onChange={(e) => setGaugeMm(Number(e.target.value))}
+                              aria-label="Scheurwijzer stand in millimeter"
+                              className="h-2 w-full cursor-pointer accent-teal-400"
+                            />
+                            <span className="font-mono text-[10px] text-slate-400">0,40</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {round.kind !== 'weld' && round.options ? (
+                    <div className="grid grid-cols-1 gap-2 [@media(max-height:520px)]:grid-cols-3 [@media(max-height:520px)]:gap-1.5">
+                      {round.options.map((opt, idx) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleLabOption(idx)}
+                          className="w-full cursor-pointer rounded-lg border-2 border-white/20 bg-white/5 px-3 py-2.5 text-left text-xs font-semibold text-white transition-colors hover:border-teal-400 hover:bg-teal-500/20 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-[11px] [@media(max-height:520px)]:leading-snug"
+                        >
+                          <span className="mr-1.5 font-mono text-teal-300">[{idx + 1}]</span>
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5 [@media(max-height:520px)]:gap-2">
+                      <button
+                        type="button"
+                        disabled={weldedNodes.includes(0)}
+                        onClick={() => handleLabWeld(0)}
+                        className={`rounded-lg border-2 py-2.5 text-sm font-black uppercase shadow-[3px_3px_0px_#000] transition-colors [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-xs ${
+                          weldedNodes.includes(0)
+                            ? 'border-sky-300 bg-sky-500/30 text-sky-100'
+                            : 'cursor-pointer border-black bg-amber-400 text-black hover:bg-amber-300'
+                        }`}
+                      >
+                        {weldedNodes.includes(0) ? '✓ Zink-KB Links Gelast' : 'Las Zink-KB Links'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={weldedNodes.includes(1)}
+                        onClick={() => handleLabWeld(1)}
+                        className={`rounded-lg border-2 py-2.5 text-sm font-black uppercase shadow-[3px_3px_0px_#000] transition-colors [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-xs ${
+                          weldedNodes.includes(1)
+                            ? 'border-sky-300 bg-sky-500/30 text-sky-100'
+                            : 'cursor-pointer border-black bg-amber-400 text-black hover:bg-amber-300'
+                        }`}
+                      >
+                        {weldedNodes.includes(1) ? '✓ Zink-KB Rechts Gelast' : 'Las Zink-KB Rechts'}
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="lab-won"
+                  initial={{ opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-2 rounded-lg border-2 border-emerald-400 bg-emerald-600/25 p-5 text-center [@media(max-height:520px)]:p-3"
+                >
+                  <p className="text-2xl font-black text-emerald-200 [@media(max-height:520px)]:text-lg">
+                    {alreadyCompleted ? '5/5 BEHAALD! (OEFENRONDE)' : 'HAGEMAN KB-LAB VOLTOOID! +240!'}
+                  </p>
+                  <p className="text-xs text-slate-200">
+                    Van de 0,1 mm haarscheur tot de gelaste zinkblokjes (KB) onder balkon 23-I —
+                    volledig conform Dossier 10079 van ir. G.W.J. van Drie!
+                  </p>
+                </motion.div>
+              )}
+              </AnimatePresence>
+
+              <p className="text-center text-xs font-semibold text-teal-200">{labFeedback}</p>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

@@ -546,6 +546,20 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     actionLabel: 'Start Dossier-Sprint (mini-game)',
     pdfPath: assetUrl('/assets/aistudio/354_4b02c03e.pdf'),
   },
+  {
+    id: 'stunt-hageman-scheuren',
+    code: 'STUNT · SCHEUR- & KB-LAB',
+    category: 'verhaal',
+    year: 'jan 2019',
+    title: 'Hageman Scheurwijzer & Zink-KB Lab',
+    subtitle: 'Meet scheuren (0,1 mm), spot de oorzaak & las zinkblokjes (mini-game)',
+    detail:
+      'In Dossier 10079 (25 jan 2019) inspecteerde ir. G.W.J. van Drie woningen 3-II, 7-III, 23-I en 31-hs (16 & 24 okt 2018). Meet de diagonale haarscheur (max. 0,1 mm), beoordeel elke scheur uit foto 1–9 en las op 23-I zinkblokjes (KB) tegen de roestende balkonligger (foto 10)!',
+    points: 240,
+    position: [1.5, 0, 14.2],
+    actionLabel: 'Open Scheurwijzer & KB-Lab (mini-game)',
+    pdfPath: assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf'),
+  },
 ];
 
 export const WORLD_HAZARDS: HazardConfig[] = [

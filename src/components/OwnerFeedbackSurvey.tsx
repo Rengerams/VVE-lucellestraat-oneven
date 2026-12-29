@@ -1,9 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Award,
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardCopy,
   Cloud,
   Download,
+  ExternalLink,
+  FileText,
   LogIn,
   LogOut,
   Mail,
@@ -15,6 +20,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   collection,
   deleteDoc,
@@ -30,8 +36,13 @@ import {
 } from 'firebase/firestore';
 import { useFirebaseAuth } from '../contexts/FirebaseContext';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { DIPLOMA_TIERS, getDiplomaForScore } from '../data/diplomaData';
 
 const SURVEY_STORAGE_KEY = 'vve-owner-survey-v1';
+const GOOGLE_FORM_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSdwq5-guCKMj937aFbhQKv1UUlXjY7Gdf7MvUzsUbI0IxDtsQ/viewform?usp=dialog';
+const GOOGLE_FORM_EMBED_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSdwq5-guCKMj937aFbhQKv1UUlXjY7Gdf7MvUzsUbI0IxDtsQ/viewform?embedded=true';
 
 interface LocalizedText {
   en: string;
@@ -488,6 +499,9 @@ export const OwnerFeedbackSurvey: React.FC<{ lang?: 'en' | 'nl' }> = ({ lang = '
   const [cloudError, setCloudError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [googleFormOpen, setGoogleFormOpen] = useState(true);
+  const [quizScore, setQuizScore] = useState<number | null>(null);
+  const [diplomaCopied, setDiplomaCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -805,6 +819,18 @@ export const OwnerFeedbackSurvey: React.FC<{ lang?: 'en' | 'nl' }> = ({ lang = '
     return (sum / submissions.length).toFixed(1);
   }, [submissions]);
 
+  const activeDiploma = quizScore !== null ? getDiplomaForScore(quizScore) : null;
+
+  const handleCopyDiploma = () => {
+    if (quizScore === null || !activeDiploma) return;
+    const text = en
+      ? `VvE Lucellestraat Quiz Qualification: ${quizScore}/26 — ${activeDiploma.title.en}`
+      : `VvE Lucellestraat Diplomering: ${quizScore}/26 — ${activeDiploma.title.nl}`;
+    navigator.clipboard?.writeText(text).catch(() => undefined);
+    setDiplomaCopied(true);
+    window.setTimeout(() => setDiplomaCopied(false), 2200);
+  };
+
   return (
     <div className="space-y-8">
       {/* Header Banner */}
@@ -931,6 +957,246 @@ export const OwnerFeedbackSurvey: React.FC<{ lang?: 'en' | 'nl' }> = ({ lang = '
             <span>{cloudError || authError}</span>
           </div>
         )}
+      </section>
+
+      {/* External Google Form */}
+      <section className="rounded-lg border border-blue-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-blue-800">
+              <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{en ? 'Google Form · External Survey' : 'Google Formulier · Externe Enquête'}</span>
+            </p>
+            <h3 className="mt-1 font-[var(--font-display)] text-xl font-medium text-stone-900">
+              {en ? 'Direct Owner Form (No Login Required)' : 'Direct Formulier voor Eigenaren'}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-stone-600">
+              {en
+                ? 'Fill in the Google Form right below or open it in a new tab to share directly with neighbors.'
+                : 'Vul het Google Formulier direct hieronder in of open het in een nieuw tabblad om eenvoudig met buren te delen.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setGoogleFormOpen((prev) => !prev)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-800 transition-colors hover:bg-stone-100"
+            >
+              {googleFormOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>
+                {googleFormOpen
+                  ? en
+                    ? 'Hide form'
+                    : 'Verberg formulier'
+                  : en
+                    ? 'Show form'
+                    : 'Toon formulier'}
+              </span>
+            </button>
+            <a
+              href={GOOGLE_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A8A] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#172D6E]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{en ? 'Open Google Form' : 'Open Google Formulier'}</span>
+            </a>
+          </div>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {googleFormOpen && (
+            <motion.div
+              key="google-form-embed"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="mt-4 overflow-hidden rounded-md border border-stone-200 bg-stone-50">
+                <iframe
+                  src={GOOGLE_FORM_EMBED_URL}
+                  title={en ? 'VvE Lucellestraat Google Form' : 'VvE Lucellestraat Google Formulier'}
+                  className="block h-[760px] w-full border-0"
+                  loading="lazy"
+                >
+                  {en ? 'Loading Google Form…' : 'Google Formulier laden…'}
+                </iframe>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Diplomering / Kwalificatieschaal (0–26) */}
+        <div className="mt-5 border-t border-stone-200 pt-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-amber-800">
+                <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{en ? 'Qualification Ladder · 0–26' : 'Diplomering · Score 0–26'}</span>
+              </p>
+              <h4 className="mt-1 font-[var(--font-display)] text-lg font-medium text-stone-900">
+                {en
+                  ? 'Check Your Quiz Qualification'
+                  : 'Bekijk jouw kwalificatie na de quiz'}
+              </h4>
+              <p className="mt-0.5 text-xs text-stone-600">
+                {en
+                  ? 'Enter your score out of 26 from the Google Form to reveal your official title.'
+                  : 'Vul je behaalde score uit het Google Formulier in (0 t/m 26) om je titel te zien.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                htmlFor="quiz-diploma-score"
+                className="text-xs font-medium text-stone-700"
+              >
+                {en ? 'Score:' : 'Score:'}
+              </label>
+              <input
+                id="quiz-diploma-score"
+                type="number"
+                min={0}
+                max={26}
+                step={1}
+                value={quizScore ?? ''}
+                placeholder="0–26"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '') {
+                    setQuizScore(null);
+                    return;
+                  }
+                  const num = Number(val);
+                  if (Number.isFinite(num)) {
+                    setQuizScore(Math.max(0, Math.min(26, Math.round(num))));
+                  }
+                }}
+                className="w-20 rounded-md border border-stone-300 bg-stone-50 px-2.5 py-1.5 font-mono text-sm font-semibold text-stone-900 focus:border-stone-600 focus:bg-white focus:outline-none"
+              />
+              <span className="font-mono text-xs text-stone-500">/ 26</span>
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center gap-3">
+            <input
+              type="range"
+              min={0}
+              max={26}
+              step={1}
+              aria-label={en ? 'Quiz score slider' : 'Score schuifbalk'}
+              value={quizScore ?? 0}
+              onChange={(e) => setQuizScore(Number(e.target.value))}
+              className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-amber-500"
+            />
+          </div>
+
+          <AnimatePresence mode="wait" initial={false}>
+            {activeDiploma && quizScore !== null && (
+              <motion.div
+                key={activeDiploma.id}
+                initial={{ opacity: 0, y: 8, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.99 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className={`mt-4 flex flex-col gap-3 rounded-lg border-2 p-4 sm:flex-row sm:items-center sm:justify-between ${activeDiploma.accentClass}`}
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] font-bold ${activeDiploma.badgeClass}`}
+                    >
+                      <Award className="h-3 w-3" aria-hidden="true" />
+                      {quizScore}/26
+                    </span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-stone-600">
+                      {en ? 'Official Qualification' : 'Behaalde Kwalificatie'}
+                    </span>
+                  </div>
+                  <p className="font-[var(--font-display)] text-xl font-semibold text-stone-950">
+                    {activeDiploma.title[lang]}
+                  </p>
+                  <p className="text-xs leading-relaxed text-stone-700">
+                    {activeDiploma.blurb[lang]}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyDiploma}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg bg-stone-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-stone-800 sm:self-center"
+                >
+                  {diplomaCopied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  ) : (
+                    <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {diplomaCopied
+                      ? en
+                        ? 'Copied!'
+                        : 'Gekopieerd!'
+                      : en
+                        ? 'Copy Diploma'
+                        : 'Kopieer uitslag'}
+                  </span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="mt-4 overflow-hidden rounded-md border border-stone-200">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="bg-stone-100 text-[11px] uppercase tracking-wider text-stone-600">
+                <tr>
+                  <th className="w-24 border-b border-stone-200 px-3.5 py-2 font-mono">
+                    {en ? 'Score' : 'Score'}
+                  </th>
+                  <th className="border-b border-stone-200 px-3.5 py-2">
+                    {en ? 'Qualification' : 'Kwalificatie'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-200 bg-white">
+                {DIPLOMA_TIERS.map((tier) => {
+                  const isActive = activeDiploma?.id === tier.id;
+                  return (
+                    <tr
+                      key={tier.id}
+                      className={`transition-colors duration-200 ${
+                        isActive ? 'bg-amber-50/90 font-semibold text-stone-950' : 'text-stone-700'
+                      }`}
+                    >
+                      <td className="px-3.5 py-2 font-mono tabular-nums whitespace-nowrap">
+                        <span
+                          className={`inline-block rounded border px-2 py-0.5 text-[11px] font-semibold ${tier.badgeClass}`}
+                        >
+                          {tier.rangeLabel}
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-2">
+                        <span className="flex items-center gap-2">
+                          <span>{tier.title[lang]}</span>
+                          {isActive && (
+                            <span className="rounded bg-stone-900 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                              {en ? 'Your rank' : 'Jouw niveau'}
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       {/* Post-Submit Satirical Certificate OR Survey Form */}

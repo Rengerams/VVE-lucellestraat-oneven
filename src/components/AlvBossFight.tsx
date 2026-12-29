@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { FileCheck2, Shield, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { gameAudio } from '../game/audio';
 import { AlvPerks, ENDING_DETAILS, EndingId, getEndingDetails, resolveEnding } from '../game/campaign';
@@ -652,9 +653,17 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
             compactLandscape ? 'mt-1.5 p-2' : 'mt-2 min-h-[104px] p-3 sm:mt-3 sm:min-h-[152px] sm:p-4'
           }`}
         >
+          <AnimatePresence mode="wait" initial={false}>
           {status === 'ready' ? (
-            <div className="w-full space-y-2.5">
-              <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
+            <motion.div
+              key="boss-ready"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className={`w-full ${compactLandscape ? 'space-y-1.5' : 'space-y-2.5'}`}
+            >
+              <p className={`text-slate-200 ${compactLandscape ? 'text-[11px] leading-snug' : 'text-xs leading-relaxed sm:text-sm'}`}>
                 Kies bij elke smoes de passende reactie <strong className="text-amber-300">[1–5]</strong> ·{' '}
                 <span className="font-mono text-emerald-300">{activePerkCount}/5 voordelen</span>
                 {maxEvidenceSlams > 0 && (
@@ -664,14 +673,22 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                   </>
                 )}
               </p>
-              <p className="text-[11px] text-slate-400">
-                Let op: hoe minder Quorum-bluf Bolsenbroek overhoudt, hoe sneller hij slaat.
-              </p>
-              <div className="mx-auto grid max-w-lg grid-cols-1 gap-1 text-left text-[11px] sm:grid-cols-2">
+              {!compactLandscape && (
+                <p className="text-[11px] text-slate-400">
+                  Let op: hoe minder Quorum-bluf Bolsenbroek overhoudt, hoe sneller hij slaat.
+                </p>
+              )}
+              <div
+                className={`mx-auto grid gap-1 text-left ${
+                  compactLandscape ? 'max-w-full grid-cols-3 text-[10px]' : 'max-w-lg grid-cols-1 text-[11px] sm:grid-cols-2'
+                }`}
+              >
                 {perkBadges.map((b) => (
                   <div
                     key={b.key}
-                    className={`rounded border px-2 py-1 font-mono ${
+                    className={`rounded border font-mono ${
+                      compactLandscape ? 'truncate px-1.5 py-0.5' : 'px-2 py-1'
+                    } ${
                       b.active
                         ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
                         : 'border-white/10 bg-white/5 text-slate-400'
@@ -685,13 +702,22 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               <button
                 type="button"
                 onClick={startFight}
-                className="rounded-lg border-2 border-black bg-amber-400 px-5 py-2 text-sm font-black uppercase tracking-wide text-black shadow-[3px_3px_0px_#000] transition-transform hover:bg-amber-300 active:translate-x-0.5 active:translate-y-0.5"
+                className={`rounded-lg border-2 border-black bg-amber-400 font-black uppercase tracking-wide text-black shadow-[3px_3px_0px_#000] transition-transform hover:bg-amber-300 active:translate-x-0.5 active:translate-y-0.5 ${
+                  compactLandscape ? 'px-4 py-1.5 text-xs' : 'px-5 py-2 text-sm'
+                }`}
               >
                 Start ALV-confrontatie [Spatie]
               </button>
-            </div>
+            </motion.div>
           ) : status === 'won' ? (
-            <div className="space-y-1.5 sm:space-y-2">
+            <motion.div
+              key="boss-won"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-1.5 sm:space-y-2"
+            >
               <Sparkles
                 className={`mx-auto text-amber-300 ${compactLandscape ? 'h-6 w-6' : 'h-8 w-8 sm:h-10 sm:w-10'}`}
                 aria-hidden="true"
@@ -714,9 +740,16 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               >
                 {practice ? 'Terug naar straat →' : 'Bekijk uitkomst →'}
               </button>
-            </div>
+            </motion.div>
           ) : status === 'lost' ? (
-            <div className="space-y-2">
+            <motion.div
+              key="boss-lost"
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-2"
+            >
               <p className="font-mono text-[11px] font-bold text-red-300">
                 {ENDING_DETAILS.slecht.kicker}
               </p>
@@ -733,9 +766,16 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
               >
                 Doorgaan →
               </button>
-            </div>
+            </motion.div>
           ) : attack ? (
-            <div className="w-full space-y-2">
+            <motion.div
+              key={`atk-${attack.id}`}
+              initial={{ opacity: 0, scale: 0.9, y: -8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full space-y-2"
+            >
               <div className="flex items-center justify-center gap-3">
                 {attack.kind === 'blanco' && (
                   <img
@@ -764,9 +804,16 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                   style={{ width: `${timeLeftPct}%` }}
                 />
               </div>
-            </div>
+            </motion.div>
           ) : (
-            <div className="space-y-1.5">
+            <motion.div
+              key="boss-wait"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.14 }}
+              className="space-y-1.5"
+            >
               <p className="font-mono text-xs font-bold text-amber-200 sm:text-sm">
                 Bolsenbroek grijpt een nieuwe stempel...
               </p>
@@ -775,8 +822,9 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                   {blunderNote}
                 </p>
               )}
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
 
         {/* Pinned Footer: Feedback + Active Evidence Card Slam + 5 Reaction Buttons */}

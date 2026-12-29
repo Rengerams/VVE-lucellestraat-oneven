@@ -55,7 +55,7 @@ const stuntBlockMatch = canvasText.match(/STUNT_ITEM_IDS\s*=\s*new Set\(\[([\s\S
 assert(Boolean(stuntBlockMatch), 'Found STUNT_ITEM_IDS definition');
 if (stuntBlockMatch) {
   const stuntIds = [...stuntBlockMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  assert(stuntIds.length === 10, `All 10 mini-games registered in STUNT_ITEM_IDS (found ${stuntIds.length})`);
+  assert(stuntIds.length === 11, `All 11 mini-games registered in STUNT_ITEM_IDS (found ${stuntIds.length})`);
   for (const id of stuntIds) {
     assert(uniqueItemIds.has(id), `Stunt ID exists in WORLD_ITEMS: ${id}`);
   }

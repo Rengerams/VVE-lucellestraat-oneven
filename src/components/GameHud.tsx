@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
+  Award,
   BookOpen,
   Camera,
   CarFront,
@@ -34,6 +36,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { JVB_BINGO_TILES, JVB_EXCUSE_GENERATOR } from '../data/bingoData';
+import {
+  DIPLOMA_MAX_SCORE,
+  DIPLOMA_TIERS,
+  getGameDiplomaProgress,
+  type DiplomaTier,
+} from '../data/diplomaData';
 import { assetUrl } from '../utils/assetUrl';
 import {
   computeAlvPerks,
@@ -178,11 +186,46 @@ export const GameHud: React.FC<GameHudProps> = ({
   const [dismissedItemId, setDismissedItemId] = useState<string | null>(null);
   const [detailExpanded, setDetailExpanded] = useState(false);
   const [enlargedPhoto, setEnlargedPhoto] = useState<WorldItemPhoto | null>(null);
+  const [diplomaOpen, setDiplomaOpen] = useState(false);
+  const [rankToast, setRankToast] = useState<DiplomaTier | null>(null);
   const [excuseIdx, setExcuseIdx] = useState(0);
+  const prevTierIdxRef = useRef<number | null>(null);
+
+  const diplomaProgress = getGameDiplomaProgress(snapshot.collectedIds.length, WORLD_ITEMS.length);
+  const diplomaTierIdx = DIPLOMA_TIERS.findIndex((t) => t.id === diplomaProgress.tier.id);
 
   useEffect(() => {
-    onPhotoLightboxChange?.(!!enlargedPhoto);
-  }, [enlargedPhoto, onPhotoLightboxChange]);
+    onPhotoLightboxChange?.(!!enlargedPhoto || diplomaOpen);
+  }, [enlargedPhoto, diplomaOpen, onPhotoLightboxChange]);
+
+  useEffect(() => {
+    if (!diplomaOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDiplomaOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [diplomaOpen]);
+
+  useEffect(() => {
+    if (snapshot.phase !== 'playing') {
+      prevTierIdxRef.current = null;
+      return;
+    }
+    if (prevTierIdxRef.current === null) {
+      prevTierIdxRef.current = diplomaTierIdx;
+      return;
+    }
+    if (diplomaTierIdx > prevTierIdxRef.current) {
+      setRankToast(diplomaProgress.tier);
+      const timer = window.setTimeout(() => setRankToast(null), 4000);
+      prevTierIdxRef.current = diplomaTierIdx;
+      return () => window.clearTimeout(timer);
+    }
+    if (diplomaTierIdx < prevTierIdxRef.current) {
+      prevTierIdxRef.current = diplomaTierIdx;
+    }
+  }, [diplomaTierIdx, diplomaProgress.tier, snapshot.phase]);
 
   useEffect(() => {
     const coarseMq = window.matchMedia('(pointer: coarse)');
@@ -322,12 +365,19 @@ export const GameHud: React.FC<GameHudProps> = ({
           : 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:p-5'
       }`}
     >
+      <AnimatePresence>
       {snapshot.phase === 'playing' && snapshot.health <= 35 && (
-        <div
+        <motion.div
+          key="low-health-vignette"
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 shadow-[inset_0_0_90px_rgba(220,38,38,0.42)] transition-opacity duration-300"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.35 }}
+          className="pointer-events-none fixed inset-0 z-0 shadow-[inset_0_0_90px_rgba(220,38,38,0.42)]"
         />
       )}
+      </AnimatePresence>
 
       {/* Top Bar: Minimal Title + Color-Coded Telemetry Left, Action Buttons Right */}
       <div className="relative z-10 flex flex-col gap-2 sm:gap-2.5">
@@ -439,6 +489,20 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <span className="ml-0.5 hidden rounded bg-amber-400/20 px-1 text-[9px] font-bold text-amber-200 sm:inline">
                     G
                   </span>
+                </button>
+              )}
+              {snapshot.phase === 'playing' && (
+                <button
+                  type="button"
+                  onClick={() => setDiplomaOpen(true)}
+                  title={en ? 'View qualification ladder (0–26)' : 'Bekijk diplomering & kwalificatieschaal (0–26)'}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] font-semibold whitespace-nowrap transition-colors hover:brightness-110 ${diplomaProgress.tier.darkBadgeClass}`}
+                >
+                  <Award className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="tabular-nums">
+                    {diplomaProgress.score}/{DIPLOMA_MAX_SCORE}
+                  </span>
+                  <span className="hidden md:inline">· {diplomaProgress.tier.title[lang]}</span>
                 </button>
               )}
               {snapshot.phase === 'playing' && snapshot.combo >= 2 && (
@@ -564,16 +628,25 @@ export const GameHud: React.FC<GameHudProps> = ({
               <span>Menu</span>
             </button>
 
+            <AnimatePresence>
             {menuOpen && (
-              <>
-                <div
+              <React.Fragment key="hud-menu-wrap">
+                <motion.div
                   aria-hidden="true"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.16 }}
                   onClick={() => setMenuOpen(false)}
                   className="fixed inset-0 z-30"
                 />
-                <div
+                <motion.div
                   role="menu"
-                  className="absolute right-0 top-full z-40 mt-2 w-60 rounded-lg border border-white/18 bg-[#12161e]/98 p-1.5 text-xs text-white shadow-2xl"
+                  initial={{ opacity: 0, scale: 0.95, y: -8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: -6 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute right-0 top-full z-40 mt-2 w-60 origin-top-right rounded-lg border border-white/18 bg-[#12161e]/98 p-1.5 text-xs text-white shadow-2xl"
                 >
                 <button
                   type="button"
@@ -589,6 +662,23 @@ export const GameHud: React.FC<GameHudProps> = ({
                   </span>
                   <span className="font-mono text-[11px] text-amber-300">
                     {bingoCheckedCount}/{JVB_BINGO_TILES.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDiplomaOpen(true);
+                  }}
+                  className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left hover:bg-white/10"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Award className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                    <span>{en ? 'Qualification' : 'Diplomering'}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-emerald-300 tabular-nums">
+                    {diplomaProgress.score}/{DIPLOMA_MAX_SCORE}
                   </span>
                 </button>
 
@@ -748,9 +838,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{en ? 'Restart Game' : 'Spel herstarten'}</span>
                 </button>
-              </div>
-              </>
+                </motion.div>
+              </React.Fragment>
             )}
+            </AnimatePresence>
 
           </div>
         </div>
@@ -759,8 +850,14 @@ export const GameHud: React.FC<GameHudProps> = ({
         {(activeCard || (snapshot.phase === 'playing' && !isShortViewport && !menuOpen && snapshot.playerPos)) && (
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
+              <AnimatePresence mode="wait">
               {activeCard && (
-                <div
+                <motion.div
+                  key={activeCard.id}
+                  initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   className={`pointer-events-auto max-h-[38dvh] w-full max-w-md overflow-y-auto rounded-xl border ${cardAccent.border} bg-[#0b1019]/92 p-3 text-white shadow-xl backdrop-blur-md sm:max-h-[55dvh] sm:p-4`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
@@ -850,8 +947,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                 ))}
               </div>
             )}
-                </div>
+                </motion.div>
               )}
+              </AnimatePresence>
             </div>
 
             {/* Upgraded Live Lucellestraat Mini-Radar (desktop/tablet during gameplay) */}
@@ -1448,8 +1546,12 @@ export const GameHud: React.FC<GameHudProps> = ({
             ? 'text-emerald-300'
             : 'text-sky-300';
         return (
-          <div
-            className={`pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-lg border ${borderClass} bg-[#12161e]/95 p-5 text-white sm:p-7`}
+          <motion.div
+            key={`victory-${eid}`}
+            initial={{ opacity: 0, scale: 0.93, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            className={`pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-lg border ${borderClass} bg-[#12161e]/95 p-5 text-white shadow-2xl sm:p-7`}
           >
             <p className={`font-mono text-xs font-semibold ${kickerClass}`}>
               {detail.kicker}
@@ -1507,6 +1609,27 @@ export const GameHud: React.FC<GameHudProps> = ({
               </div>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setDiplomaOpen(true)}
+              className={`mt-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:brightness-110 ${diplomaProgress.tier.darkBadgeClass}`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Award className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-widest opacity-80">
+                    {en ? 'Earned Qualification' : 'Behaalde Diplomering'}
+                  </p>
+                  <p className="truncate font-[var(--font-display)] text-base font-semibold text-white">
+                    {diplomaProgress.tier.title[lang]}
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 font-mono text-sm font-bold tabular-nums">
+                {diplomaProgress.score}/{DIPLOMA_MAX_SCORE}
+              </span>
+            </button>
+
             <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
@@ -1530,12 +1653,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                 {en ? 'Play Again' : 'Speel opnieuw'}
               </button>
             </div>
-          </div>
+          </motion.div>
         );
       })()}
 
       {snapshot.phase === 'defeat' && (
-        <div className="pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-lg border border-red-400/35 bg-[#12161e]/95 p-5 text-center text-white sm:p-7">
+        <motion.div
+          key="defeat-card"
+          initial={{ opacity: 0, scale: 0.93, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-lg border border-red-400/35 bg-[#12161e]/95 p-5 text-center text-white shadow-2xl sm:p-7"
+        >
           <p className="font-mono text-xs text-red-300">{ENDING_DETAILS.slecht.kicker}</p>
           <h2 className="mt-2 font-[var(--font-display)] text-2xl font-medium">
             {ENDING_DETAILS.slecht.title}
@@ -1545,12 +1674,27 @@ export const GameHud: React.FC<GameHudProps> = ({
           </p>
           <button
             type="button"
+            onClick={() => setDiplomaOpen(true)}
+            className={`mt-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors hover:brightness-110 ${diplomaProgress.tier.darkBadgeClass}`}
+          >
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate text-xs font-semibold text-white">
+                {diplomaProgress.tier.title[lang]}
+              </span>
+            </span>
+            <span className="shrink-0 font-mono text-xs font-bold tabular-nums">
+              {diplomaProgress.score}/{DIPLOMA_MAX_SCORE}
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={onRestart}
-            className="mt-5 rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#2549a8]"
+            className="mt-5 rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#2549a8]"
           >
             {en ? 'Try Again' : 'Opnieuw proberen'}
           </button>
-        </div>
+        </motion.div>
       )}
 
       {/* Bottom Area: Leasebak Mission Callout + Proximity Prompt + Touch Pad + Collapsible Dock */}
@@ -1900,13 +2044,23 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
       </div>
       {/* JVB Beheerder-Bingo & Excuses-Generator Modal */}
+      <AnimatePresence>
       {bingoOpen && (
-        <div
-          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 safe-p-4"
+        <motion.div
+          key="hud-bingo-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 safe-p-4 backdrop-blur-[2px]"
           onClick={() => onBingoOpenChange(false)}
         >
-          <div
-            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-6 text-white"
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-6 text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
@@ -1998,18 +2152,206 @@ export const GameHud: React.FC<GameHudProps> = ({
                 {JVB_EXCUSE_GENERATOR[excuseIdx]}
               </p>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
+
+      {/* Rank-Up Toast */}
+      <AnimatePresence>
+        {rankToast && snapshot.phase === 'playing' && (
+          <motion.div
+            key={`rank-toast-${rankToast.id}`}
+            initial={{ opacity: 0, y: -16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.95 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-auto fixed left-1/2 top-[max(5.5rem,env(safe-area-inset-top))] z-40 -translate-x-1/2"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setRankToast(null);
+                setDiplomaOpen(true);
+              }}
+              className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-amber-400/80 bg-[#0b1019]/95 px-4 py-2.5 text-left text-white shadow-2xl backdrop-blur-md"
+            >
+              <Award className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                  {en ? 'Promotion Unlocked!' : 'Nieuwe Diplomering!'}
+                </p>
+                <p className="font-[var(--font-display)] text-sm font-semibold text-white">
+                  {rankToast.title[lang]}
+                </p>
+              </div>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Diplomering / Qualification Ladder Modal */}
+      <AnimatePresence>
+        {diplomaOpen && (
+          <motion.div
+            key="hud-diploma-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 safe-p-4 backdrop-blur-[2px]"
+            onClick={() => setDiplomaOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-5 text-white shadow-2xl sm:p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+                <div>
+                  <p className="flex items-center gap-1.5 font-mono text-xs text-amber-300">
+                    <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {en ? 'VvE LUCELLESTRAAT · QUALIFICATION' : 'VvE LUCELLESTRAAT · DIPLOMERING'}
+                    </span>
+                  </p>
+                  <h2 className="mt-1 font-[var(--font-display)] text-xl font-medium">
+                    {en ? 'Dossier Qualification Ladder (0–26)' : 'Kwalificatieschaal & Diploma (0–26)'}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-300">
+                    {en
+                      ? 'Collect roof defects, 5:126 BW records, stories, and mini-games in the 3D street to climb to 26/26.'
+                      : 'Verzamel dakgebreken, 5:126 BW-stukken, verhalen en minigames in de 3D-wijk om op te klimmen naar 26/26.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDiplomaOpen(false)}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{en ? 'Close' : 'Sluiten'}</span>
+                </button>
+              </div>
+
+              <div className={`mt-4 rounded-lg border p-4 ${diplomaProgress.tier.darkBadgeClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-widest opacity-80">
+                      {en ? 'Current Qualification' : 'Huidige Kwalificatie'}
+                    </p>
+                    <p className="mt-0.5 font-[var(--font-display)] text-lg font-semibold text-white">
+                      {diplomaProgress.tier.title[lang]}
+                    </p>
+                  </div>
+                  <span className="rounded border border-white/25 bg-black/30 px-2.5 py-1 font-mono text-sm font-bold text-white tabular-nums">
+                    {diplomaProgress.score}/{DIPLOMA_MAX_SCORE}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                  {diplomaProgress.tier.blurb[lang]}
+                </p>
+                <div className="mt-3">
+                  <div className="h-2 overflow-hidden rounded-full bg-black/40">
+                    <div
+                      className="h-full rounded-full bg-amber-400 transition-all duration-300"
+                      style={{
+                        width: `${Math.round((diplomaProgress.score / DIPLOMA_MAX_SCORE) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="mt-1.5 font-mono text-[11px] text-slate-300 tabular-nums">
+                    {snapshot.collectedIds.length}/{WORLD_ITEMS.length}{' '}
+                    {en ? 'items collected' : 'stukken verzameld'}
+                    {diplomaProgress.nextTier
+                      ? en
+                        ? ` · ${diplomaProgress.itemsToNext} more to ${diplomaProgress.nextTier.title.en}`
+                        : ` · nog ${diplomaProgress.itemsToNext} voor ${diplomaProgress.nextTier.title.nl}`
+                      : en
+                        ? ' · Highest rank achieved!'
+                        : ' · Hoogste kwalificatie behaald!'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 overflow-hidden rounded-md border border-white/15">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead className="bg-white/5 text-[11px] uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="w-24 border-b border-white/10 px-3.5 py-2 font-mono">
+                        Score
+                      </th>
+                      <th className="border-b border-white/10 px-3.5 py-2">
+                        {en ? 'Qualification' : 'Kwalificatie'}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {DIPLOMA_TIERS.map((tier) => {
+                      const isActive = tier.id === diplomaProgress.tier.id;
+                      const isUnlocked = diplomaProgress.score >= tier.min;
+                      return (
+                        <tr
+                          key={tier.id}
+                          className={`transition-colors ${
+                            isActive
+                              ? 'bg-amber-500/15 text-white'
+                              : isUnlocked
+                                ? 'bg-white/[0.03] text-slate-200'
+                                : 'text-slate-400'
+                          }`}
+                        >
+                          <td className="px-3.5 py-2 font-mono tabular-nums whitespace-nowrap">
+                            <span
+                              className={`inline-block rounded border px-2 py-0.5 text-[11px] font-semibold ${tier.darkBadgeClass}`}
+                            >
+                              {tier.rangeLabel}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-2">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className={isActive ? 'font-semibold text-white' : ''}>
+                                {tier.title[lang]}
+                              </span>
+                              {isActive && (
+                                <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-950">
+                                  {en ? 'YOU' : 'JIJ'}
+                                </span>
+                              )}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Lightbox Modal for Enlarged Damage Photos */}
+      <AnimatePresence>
       {enlargedPhoto && (
-        <div
-          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/85 safe-p-4"
+        <motion.div
+          key="hud-photo-lightbox"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/85 safe-p-4 backdrop-blur-[2px]"
           onClick={() => setEnlargedPhoto(null)}
         >
-          <div
-            className="relative max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-lg border border-white/20 bg-[#12161e] text-white"
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="relative max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-lg border border-white/20 bg-[#12161e] text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
@@ -2019,7 +2361,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               <button
                 type="button"
                 onClick={() => setEnlargedPhoto(null)}
-                className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-xs text-slate-200 hover:bg-white/10"
+                className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-xs text-slate-200 transition-colors hover:bg-white/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{en ? 'Close' : 'Sluiten'}</span>
@@ -2031,9 +2373,10 @@ export const GameHud: React.FC<GameHudProps> = ({
               className="max-h-[70vh] w-full object-contain bg-black"
             />
             <p className="px-4 py-3 text-sm text-slate-200">{enlargedPhoto.caption}</p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

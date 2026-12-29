@@ -80,6 +80,13 @@ const MINI_GAMES: MiniGameEntry[] = [
     bonus: '+260 ptn',
     accent: 'border-fuchsia-400/50 hover:border-fuchsia-300',
   },
+  {
+    id: 'stunt-hageman-scheuren',
+    title: 'Hageman Scheurwijzer & Zink-KB Lab',
+    subtitle: 'Meet de 0,1 mm haarscheur, beoordeel foto 1–9 & las zinkblokjes (foto 10)',
+    bonus: '+240 ptn',
+    accent: 'border-teal-400/50 hover:border-teal-300',
+  },
 ];
 
 interface MiniGamePickerModalProps {
@@ -145,7 +152,7 @@ export const MiniGamePickerModal: React.FC<MiniGamePickerModalProps> = ({
                 key={game.id}
                 type="button"
                 onClick={() => onSelect(game.id)}
-                className={`flex cursor-pointer flex-col justify-between gap-2 rounded-lg border-2 bg-white/5 p-3.5 text-left transition-colors hover:bg-white/10 ${game.accent}`}
+                className={`flex cursor-pointer flex-col justify-between gap-2 rounded-lg border-2 bg-white/5 p-3.5 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-white/10 hover:shadow-lg active:translate-y-0 ${game.accent}`}
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
