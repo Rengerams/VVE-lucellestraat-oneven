@@ -11,7 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, type Transition } from 'motion/react';
 import { gameAudio } from '../game/audio';
 import { WORLD_ITEMS } from '../game/gameData';
 import { assetUrl } from '../utils/assetUrl';
@@ -143,77 +143,168 @@ const TRAILER_SLIDES: TrailerSlide[] = [
 ];
 
 interface CreditEntry {
-  name: string;
+  name: LocalizedText;
   role: LocalizedText;
 }
 
+interface CreditAnimationDef {
+  initial: Record<string, string | number>;
+  animate: Record<string, string | number>;
+  exit: Record<string, string | number>;
+  transition: Transition;
+}
+
+const EASE_CUBIC: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const EASE_BOUNCE: [number, number, number, number] = [0.34, 1.56, 0.64, 1];
+
+const CREDIT_ANIMATIONS: CreditAnimationDef[] = [
+  // 0: Geert Bolsenbroek — Cinematic Executive Blur-Zoom
+  {
+    initial: { opacity: 0, scale: 1.24, filter: 'blur(14px)', y: -10 },
+    animate: { opacity: 1, scale: 1, filter: 'blur(0px)', y: 0 },
+    exit: { opacity: 0, scale: 0.9, filter: 'blur(16px)', y: 10 },
+    transition: { duration: 0.85, ease: EASE_CUBIC },
+  },
+  // 1: Raymond Damen — Executive Horizontal Lateral Glide
+  {
+    initial: { opacity: 0, x: -50, filter: 'blur(12px)' },
+    animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
+    exit: { opacity: 0, x: 50, filter: 'blur(14px)' },
+    transition: { duration: 0.8, ease: EASE_SMOOTH },
+  },
+  // 2: Robert Lucas — Slam Spotlight Stamp
+  {
+    initial: { opacity: 0, scale: 1.35, rotate: -4, filter: 'blur(10px)', y: -20 },
+    animate: { opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)', y: 0 },
+    exit: { opacity: 0, scale: 1.15, rotate: 3, filter: 'blur(12px)', y: -16 },
+    transition: { duration: 0.78, ease: EASE_CUBIC },
+  },
+  // 3: T. Soomers — Phantom Blank Page Letter-Tracking Dissolve
+  {
+    initial: { opacity: 0, letterSpacing: '0.24em', filter: 'blur(16px)', scale: 0.92 },
+    animate: { opacity: 1, letterSpacing: '0em', filter: 'blur(0px)', scale: 1 },
+    exit: { opacity: 0, letterSpacing: '0.28em', filter: 'blur(18px)', scale: 1.05 },
+    transition: { duration: 0.9, ease: EASE_CUBIC },
+  },
+  // 4: Justen van Leeuwen — Comeback Spring Bounce
+  {
+    initial: { opacity: 0, y: 36, rotate: 4, filter: 'blur(12px)', scale: 0.85 },
+    animate: { opacity: 1, y: 0, rotate: 0, filter: 'blur(0px)', scale: 1 },
+    exit: { opacity: 0, y: 26, rotate: -3, filter: 'blur(14px)', scale: 0.92 },
+    transition: { duration: 0.85, ease: EASE_BOUNCE },
+  },
+  // 5: Renger Vegting — Forensic Investigator Horizontal Sweep
+  {
+    initial: { opacity: 0, x: 55, filter: 'blur(10px)', scale: 0.95 },
+    animate: { opacity: 1, x: 0, filter: 'blur(0px)', scale: 1 },
+    exit: { opacity: 0, x: -55, filter: 'blur(14px)', scale: 0.95 },
+    transition: { duration: 0.8, ease: EASE_CUBIC },
+  },
+  // 6: Coen (35-3) — Technical Elevator Riser
+  {
+    initial: { opacity: 0, y: 40, filter: 'blur(12px)' },
+    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    exit: { opacity: 0, y: -40, filter: 'blur(14px)' },
+    transition: { duration: 0.85, ease: EASE_CUBIC },
+  },
+  // 7: Buurman 31-1 — Retroactive Tilt & Sway
+  {
+    initial: { opacity: 0, rotate: -6, scale: 1.14, filter: 'blur(10px)', y: 18 },
+    animate: { opacity: 1, rotate: 0, scale: 1, filter: 'blur(0px)', y: 0 },
+    exit: { opacity: 0, rotate: 5, scale: 0.88, filter: 'blur(12px)', y: -18 },
+    transition: { duration: 0.8, ease: EASE_SMOOTH },
+  },
+  // 8: Bewoner 3H — 0-Watt Battery Flash & Glow
+  {
+    initial: { opacity: 0, scale: 0.8, filter: 'blur(16px) brightness(2)' },
+    animate: { opacity: 1, scale: 1, filter: 'blur(0px) brightness(1)' },
+    exit: { opacity: 0, scale: 0.88, filter: 'blur(14px) brightness(0.5)' },
+    transition: { duration: 0.85, ease: EASE_CUBIC },
+  },
+  // 9: Mevrouw Meeuw — Roof Flyover Diagonals
+  {
+    initial: { opacity: 0, x: -45, y: -26, rotate: -4, filter: 'blur(10px)' },
+    animate: { opacity: 1, x: 0, y: 0, rotate: 0, filter: 'blur(0px)' },
+    exit: { opacity: 0, x: 45, y: -26, rotate: 4, filter: 'blur(14px)' },
+    transition: { duration: 0.9, ease: EASE_CUBIC },
+  },
+  // 10: De Rode Leasebak — Turbo Drift Acceleration
+  {
+    initial: { opacity: 0, x: -60, scale: 0.74, filter: 'blur(14px)' },
+    animate: { opacity: 1, x: 0, scale: 1, filter: 'blur(0px)' },
+    exit: { opacity: 0, x: 70, scale: 1.28, filter: 'blur(16px)' },
+    transition: { duration: 0.8, ease: EASE_CUBIC },
+  },
+];
+
 const OPENING_CREDITS: CreditEntry[] = [
   {
-    name: 'Geert Bolsenbroek',
+    name: { en: 'Geert Bolsenbroek', nl: 'Geert Bolsenbroek' },
     role: {
       en: '“Make me available” · Jansen VvE Beheer',
       nl: '“Maak me beschikbaar” · Jansen VvE Beheer',
     },
   },
   {
-    name: 'Raymond Damen',
+    name: { en: 'Raymond Damen', nl: 'Raymond Damen' },
     role: {
-      en: 'Contalca Holding · Team VvE Managers',
-      nl: 'Contalca Holding · Team VvE Managers',
+      en: 'Head of Dismissal Department',
+      nl: 'Hoofd Afdeling Afwimpeling',
     },
   },
   {
-    name: 'Robert Lucas',
+    name: { en: 'Robert Lucas', nl: 'Robert Lucas' },
     role: {
       en: 'Master pimp of the VVE',
       nl: 'Master pimp of de VVE',
     },
   },
   {
-    name: 'T. Soomers',
+    name: { en: 'T. Soomers', nl: 'T. Soomers' },
     role: {
       en: 'Master of the blank page 4',
       nl: 'Meester van de blanco pagina 4',
     },
   },
   {
-    name: 'Justen van Leeuwen',
+    name: { en: 'Justen van Leeuwen', nl: 'Justen van Leeuwen' },
     role: {
       en: 'Former employee (Still on Geert’s letterhead)',
       nl: 'Oud-medewerker (Nog op Geerts verkeerde briefpapier)',
     },
   },
   {
-    name: 'Renger Vegting',
+    name: { en: 'Renger Vegting', nl: 'Renger Vegting' },
     role: {
       en: 'Dossier hunter & roof inspector',
       nl: 'Dossierjager & dakinspecteur',
     },
   },
   {
-    name: 'Coen (35-3)',
+    name: { en: 'Coen (35-3)', nl: 'Coen (35-3)' },
     role: { en: 'Technical Committee', nl: 'Technische Commissie' },
   },
   {
-    name: 'Neighbor 31-1',
+    name: { en: 'Neighbor 31-1', nl: 'Buurman 31-1' },
     role: {
       en: 'Master of retroactive approval',
       nl: 'Kampioen goedkeuring achteraf',
     },
   },
   {
-    name: 'Resident 3H',
+    name: { en: 'Resident 3H', nl: 'Bewoner 3H' },
     role: {
       en: '0 Watt VvE power · Battery pioneer',
       nl: '0 Watt VvE-stroom · Accupionier',
     },
   },
   {
-    name: 'Mrs. Seagull',
+    name: { en: 'Mrs. Seagull', nl: 'Mevrouw Meeuw' },
     role: { en: 'Roof-watcher since 2022', nl: 'Dakwacht sinds 2022' },
   },
   {
-    name: 'The Red Lease Car',
+    name: { en: 'The Red Lease Car', nl: 'De Rode Leasebak' },
     role: {
       en: 'Equipped with proxy & spoiler',
       nl: 'Voorzien van volmacht & spoiler',
@@ -236,7 +327,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
 }) => {
   const en = lang === 'en';
   const [slideIndex, setSlideIndex] = useState(0);
-  const [creditIndex, setCreditIndex] = useState(-1);
+  const [creditIndex, setCreditIndex] = useState(0);
   const [soundUnlocked, setSoundUnlocked] = useState(false);
   const [lastSfx, setLastSfx] = useState<string | null>(null);
   const [loadPct, setLoadPct] = useState(18);
@@ -298,10 +389,9 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
   }, []);
 
   useEffect(() => {
-    const delay = creditIndex === -1 ? 1900 : 3200;
     const id = window.setTimeout(() => {
       setCreditIndex((prev) => (prev >= OPENING_CREDITS.length - 1 ? 0 : prev + 1));
-    }, delay);
+    }, 3800);
     return () => window.clearTimeout(id);
   }, [creditIndex]);
 
@@ -397,8 +487,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             }}
             aria-label={
               en
-                ? 'Lucellestraat 1–35, 2026 Edition (click to slam stamp again)'
-                : 'Lucellestraat 1–35, 2026 Editie (klik om opnieuw te laten landen)'
+                ? 'VVE -OS, 2026 Edition (click to slam stamp again)'
+                : 'VVE -OS, 2026 Editie (klik om opnieuw te laten landen)'
             }
             initial={{
               y: -92,
@@ -436,7 +526,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               className="absolute inset-y-0 left-0 w-1.5 bg-amber-400"
             />
             <span className="pl-1 font-[var(--font-display)] text-sm font-black leading-none tracking-[-0.03em] text-stone-950 sm:text-2xl">
-              Lucellestraat 1–35
+              VVE -OS
             </span>
             <motion.span
               key={`stamp-${slamKey}`}
@@ -540,8 +630,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             className="text-base font-black tracking-[0.14em] text-amber-300 uppercase drop-shadow-sm sm:text-lg"
           >
             {en
-              ? 'The Chronicles of Lucellestraat 1–35'
-              : 'De Kronieken van Lucellestraat 1–35'}
+              ? 'The Chronicles of VVE -OS'
+              : 'De Kronieken van VVE -OS'}
           </motion.p>
 
           <h1
@@ -558,67 +648,80 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               setCreditIndex((prev) => (prev >= OPENING_CREDITS.length - 1 ? 0 : prev + 1))
             }
             aria-label={en ? 'Next cast credit' : 'Volgende castvermelding'}
-            className="group relative mt-5 w-full max-w-xl cursor-pointer border-y border-white/15 py-4 text-left transition-colors hover:border-amber-300/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="group relative mt-5 w-full max-w-xl cursor-pointer rounded-lg border border-white/15 bg-black/30 px-4 py-3.5 text-left backdrop-blur-sm transition-all hover:border-amber-300/40 hover:bg-black/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
-            <div className="flex min-h-[68px] flex-col items-start justify-center text-left sm:min-h-[72px]">
+            {/* Header: Met in de hoofdrol (Permanent Section Title) */}
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+              <span className="font-mono text-xs font-black tracking-[0.24em] text-amber-300 uppercase drop-shadow-sm sm:text-sm">
+                {en ? 'Starring' : 'Met in de hoofdrol'}
+              </span>
+              <span className="font-mono text-[11px] font-bold tracking-wider text-amber-400/90">
+                [{creditIndex + 1}/{OPENING_CREDITS.length}]
+              </span>
+            </div>
+
+            {/* Dynamic Cast Name & Role with unique per-character animation */}
+            <div className="relative flex min-h-[66px] flex-col items-start justify-center pt-2 overflow-hidden sm:min-h-[70px]">
               <AnimatePresence mode="wait">
-                {creditIndex === -1 ? (
-                  <motion.div
-                    key="credit-starring-intro"
-                    initial={{ opacity: 0, letterSpacing: '0.24em' }}
-                    animate={{ opacity: 1, letterSpacing: '0.32em' }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                    className="font-mono text-sm font-semibold text-amber-300 uppercase sm:text-base"
-                  >
-                    {en ? 'Starring' : 'Met in de hoofdrol'}
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key={`credit-${OPENING_CREDITS[creditIndex].name}`}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex flex-col items-start"
-                  >
-                    <span className="font-mono text-[10px] font-medium tracking-[0.28em] text-amber-300/80 uppercase">
-                      {en ? 'Starring' : 'Met'}
-                    </span>
-                    <span className="mt-1 font-[var(--font-display)] text-2xl font-bold leading-tight tracking-tight text-white sm:text-[1.7rem]">
-                      {OPENING_CREDITS[creditIndex].name}
-                    </span>
-                    <span className="mt-0.5 text-xs italic text-slate-300 sm:text-[13px]">
-                      {OPENING_CREDITS[creditIndex].role[lang]}
-                    </span>
-                  </motion.div>
-                )}
+                <motion.div
+                  key={`credit-${creditIndex}-${OPENING_CREDITS[creditIndex].name[lang]}`}
+                  initial={CREDIT_ANIMATIONS[creditIndex % CREDIT_ANIMATIONS.length].initial}
+                  animate={CREDIT_ANIMATIONS[creditIndex % CREDIT_ANIMATIONS.length].animate}
+                  exit={CREDIT_ANIMATIONS[creditIndex % CREDIT_ANIMATIONS.length].exit}
+                  transition={CREDIT_ANIMATIONS[creditIndex % CREDIT_ANIMATIONS.length].transition}
+                  className="flex flex-col items-start will-change-transform"
+                >
+                  <span className="font-[var(--font-display)] text-2xl font-bold leading-tight tracking-tight text-white sm:text-[1.75rem] drop-shadow-md">
+                    {OPENING_CREDITS[creditIndex].name[lang]}
+                  </span>
+                  <span className="mt-1 text-xs font-medium text-slate-200/90 sm:text-[13px]">
+                    {OPENING_CREDITS[creditIndex].role[lang]}
+                  </span>
+                </motion.div>
               </AnimatePresence>
             </div>
+
+            {/* Progress Bar indicating time until next cast credit */}
             <motion.span
               key={`credit-bar-${creditIndex}`}
               aria-hidden="true"
               initial={{ scaleX: 0 }}
               animate={{ scaleX: 1 }}
-              transition={{ duration: creditIndex === -1 ? 1.9 : 3.2, ease: 'linear' }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-amber-400/70"
+              transition={{ duration: 3.8, ease: 'linear' }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] origin-left bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.8)]"
             />
           </button>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-200/90 sm:text-base">
+          <p
+            className="mt-3.5 max-w-lg pl-3.5 text-sm leading-relaxed text-slate-300/90 sm:pl-4 sm:text-[15px]"
+            style={{ textWrap: 'balance' }}
+          >
             {en
-              ? 'Everything is possible — pending ALV approval. Collect the roof, minutes, and photo evidence of Lucellestraat 1–35, or jump straight to the formal legal dossier.'
-              : 'Alles kan — onder voorbehoud van ALV-mandaat. Verzamel het dak-, notulen- en fotobewijs van Lucellestraat 1–35, of open direct het Formele Juridische Dossier.'}
+              ? 'Everything is possible — pending ALV mandate. Collect all evidence of VVE -OS, or jump straight into the legal dossier.'
+              : 'Alles kan — onder voorbehoud van ALV-mandaat. Verzamel alle bewijsstukken van VVE -OS of duik direct in het juridisch dossier.'}
           </p>
 
           {/* Primary Actions */}
-          <div className="mt-7 flex w-full max-w-xl flex-wrap items-stretch gap-2.5 sm:flex-nowrap">
+          <div className="mt-5 flex w-full max-w-xl flex-wrap items-stretch gap-2.5 sm:flex-nowrap">
             <motion.button
               type="button"
-              whileHover={{ scale: 1.018 }}
+              animate={{
+                boxShadow: [
+                  '0 0 0 0 rgba(251, 191, 36, 0.6), 0 14px 38px -10px rgba(251,191,36,0.55)',
+                  '0 0 0 12px rgba(251, 191, 36, 0), 0 14px 38px -10px rgba(251,191,36,0.55)',
+                  '0 0 0 0 rgba(251, 191, 36, 0.6), 0 14px 38px -10px rgba(251,191,36,0.55)',
+                ],
+                scale: [1, 1.022, 1],
+              }}
+              transition={{
+                duration: 1.8,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+              whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.985 }}
               onClick={handleStartClick}
-              className="group inline-flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-amber-400 px-4.5 text-stone-950 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.55)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18] sm:flex-1"
+              className="group relative inline-flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-amber-400 px-5 text-stone-950 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.55)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18] sm:flex-1"
             >
               <Play className="h-4.5 w-4.5 shrink-0 fill-stone-950" aria-hidden="true" />
               <span className="flex flex-col items-start text-left">

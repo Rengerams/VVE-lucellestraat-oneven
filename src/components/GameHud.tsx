@@ -422,7 +422,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           >
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-x-3 sm:gap-y-1">
               <span className="font-[var(--font-display)] text-sm font-semibold tracking-tight whitespace-nowrap sm:text-base">
-                VvE Lucellestraat 1–35
+                VVE -OS
               </span>
               <span aria-hidden="true" className="text-white/25">
                 |
