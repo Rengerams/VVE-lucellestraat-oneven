@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDING_BOUNDS } from './gameData';
 import { createSignTexture } from './textures';
 
@@ -185,12 +186,16 @@ export function buildStreetLife(
   const oppFloorYs = [1.45, 2.75, 4.05];
   const winFrameGeo = new THREE.BoxGeometry(1.4, 0.92, 0.1);
   const winPaneGeo = new THREE.BoxGeometry(1.26, 0.78, 0.12);
+  const winMullionGeo = new THREE.BoxGeometry(0.07, 0.82, 0.13);
+  const winTransomGeo = new THREE.BoxGeometry(1.3, 0.06, 0.13);
   const winSillGeo = new THREE.BoxGeometry(1.48, 0.06, 0.16);
-  disposables.push(winFrameGeo, winPaneGeo, winSillGeo);
+  disposables.push(winFrameGeo, winPaneGeo, winMullionGeo, winTransomGeo, winSillGeo);
 
   const oppWinCount = oppWinCols.length * oppFloorYs.length;
   const oppFrameInst = new THREE.InstancedMesh(winFrameGeo, shared.frameMat, oppWinCount);
   const oppPaneInst = new THREE.InstancedMesh(winPaneGeo, shared.windowGlassMat, oppWinCount);
+  const oppMullionInst = new THREE.InstancedMesh(winMullionGeo, shared.frameMat, oppWinCount);
+  const oppTransomInst = new THREE.InstancedMesh(winTransomGeo, shared.frameMat, oppWinCount);
   const oppSillInst = new THREE.InstancedMesh(winSillGeo, shared.sillMat, oppWinCount);
   let wIdx = 0;
   for (const fy of oppFloorYs) {
@@ -201,25 +206,48 @@ export function buildStreetLife(
       dummy.updateMatrix();
       oppFrameInst.setMatrixAt(wIdx, dummy.matrix);
       oppPaneInst.setMatrixAt(wIdx, dummy.matrix);
+      dummy.position.set(wx - 0.16, fy, 21.77);
+      dummy.updateMatrix();
+      oppMullionInst.setMatrixAt(wIdx, dummy.matrix);
+      dummy.position.set(wx, fy + 0.15, 21.77);
+      dummy.updateMatrix();
+      oppTransomInst.setMatrixAt(wIdx, dummy.matrix);
       dummy.position.set(wx, fy - 0.48, 21.74);
       dummy.updateMatrix();
       oppSillInst.setMatrixAt(wIdx, dummy.matrix);
       wIdx += 1;
     }
   }
-  [oppFrameInst, oppPaneInst, oppSillInst].forEach((inst) => {
+  [oppFrameInst, oppPaneInst, oppMullionInst, oppTransomInst, oppSillInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
     inst.computeBoundingSphere();
     oppGroup.add(inst);
   });
 
-  // Opposite portiek entrances & hedges (Instanced)
+  // Opposite portiek entrances, stairwell shafts & hedges (Instanced)
   const oppDoorGeo = new THREE.BoxGeometry(0.92, 1.85, 0.14);
   const oppCanopyGeo = new THREE.CylinderGeometry(0.66, 0.66, 1.5, 12, 1, false, 0, Math.PI);
+  const oppShaftFrameGeo = new THREE.BoxGeometry(0.92, 3.35, 0.14);
+  const oppShaftGlassGeo = new THREE.BoxGeometry(0.74, 3.18, 0.16);
+  const oppShaftBarGeo = new THREE.BoxGeometry(0.88, 0.09, 0.18);
   const oppHedgeGeo = new THREE.BoxGeometry(4.6, 0.52, 0.55);
-  disposables.push(oppDoorGeo, oppCanopyGeo, oppHedgeGeo);
+  const oppHedgeCurbGeo = new THREE.BoxGeometry(4.75, 0.12, 0.68);
+  disposables.push(
+    oppDoorGeo,
+    oppCanopyGeo,
+    oppShaftFrameGeo,
+    oppShaftGlassGeo,
+    oppShaftBarGeo,
+    oppHedgeGeo,
+    oppHedgeCurbGeo
+  );
   const oppPortiekXs = [-7.2, 1.2, 9.6];
   const oppDoorsInst = new THREE.InstancedMesh(oppDoorGeo, shared.darkMetalMat, oppPortiekXs.length);
   const oppCanopiesInst = new THREE.InstancedMesh(oppCanopyGeo, shared.aluminumMat, oppPortiekXs.length);
+  const oppShaftFramesInst = new THREE.InstancedMesh(oppShaftFrameGeo, shared.frameMat, oppPortiekXs.length);
+  const oppShaftGlassInst = new THREE.InstancedMesh(oppShaftGlassGeo, shared.windowGlassMat, oppPortiekXs.length);
+  const oppShaftBarsInst = new THREE.InstancedMesh(oppShaftBarGeo, shared.frameMat, oppPortiekXs.length * 2);
+  let oppBarIdx = 0;
   oppPortiekXs.forEach((px, i) => {
     dummy.position.set(px, 0.95, 21.76);
     dummy.rotation.set(0, 0, 0);
@@ -227,29 +255,50 @@ export function buildStreetLife(
     dummy.updateMatrix();
     oppDoorsInst.setMatrixAt(i, dummy.matrix);
 
+    dummy.position.set(px, 3.55, 21.77);
+    dummy.updateMatrix();
+    oppShaftFramesInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(px, 3.55, 21.76);
+    dummy.updateMatrix();
+    oppShaftGlassInst.setMatrixAt(i, dummy.matrix);
+
+    [2.95, 4.15].forEach((by) => {
+      dummy.position.set(px, by, 21.74);
+      dummy.updateMatrix();
+      oppShaftBarsInst.setMatrixAt(oppBarIdx++, dummy.matrix);
+    });
+
     dummy.position.set(px, 2.0, 21.52);
     dummy.rotation.set(0, Math.PI / 2, Math.PI / 2);
     dummy.updateMatrix();
     oppCanopiesInst.setMatrixAt(i, dummy.matrix);
   });
-  oppDoorsInst.instanceMatrix.needsUpdate = true;
-  oppCanopiesInst.instanceMatrix.needsUpdate = true;
-  oppDoorsInst.computeBoundingSphere();
-  oppCanopiesInst.computeBoundingSphere();
-  oppGroup.add(oppDoorsInst, oppCanopiesInst);
+  [oppDoorsInst, oppCanopiesInst, oppShaftFramesInst, oppShaftGlassInst, oppShaftBarsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    oppGroup.add(inst);
+  });
 
   const oppHedgeXs = [-11.5, -3.0, 5.4, 12.6];
   const oppHedgesInst = new THREE.InstancedMesh(oppHedgeGeo, shared.hedgeMat, oppHedgeXs.length);
+  const oppHedgeCurbsInst = new THREE.InstancedMesh(oppHedgeCurbGeo, shared.souterrainBrickMat, oppHedgeXs.length);
   oppHedgeXs.forEach((hx, i) => {
-    dummy.position.set(hx, 0.26, 21.35);
+    dummy.position.set(hx, 0.32, 21.35);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     oppHedgesInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(hx, 0.06, 21.35);
+    dummy.updateMatrix();
+    oppHedgeCurbsInst.setMatrixAt(i, dummy.matrix);
   });
-  oppHedgesInst.instanceMatrix.needsUpdate = true;
-  oppHedgesInst.computeBoundingSphere();
-  oppGroup.add(oppHedgesInst);
+  [oppHedgesInst, oppHedgeCurbsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    oppGroup.add(inst);
+  });
 
   oppGroup.traverse((child) => {
     child.matrixAutoUpdate = false;
@@ -352,10 +401,30 @@ export function buildStreetLife(
     scene.add(inst);
   });
 
-  // Amsterdammertjes bollards along the sidewalk curbs (instanced for low draw calls)
-  const bollardGeo = new THREE.CylinderGeometry(0.085, 0.115, 0.84, 10);
-  const bollardRingGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.05, 10);
+  // Amsterdammertjes bollards along the sidewalk curbs (domed cap + triple white bands, 2 draw calls)
+  const bollardShaftGeo = new THREE.CylinderGeometry(0.085, 0.115, 0.78, 10);
+  const bollardDomeGeo = new THREE.SphereGeometry(0.086, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const bollardParts = [
+    bollardShaftGeo.clone().translate(0, 0.39, 0),
+    bollardDomeGeo.clone().translate(0, 0.78, 0),
+  ].map((g) => (g.index ? g.toNonIndexed() : g));
+  const bollardGeo = mergeGeometries(bollardParts, false) ?? bollardShaftGeo.clone();
+  bollardGeo.computeBoundingSphere();
+  bollardParts.forEach((g) => g.dispose());
+  bollardShaftGeo.dispose();
+  bollardDomeGeo.dispose();
+
+  const bRingUnitGeo = new THREE.CylinderGeometry(0.095, 0.096, 0.038, 10);
+  const bRingParts = [0.46, 0.56, 0.66].map((ry) => {
+    const g = bRingUnitGeo.clone().translate(0, ry, 0);
+    return g.index ? g.toNonIndexed() : g;
+  });
+  const bollardRingGeo = mergeGeometries(bRingParts, false) ?? bRingUnitGeo.clone();
+  bollardRingGeo.computeBoundingSphere();
+  bRingParts.forEach((g) => g.dispose());
+  bRingUnitGeo.dispose();
   disposables.push(bollardGeo, bollardRingGeo);
+
   const bollardCoords: [number, number][] = [
     [-19.5, 9.05],
     [-14.2, 9.05],
@@ -365,15 +434,14 @@ export function buildStreetLife(
     [18.8, 15.15],
   ];
   const bollardPostsInst = new THREE.InstancedMesh(bollardGeo, bollardRedMat, bollardCoords.length);
+  bollardPostsInst.castShadow = true;
   const bollardStripesInst = new THREE.InstancedMesh(bollardRingGeo, crossWhiteMat, bollardCoords.length);
   bollardCoords.forEach(([ax, az], i) => {
-    staticDummy.position.set(ax, 0.42, az);
+    staticDummy.position.set(ax, 0, az);
     staticDummy.rotation.set(0, 0, 0);
     staticDummy.scale.set(1, 1, 1);
     staticDummy.updateMatrix();
     bollardPostsInst.setMatrixAt(i, staticDummy.matrix);
-    staticDummy.position.set(ax, 0.62, az);
-    staticDummy.updateMatrix();
     bollardStripesInst.setMatrixAt(i, staticDummy.matrix);
   });
   [bollardPostsInst, bollardStripesInst].forEach((inst) => {

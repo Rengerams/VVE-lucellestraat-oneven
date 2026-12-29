@@ -14,27 +14,23 @@ function createCanvas(width: number, height: number): [HTMLCanvasElement, Canvas
 export function createBitumenRoofTexture(maxAniso: number): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(512, 512);
 
-  // Dark weathered bitumen base
   ctx.fillStyle = '#252930';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle asphalt grain
   for (let i = 0; i < 6500; i++) {
     const x = (i * 73) % 512;
-    const y = ((i * 197) % 512);
+    const y = (i * 197) % 512;
     const v = 30 + ((i * 31) % 24);
     ctx.fillStyle = `rgb(${v}, ${v + 3}, ${v + 8})`;
     ctx.fillRect(x, y, 2, 2);
   }
 
-  // Horizontal bitumen roll seams ("doorgeschroefd")
   for (let y = 0; y < 512; y += 64) {
     ctx.fillStyle = '#1b1e24';
     ctx.fillRect(0, y, 512, 4);
     ctx.fillStyle = '#333942';
     ctx.fillRect(0, y + 4, 512, 2);
 
-    // Mechanical screw fastener dots along seams
     for (let x = 16; x < 512; x += 32) {
       ctx.fillStyle = '#525b68';
       ctx.beginPath();
@@ -43,7 +39,6 @@ export function createBitumenRoofTexture(maxAniso: number): THREE.CanvasTexture 
     }
   }
 
-  // Light frost patches (december morning rime like PDF photos)
   for (let i = 0; i < 28; i++) {
     const fx = ((i * 137) % 440) + 36;
     const fy = ((i * 223) % 440) + 36;
@@ -67,30 +62,47 @@ export function createBitumenRoofTexture(maxAniso: number): THREE.CanvasTexture 
 }
 
 /**
- * Lucellestraat warm sandy-ochre brick facade texture with mortar courses (matches photo)
+ * Lucellestraat warm yellow-ochre Amsterdam brick facade texture + masonry bump map
  */
 export function createAmsterdamBrickTexture(maxAniso: number): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(512, 512);
-  ctx.fillStyle = '#d4cab5'; // light beige-grey mortar
+  ctx.fillStyle = '#cfc4ae'; // authentic recessed lime mortar
   ctx.fillRect(0, 0, 512, 512);
 
-  const brickW = 64;
-  const brickH = 22;
+  const brickH = 20;
   const gap = 3;
-  const palette = ['#c3a678', '#b7996b', '#cbb082', '#ae9063', '#bfa173'];
+  const palette = ['#cbb07e', '#bfa16f', '#d5ba89', '#b59766', '#c5a875', '#d1b583'];
 
-  for (let row = 0; row < 512 / brickH; row++) {
-    const offset = row % 2 === 0 ? 0 : brickW / 2;
-    for (let col = -1; col < 512 / brickW + 1; col++) {
+  const totalRows = Math.ceil(512 / brickH);
+  for (let row = 0; row < totalRows; row++) {
+    // Flemish/kruisverband alternating stretcher & header courses
+    const isHeaderRow = row % 3 === 1;
+    const brickW = isHeaderRow ? 42 : 64;
+    const offset = row % 2 === 0 ? 0 : brickW * 0.5;
+    for (let col = -1; col < Math.ceil(512 / brickW) + 1; col++) {
       const idx = Math.abs((row * 7 + col * 13) % palette.length);
+      const bx = col * brickW + offset + gap * 0.5;
+      const by = row * brickH + gap * 0.5;
+      const bw = brickW - gap;
+      const bh = brickH - gap;
+
       ctx.fillStyle = palette[idx];
-      ctx.fillRect(
-        col * brickW + offset + gap * 0.5,
-        row * brickH + gap * 0.5,
-        brickW - gap,
-        brickH - gap
-      );
+      ctx.fillRect(bx, by, bw, bh);
+
+      // Subtle brick top highlight & weathered lower edge
+      ctx.fillStyle = 'rgba(255, 248, 232, 0.14)';
+      ctx.fillRect(bx, by, bw, 2);
+      ctx.fillStyle = 'rgba(78, 58, 34, 0.12)';
+      ctx.fillRect(bx, by + bh - 2, bw, 2);
     }
+  }
+
+  // Subtle kiln-dust & rainwater patina streaks
+  for (let i = 0; i < 1800; i++) {
+    const gx = (i * 97) % 512;
+    const gy = (i * 151) % 512;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(65, 50, 32, 0.08)' : 'rgba(255, 247, 230, 0.07)';
+    ctx.fillRect(gx, gy, 2, 2);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -102,14 +114,46 @@ export function createAmsterdamBrickTexture(maxAniso: number): THREE.CanvasTextu
   return tex;
 }
 
+export function createBrickBumpTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 512);
+  ctx.fillStyle = '#404040'; // mortar recessed
+  ctx.fillRect(0, 0, 512, 512);
+
+  const brickH = 20;
+  const gap = 3;
+  const totalRows = Math.ceil(512 / brickH);
+  for (let row = 0; row < totalRows; row++) {
+    const isHeaderRow = row % 3 === 1;
+    const brickW = isHeaderRow ? 42 : 64;
+    const offset = row % 2 === 0 ? 0 : brickW * 0.5;
+    for (let col = -1; col < Math.ceil(512 / brickW) + 1; col++) {
+      const shade = 205 + ((row * 11 + col * 17) % 35);
+      ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+      ctx.fillRect(
+        col * brickW + offset + gap * 0.5,
+        row * brickH + gap * 0.5,
+        brickW - gap,
+        brickH - gap
+      );
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(7, 2.5);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
 /**
- * Dark charcoal-brown souterrain pier brick texture (ground level base strip)
+ * Dark glazed brown-charcoal souterrain pier brick texture (ground level base strip)
  */
 export function createSouterrainBrickTexture(maxAniso: number): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(256, 256);
-  ctx.fillStyle = '#524943';
+  ctx.fillStyle = '#4d443e';
   ctx.fillRect(0, 0, 256, 256);
-  const palette = ['#38302b', '#413731', '#2f2824', '#493e37'];
+  const palette = ['#352c27', '#3f342e', '#2b2420', '#483b34'];
   for (let row = 0; row < 16; row++) {
     const offset = row % 2 === 0 ? 0 : 16;
     for (let col = -1; col < 9; col++) {
@@ -127,20 +171,33 @@ export function createSouterrainBrickTexture(maxAniso: number): THREE.CanvasText
 }
 
 /**
- * Grey concrete 30x30 sidewalk paving slabs (stoeptegels)
+ * Grey concrete 30x30 sidewalk paving slabs (stoeptegels) with realistic wear & bevels
  */
 export function createPavingTexture(maxAniso: number): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(512, 512);
-  ctx.fillStyle = '#8b8f94';
+  ctx.fillStyle = '#75797f'; // sandy joint shadow
   ctx.fillRect(0, 0, 512, 512);
 
   const tile = 64;
   for (let row = 0; row < 512 / tile; row++) {
     for (let col = 0; col < 512 / tile; col++) {
-      const shade = 152 + ((row * 11 + col * 17) % 16);
-      ctx.fillStyle = `rgb(${shade}, ${shade - 1}, ${shade - 3})`;
-      ctx.fillRect(col * tile + 2, row * tile + 2, tile - 4, tile - 4);
+      const shade = 148 + ((row * 11 + col * 17) % 18);
+      const warm = ((row * 5 + col * 3) % 7) - 3;
+      const x = col * tile + 2;
+      const y = row * tile + 2;
+      const s = tile - 4;
+      ctx.fillStyle = `rgb(${shade + warm}, ${shade + warm - 1}, ${shade - 3})`;
+      ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(x, y, s, 2);
     }
+  }
+
+  for (let i = 0; i < 2400; i++) {
+    const gx = (i * 83) % 512;
+    const gy = (i * 173) % 512;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(40, 44, 48, 0.08)' : 'rgba(230, 232, 235, 0.06)';
+    ctx.fillRect(gx, gy, 2, 2);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -152,17 +209,37 @@ export function createPavingTexture(maxAniso: number): THREE.CanvasTexture {
   return tex;
 }
 
+export function createPavingBumpTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 512);
+  ctx.fillStyle = '#505050';
+  ctx.fillRect(0, 0, 512, 512);
+  const tile = 64;
+  for (let row = 0; row < 512 / tile; row++) {
+    for (let col = 0; col < 512 / tile; col++) {
+      const v = 205 + ((row * 7 + col * 13) % 24);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(col * tile + 2, row * tile + 2, tile - 4, tile - 4);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(22, 22);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
 /**
- * Red-brown Amsterdam klinker roadway texture with subtle stone variation
+ * Red-brown Amsterdam klinker roadway texture with tire wear tracks and stone variation
  */
 export function createRoadKlinkerTexture(maxAniso: number): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(512, 512);
-  ctx.fillStyle = '#473632';
+  ctx.fillStyle = '#40302c';
   ctx.fillRect(0, 0, 512, 512);
 
   const w = 32;
   const h = 16;
-  const palette = ['#6e463e', '#633e37', '#784c44', '#5b3932', '#6a433b'];
+  const palette = ['#6f473e', '#623d36', '#7a4f46', '#593730', '#69423a', '#734a40'];
   for (let row = 0; row < 512 / h; row++) {
     const offset = row % 2 === 0 ? 0 : w / 2;
     for (let col = -1; col < 512 / w + 1; col++) {
@@ -171,12 +248,168 @@ export function createRoadKlinkerTexture(maxAniso: number): THREE.CanvasTexture 
     }
   }
 
+  // Subtle dark rubber tire wear tracks along driving lane
+  const trackGrad = ctx.createLinearGradient(0, 0, 0, 512);
+  trackGrad.addColorStop(0, 'rgba(20, 16, 16, 0.14)');
+  trackGrad.addColorStop(0.28, 'rgba(20, 16, 16, 0.24)');
+  trackGrad.addColorStop(0.5, 'rgba(20, 16, 16, 0.05)');
+  trackGrad.addColorStop(0.72, 'rgba(20, 16, 16, 0.24)');
+  trackGrad.addColorStop(1, 'rgba(20, 16, 16, 0.12)');
+  ctx.fillStyle = trackGrad;
+  ctx.fillRect(0, 0, 512, 512);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(16, 4);
   tex.anisotropy = maxAniso;
+  return tex;
+}
+
+export function createRoadBumpTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 512);
+  ctx.fillStyle = '#505050';
+  ctx.fillRect(0, 0, 512, 512);
+  const w = 32;
+  const h = 16;
+  for (let row = 0; row < 512 / h; row++) {
+    const offset = row % 2 === 0 ? 0 : w / 2;
+    for (let col = -1; col < 512 / w + 1; col++) {
+      const v = 190 + ((row * 9 + col * 5) % 40);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(col * w + offset + 1, row * h + 1, w - 2, h - 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 4);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Lived-in Amsterdam apartment window glass with subtle vitrage curtain folds & sky reflection
+ */
+export function createWindowGlassTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 256);
+  const bg = ctx.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#365069');
+  bg.addColorStop(0.45, '#25394d');
+  bg.addColorStop(1, '#1a2736');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle vertical sheer vitrage curtain drapes behind the glass
+  for (let x = 0; x < 256; x += 14) {
+    const alpha = 0.08 + ((x * 13) % 10) * 0.015;
+    ctx.fillStyle = `rgba(241, 245, 249, ${alpha.toFixed(3)})`;
+    ctx.fillRect(x, 0, 6, 256);
+  }
+
+  // Diagonal crisp glass sky reflection streak
+  ctx.fillStyle = 'rgba(186, 220, 255, 0.14)';
+  ctx.beginPath();
+  ctx.moveTo(20, 0);
+  ctx.lineTo(95, 0);
+  ctx.lineTo(25, 256);
+  ctx.lineTo(0, 256);
+  ctx.closePath();
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Organic foliage & hedge leaf texture for realistic trees & privet hedges
+ */
+export function createFoliageTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 256);
+  ctx.fillStyle = '#3f6212';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const leafShades = ['#365314', '#4d7c0f', '#65a30d', '#2f4912', '#5b8a18'];
+  for (let i = 0; i < 650; i++) {
+    const lx = (i * 67) % 256;
+    const ly = (i * 113) % 256;
+    const rx = 5 + (i % 6);
+    const ry = 3 + ((i * 3) % 4);
+    ctx.fillStyle = leafShades[i % leafShades.length];
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, rx, ry, (i * 0.6) % Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Elm / Linden tree bark texture
+ */
+export function createBarkTexture(maxAniso: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(128, 256);
+  ctx.fillStyle = '#4f3f33';
+  ctx.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 180; i++) {
+    const x = (i * 19) % 128;
+    const y = (i * 37) % 256;
+    ctx.fillStyle = i % 2 === 0 ? '#3b2e24' : '#615043';
+    ctx.fillRect(x, y, 3, 28 + (i % 24));
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * White painted street lettering on red-brown klinkers ("LUCELLESTRAAT", visible in Street View)
+ */
+export function createRoadMarkingTexture(text: string): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 128);
+  ctx.clearRect(0, 0, 512, 128);
+  ctx.font = 'bold 54px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.82)';
+  ctx.fillText(text, 256, 64, 480);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Authentic dark navy-blue enamel Amsterdam street nameplate
+ */
+export function createAmsterdamStreetSignTexture(street: string, district: string): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 160);
+  ctx.fillStyle = '#0f2957';
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10, 10, 492, 140);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 46px sans-serif';
+  ctx.fillText(street, 256, 68, 450);
+  ctx.font = '600 22px sans-serif';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText(district, 256, 118, 450);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -212,7 +445,6 @@ export function createCinematicSkyTexture(): THREE.CanvasTexture {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 1024, 512);
 
-  // Soft painterly cloud banks, mostly around the warm horizon.
   for (let i = 0; i < 18; i++) {
     const cx = (i * 197 + 80) % 1024;
     const cy = 130 + ((i * 61) % 140);
@@ -270,7 +502,6 @@ export function createSignTexture(title: string, subtitle: string, bg = '#1e3a8a
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Auto-scale title font so long labels never clip at the edges
   let titleSize = 62;
   ctx.font = `bold ${titleSize}px sans-serif`;
   while (titleSize > 28 && ctx.measureText(title).width > maxTextWidth) {
@@ -280,7 +511,6 @@ export function createSignTexture(title: string, subtitle: string, bg = '#1e3a8a
   ctx.fillStyle = '#ffffff';
   ctx.fillText(title, 512, 148, maxTextWidth);
 
-  // Auto-scale subtitle font cleanly inside frame
   let subSize = 40;
   ctx.font = `600 ${subSize}px monospace`;
   while (subSize > 20 && ctx.measureText(subtitle).width > maxTextWidth) {

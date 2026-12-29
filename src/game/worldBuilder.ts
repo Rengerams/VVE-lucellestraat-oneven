@@ -13,14 +13,22 @@ import { WORLD_NPCS } from './npcData';
 import { assetUrl } from '../utils/assetUrl';
 import {
   createAmsterdamBrickTexture,
+  createAmsterdamStreetSignTexture,
+  createBarkTexture,
   createBitumenRoofTexture,
+  createBrickBumpTexture,
   createCinematicSkyTexture,
   createContactShadowTexture,
+  createFoliageTexture,
+  createPavingBumpTexture,
   createPavingTexture,
+  createRoadBumpTexture,
   createRoadKlinkerTexture,
+  createRoadMarkingTexture,
   createSignTexture,
   createSouterrainBrickTexture,
   createSunGlowTexture,
+  createWindowGlassTexture,
 } from './textures';
 import { createCarPalette, createCinematicCar } from './carFactory';
 import type { CarActor } from './carFactory';
@@ -1764,9 +1772,17 @@ export function buildLucellestraatWorld(
 
   const bitumenTex = createBitumenRoofTexture(maxAniso);
   const brickTex = createAmsterdamBrickTexture(maxAniso);
+  const brickBumpTex = createBrickBumpTexture(maxAniso);
   const souterrainTex = createSouterrainBrickTexture(maxAniso);
   const pavingTex = createPavingTexture(maxAniso);
+  const pavingBumpTex = createPavingBumpTexture(maxAniso);
   const roadTex = createRoadKlinkerTexture(maxAniso);
+  const roadBumpTex = createRoadBumpTexture(maxAniso);
+  const windowGlassTex = createWindowGlassTexture(maxAniso);
+  const foliageTex = createFoliageTexture(maxAniso);
+  const barkTex = createBarkTexture(maxAniso);
+  const roadMarkingTex = createRoadMarkingTexture('LUCELLESTRAAT');
+  const streetNameSignTex = createAmsterdamStreetSignTexture('LUCELLESTRAAT', 'STADSDEEL WEST');
   const shadowTex = createContactShadowTexture();
   const buildingSignTex = createSignTexture(
     'LUCELLESTRAAT 1 – 35',
@@ -1794,9 +1810,17 @@ export function buildLucellestraatWorld(
   disposables.push(
     bitumenTex,
     brickTex,
+    brickBumpTex,
     souterrainTex,
     pavingTex,
+    pavingBumpTex,
     roadTex,
+    roadBumpTex,
+    windowGlassTex,
+    foliageTex,
+    barkTex,
+    roadMarkingTex,
+    streetNameSignTex,
     shadowTex,
     buildingSignTex,
     alvSignTex,
@@ -1806,24 +1830,47 @@ export function buildLucellestraatWorld(
   );
 
   // Shared Architectural Materials
-  const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.84, metalness: 0.02 });
-  const souterrainBrickMat = new THREE.MeshStandardMaterial({ map: souterrainTex, roughness: 0.86, metalness: 0.03 });
+  const brickMat = new THREE.MeshStandardMaterial({
+    map: brickTex,
+    bumpMap: brickBumpTex,
+    bumpScale: 0.025,
+    roughness: 0.85,
+    metalness: 0.02,
+  });
+  const souterrainBrickMat = new THREE.MeshStandardMaterial({
+    map: souterrainTex,
+    roughness: 0.64,
+    metalness: 0.06,
+  });
   const plinthMat = new THREE.MeshStandardMaterial({ color: 0xd8d5ce, roughness: 0.82 });
   const overstekMat = new THREE.MeshStandardMaterial({ color: 0xede6cf, roughness: 0.58 });
   const roofMat = new THREE.MeshStandardMaterial({ map: bitumenTex, roughness: 0.78, metalness: 0.08 });
-  const pavingMat = new THREE.MeshStandardMaterial({ map: pavingTex, roughness: 0.88, metalness: 0.02 });
-  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85, metalness: 0.04 });
+  const pavingMat = new THREE.MeshStandardMaterial({
+    map: pavingTex,
+    bumpMap: pavingBumpTex,
+    bumpScale: 0.015,
+    roughness: 0.88,
+    metalness: 0.02,
+  });
+  const roadMat = new THREE.MeshStandardMaterial({
+    map: roadTex,
+    bumpMap: roadBumpTex,
+    bumpScale: 0.02,
+    roughness: 0.82,
+    metalness: 0.04,
+  });
   const aluminumMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85 });
   const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.72 });
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.82, metalness: 0.05 });
   const windowGlassMat = new THREE.MeshStandardMaterial({
-    color: 0x2c4257,
+    map: windowGlassTex,
+    color: 0xe2e8f0,
     roughness: 0.14,
-    metalness: 0.65,
+    metalness: 0.58,
   });
   const frameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
   const sillMat = new THREE.MeshStandardMaterial({ color: 0x4b3d33, roughness: 0.78 });
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.88 });
+  const hedgeMat = new THREE.MeshStandardMaterial({ map: foliageTex, color: 0xffffff, roughness: 0.86 });
   const paintWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
   const rampMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.35 });
   disposables.push(
@@ -1850,7 +1897,32 @@ export function buildLucellestraatWorld(
   const roadGeo = new THREE.PlaneGeometry(76, 5.8);
   const curbGeo = new THREE.BoxGeometry(76, 0.07, 0.22);
   const dashGeo = new THREE.BoxGeometry(0.45, 0.02, 0.9);
-  disposables.push(groundGeo, roadGeo, curbGeo, dashGeo);
+  const parkBayLineGeo = new THREE.BoxGeometry(1.1, 0.016, 0.1);
+  const drainGrateGeo = new THREE.BoxGeometry(0.46, 0.02, 0.32);
+  const roadMarkingGeo = new THREE.PlaneGeometry(5.6, 1.35);
+  const roadMarkingMat = new THREE.MeshStandardMaterial({
+    map: roadMarkingTex,
+    transparent: true,
+    roughness: 0.75,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  });
+  const streetSignPostGeo = new THREE.CylinderGeometry(0.04, 0.045, 2.75, 8);
+  const streetSignBoardGeo = new THREE.BoxGeometry(1.25, 0.38, 0.05);
+  const streetSignBoardMat = new THREE.MeshStandardMaterial({ map: streetNameSignTex, roughness: 0.35 });
+  disposables.push(
+    groundGeo,
+    roadGeo,
+    curbGeo,
+    dashGeo,
+    parkBayLineGeo,
+    drainGrateGeo,
+    roadMarkingGeo,
+    roadMarkingMat,
+    streetSignPostGeo,
+    streetSignBoardGeo,
+    streetSignBoardMat
+  );
 
   const ground = new THREE.Mesh(groundGeo, pavingMat);
   ground.rotation.x = -Math.PI / 2;
@@ -1864,6 +1936,13 @@ export function buildLucellestraatWorld(
   road.receiveShadow = true;
   freezeStatic(road);
   scene.add(road);
+
+  // White painted "LUCELLESTRAAT" road stencil (matches Street View)
+  const roadMarkingMesh = new THREE.Mesh(roadMarkingGeo, roadMarkingMat);
+  roadMarkingMesh.rotation.x = -Math.PI / 2;
+  roadMarkingMesh.position.set(-4.8, 0.024, 12.1);
+  freezeStatic(roadMarkingMesh);
+  scene.add(roadMarkingMesh);
 
   const curbNear = new THREE.Mesh(curbGeo, concreteMat);
   curbNear.position.set(0, 0.035, 9.15);
@@ -1891,6 +1970,50 @@ export function buildLucellestraatWorld(
   dashesInst.computeBoundingSphere();
   freezeStatic(dashesInst);
   scene.add(dashesInst);
+
+  // White Amsterdam parking bay lines ("Parkeervakken") along opposite curb (instanced -> 1 draw call)
+  const parkBayXs = [-20, -14.5, -9, -3.5, 2, 7.5, 13, 18.5];
+  const parkBaysInst = new THREE.InstancedMesh(parkBayLineGeo, paintWhiteMat, parkBayXs.length);
+  parkBayXs.forEach((px, i) => {
+    dummy.position.set(px, 0.022, 14.32);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    parkBaysInst.setMatrixAt(i, dummy.matrix);
+  });
+  parkBaysInst.instanceMatrix.needsUpdate = true;
+  parkBaysInst.computeBoundingSphere();
+  freezeStatic(parkBaysInst);
+  scene.add(parkBaysInst);
+
+  // Cast-iron Amsterdam street drain grates ("Straatkolken") along both curbs (instanced -> 1 draw call)
+  const drainXs = [-16, -6, 4, 14, 22];
+  const drainsInst = new THREE.InstancedMesh(drainGrateGeo, darkMetalMat, drainXs.length * 2);
+  let drainIdx = 0;
+  drainXs.forEach((dx) => {
+    [9.42, 14.78].forEach((dz) => {
+      dummy.position.set(dx, 0.02, dz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      drainsInst.setMatrixAt(drainIdx++, dummy.matrix);
+    });
+  });
+  drainsInst.instanceMatrix.needsUpdate = true;
+  drainsInst.computeBoundingSphere();
+  freezeStatic(drainsInst);
+  scene.add(drainsInst);
+
+  // Classic dark navy-blue enamel Amsterdam street sign post at sidewalk corner
+  const streetSignPost = new THREE.Mesh(streetSignPostGeo, darkMetalMat);
+  streetSignPost.position.set(-14.6, 1.375, 8.82);
+  streetSignPost.castShadow = true;
+  const streetSignBoard = new THREE.Mesh(streetSignBoardGeo, streetSignBoardMat);
+  streetSignBoard.position.set(-14.6, 2.58, 8.82);
+  streetSignBoard.castShadow = true;
+  freezeStatic(streetSignPost);
+  freezeStatic(streetSignBoard);
+  scene.add(streetSignPost, streetSignBoard);
 
   // 2. Lucellestraat 1-35 Apartment Block (28m x 6.4m x 12m, authentic ochre brick + cream overstek)
   const buildingGroup = new THREE.Group();
@@ -1954,13 +2077,15 @@ export function buildLucellestraatWorld(
   const winFrameGeo = new THREE.BoxGeometry(1.44, 0.94, 0.1);
   const winPaneGeo = new THREE.BoxGeometry(1.3, 0.8, 0.12);
   const winMullionGeo = new THREE.BoxGeometry(0.08, 0.84, 0.14);
+  const winTransomGeo = new THREE.BoxGeometry(1.34, 0.07, 0.14);
   const winSillGeo = new THREE.BoxGeometry(1.5, 0.06, 0.18);
-  disposables.push(winFrameGeo, winPaneGeo, winMullionGeo, winSillGeo);
+  disposables.push(winFrameGeo, winPaneGeo, winMullionGeo, winTransomGeo, winSillGeo);
 
   const totalWin = windowCols.length * floorYs.length * 2;
   const frameInst = new THREE.InstancedMesh(winFrameGeo, frameMat, totalWin);
   const paneInst = new THREE.InstancedMesh(winPaneGeo, windowGlassMat, totalWin);
   const mullionInst = new THREE.InstancedMesh(winMullionGeo, frameMat, totalWin);
+  const transomInst = new THREE.InstancedMesh(winTransomGeo, frameMat, totalWin);
   const sillInst = new THREE.InstancedMesh(winSillGeo, sillMat, totalWin);
 
   let idx = 0;
@@ -1978,6 +2103,10 @@ export function buildLucellestraatWorld(
         dummy.updateMatrix();
         mullionInst.setMatrixAt(idx, dummy.matrix);
 
+        dummy.position.set(wx, fy + 0.16, side * 6.03);
+        dummy.updateMatrix();
+        transomInst.setMatrixAt(idx, dummy.matrix);
+
         dummy.position.set(wx, fy - 0.49, side * 6.06);
         dummy.updateMatrix();
         sillInst.setMatrixAt(idx, dummy.matrix);
@@ -1985,24 +2114,41 @@ export function buildLucellestraatWorld(
       }
     }
   }
-  [frameInst, paneInst, mullionInst, sillInst].forEach((inst) => {
+  [frameInst, paneInst, mullionInst, transomInst, sillInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
     inst.computeBoundingSphere();
     buildingGroup.add(inst);
   });
 
-  // 2c. Four Vertical Trappenhuis Stairwell Shafts & Curved Portiek Canopies ("Luifels", instanced: 16 -> 4 draw calls)
+  // 2c. Four Vertical Trappenhuis Stairwell Shafts, Horizontal Floor Bars & Portiek Canopies/Steps
   const shaftFrameGeo = new THREE.BoxGeometry(0.95, 4.75, 0.14);
   const shaftGlassGeo = new THREE.BoxGeometry(0.76, 4.58, 0.16);
+  const shaftBarGeo = new THREE.BoxGeometry(0.92, 0.1, 0.18);
   const doorGeo = new THREE.BoxGeometry(0.9, 1.85, 0.14);
   const canopyGeo = new THREE.CylinderGeometry(0.68, 0.68, 1.55, 14, 1, false, 0, Math.PI);
-  disposables.push(shaftFrameGeo, shaftGlassGeo, doorGeo, canopyGeo);
+  const portiekStepGeo = new THREE.BoxGeometry(1.45, 0.12, 0.65);
+  const hwaPipeGeo = new THREE.CylinderGeometry(0.048, 0.048, 6.2, 8);
+  const hwaHopperGeo = new THREE.BoxGeometry(0.24, 0.22, 0.18);
+  disposables.push(
+    shaftFrameGeo,
+    shaftGlassGeo,
+    shaftBarGeo,
+    doorGeo,
+    canopyGeo,
+    portiekStepGeo,
+    hwaPipeGeo,
+    hwaHopperGeo
+  );
 
   const shaftFrameInst = new THREE.InstancedMesh(shaftFrameGeo, frameMat, portiekXs.length);
   const shaftGlassInst = new THREE.InstancedMesh(shaftGlassGeo, windowGlassMat, portiekXs.length);
+  const shaftBarInst = new THREE.InstancedMesh(shaftBarGeo, frameMat, portiekXs.length * 3);
   const portiekDoorInst = new THREE.InstancedMesh(doorGeo, darkMetalMat, portiekXs.length);
   const portiekCanopyInst = new THREE.InstancedMesh(canopyGeo, aluminumMat, portiekXs.length);
+  const portiekStepsInst = new THREE.InstancedMesh(portiekStepGeo, plinthMat, portiekXs.length);
   portiekCanopyInst.castShadow = true;
 
+  let shaftBarIdx = 0;
   portiekXs.forEach((px, i) => {
     dummy.position.set(px, 3.65, 6.04);
     dummy.rotation.set(0, 0, 0);
@@ -2014,22 +2160,55 @@ export function buildLucellestraatWorld(
     dummy.updateMatrix();
     shaftGlassInst.setMatrixAt(i, dummy.matrix);
 
+    [2.65, 3.78, 4.92].forEach((by) => {
+      dummy.position.set(px, by, 6.07);
+      dummy.updateMatrix();
+      shaftBarInst.setMatrixAt(shaftBarIdx++, dummy.matrix);
+    });
+
     dummy.position.set(px, 0.95, 6.04);
     dummy.updateMatrix();
     portiekDoorInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(px, 0.06, 6.32);
+    dummy.updateMatrix();
+    portiekStepsInst.setMatrixAt(i, dummy.matrix);
 
     dummy.position.set(px, 2.02, 6.28);
     dummy.rotation.set(0, Math.PI / 2, Math.PI / 2);
     dummy.updateMatrix();
     portiekCanopyInst.setMatrixAt(i, dummy.matrix);
   });
-  [shaftFrameInst, shaftGlassInst, portiekDoorInst, portiekCanopyInst].forEach((inst) => {
+  [shaftFrameInst, shaftGlassInst, shaftBarInst, portiekDoorInst, portiekCanopyInst, portiekStepsInst].forEach(
+    (inst) => {
+      inst.instanceMatrix.needsUpdate = true;
+      inst.computeBoundingSphere();
+      buildingGroup.add(inst);
+    }
+  );
+
+  // Exterior zinc rainwater downpipes ("HWA regenpijpen") & collector hoppers along front facade
+  const hwaPipeXs = [-13.5, -7.1, -1.3, 4.3, 10.3, 13.5];
+  const hwaPipesInst = new THREE.InstancedMesh(hwaPipeGeo, aluminumMat, hwaPipeXs.length);
+  const hwaHoppersInst = new THREE.InstancedMesh(hwaHopperGeo, aluminumMat, hwaPipeXs.length);
+  hwaPipeXs.forEach((hx, i) => {
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.position.set(hx, 3.1, 6.07);
+    dummy.updateMatrix();
+    hwaPipesInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(hx, 6.08, 6.12);
+    dummy.updateMatrix();
+    hwaHoppersInst.setMatrixAt(i, dummy.matrix);
+  });
+  [hwaPipesInst, hwaHoppersInst].forEach((inst) => {
     inst.instanceMatrix.needsUpdate = true;
     inst.computeBoundingSphere();
     buildingGroup.add(inst);
   });
 
-  // 2d. Low Green Facade Hedge Strips ("Gevelgroen / Struiken", instanced: 5 -> 1 draw call)
+  // 2d. Low Green Facade Hedge Strips ("Gevelgroen / Struiken") + brick planter curbs (instanced -> 2 draw calls)
   const hedgeSegments: [number, number][] = [
     [-12.4, 2.4],
     [-7.5, 4.2],
@@ -2038,21 +2217,30 @@ export function buildLucellestraatWorld(
     [10.5, 5.6],
   ];
   const hedgeUnitGeo = new THREE.BoxGeometry(1, 0.56, 0.58);
-  disposables.push(hedgeUnitGeo);
+  const hedgeCurbGeo = new THREE.BoxGeometry(1, 0.14, 0.72);
+  disposables.push(hedgeUnitGeo, hedgeCurbGeo);
   const hedgesInst = new THREE.InstancedMesh(hedgeUnitGeo, hedgeMat, hedgeSegments.length);
+  const hedgeCurbsInst = new THREE.InstancedMesh(hedgeCurbGeo, souterrainBrickMat, hedgeSegments.length);
   hedgeSegments.forEach(([hx, hw], i) => {
-    dummy.position.set(hx, 0.28, 6.45);
+    dummy.position.set(hx, 0.34, 6.45);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(hw, 1, 1);
     dummy.updateMatrix();
     hedgesInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(hx, 0.07, 6.46);
+    dummy.scale.set(hw + 0.16, 1, 1);
+    dummy.updateMatrix();
+    hedgeCurbsInst.setMatrixAt(i, dummy.matrix);
   });
   hedgesInst.castShadow = true;
   hedgesInst.receiveShadow = true;
-  hedgesInst.instanceMatrix.needsUpdate = true;
-  hedgesInst.computeBoundingSphere();
-  freezeStatic(hedgesInst);
-  scene.add(hedgesInst);
+  [hedgesInst, hedgeCurbsInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    freezeStatic(inst);
+    scene.add(inst);
+  });
 
   // Street Sign Plaque mounted cleanly on front fascia
   const signGeo = new THREE.PlaneGeometry(3.8, 1.15);
@@ -2650,17 +2838,110 @@ export function buildLucellestraatWorld(
     -0.2
   );
 
-  // 6. Natural Amsterdam Street Perimeter: Instanced Trees & Streetlamps (no boxed void wall!)
-  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 3.2, 8);
-  const crownGeo = new THREE.DodecahedronGeometry(1.9, 1);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.9 });
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.85 });
+  // 6. Natural Amsterdam Street Context: Neighboring Row Blocks, Elm/Linden Trees & Streetlamps
+  // 6a. Flanking Amsterdam-West Row Houses ("Buurblokken" outside playable limits, low draw calls)
+  const neighborRedBrickMat = new THREE.MeshStandardMaterial({
+    map: brickTex,
+    bumpMap: brickBumpTex,
+    bumpScale: 0.02,
+    color: 0xc2856d,
+    roughness: 0.86,
+  });
+  const neighborDarkBrickMat = new THREE.MeshStandardMaterial({
+    map: brickTex,
+    bumpMap: brickBumpTex,
+    bumpScale: 0.02,
+    color: 0xa68976,
+    roughness: 0.86,
+  });
+  const nNorthBodyGeo = new THREE.BoxGeometry(13.5, 6.1, 11.6);
+  const nNorthTrimGeo = new THREE.BoxGeometry(14.0, 0.26, 12.2);
+  const nSouthBodyGeo = new THREE.BoxGeometry(13.5, 5.4, 7.2);
+  const nSouthTrimGeo = new THREE.BoxGeometry(14.0, 0.24, 7.8);
+  disposables.push(
+    neighborRedBrickMat,
+    neighborDarkBrickMat,
+    nNorthBodyGeo,
+    nNorthTrimGeo,
+    nSouthBodyGeo,
+    nSouthTrimGeo
+  );
+
+  const neighborBlocksGroup = new THREE.Group();
+  [
+    { x: -32.8, z: 0, bodyGeo: nNorthBodyGeo, trimGeo: nNorthTrimGeo, h: 6.1, mat: neighborRedBrickMat, faceZ: 5.82 },
+    { x: 32.8, z: 0, bodyGeo: nNorthBodyGeo, trimGeo: nNorthTrimGeo, h: 6.1, mat: neighborDarkBrickMat, faceZ: 5.82 },
+    { x: -32.8, z: 25.4, bodyGeo: nSouthBodyGeo, trimGeo: nSouthTrimGeo, h: 5.4, mat: neighborDarkBrickMat, faceZ: 21.78 },
+    { x: 32.8, z: 25.4, bodyGeo: nSouthBodyGeo, trimGeo: nSouthTrimGeo, h: 5.4, mat: neighborRedBrickMat, faceZ: 21.78 },
+  ].forEach((nb) => {
+    const body = new THREE.Mesh(nb.bodyGeo, nb.mat);
+    body.position.set(nb.x, nb.h / 2, nb.z);
+    body.receiveShadow = true;
+    const trim = new THREE.Mesh(nb.trimGeo, overstekMat);
+    trim.position.set(nb.x, nb.h - 0.14, nb.z);
+    neighborBlocksGroup.add(body, trim);
+  });
+
+  // Instanced windows on flanking Amsterdam blocks (2 draw calls total)
+  const nWinPositions: Array<[number, number, number]> = [];
+  for (const bx of [-32.8, 32.8]) {
+    for (const ox of [-4.4, -1.6, 1.6, 4.4]) {
+      for (const fy of [1.45, 2.75, 4.05]) {
+        nWinPositions.push([bx + ox, fy, 5.83]);
+        nWinPositions.push([bx + ox, fy, 21.77]);
+      }
+      nWinPositions.push([bx + ox, 5.15, 5.83]);
+    }
+  }
+  const nFrameInst = new THREE.InstancedMesh(winFrameGeo, frameMat, nWinPositions.length);
+  const nPaneInst = new THREE.InstancedMesh(winPaneGeo, windowGlassMat, nWinPositions.length);
+  nWinPositions.forEach(([wx, wy, wz], i) => {
+    dummy.position.set(wx, wy, wz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    nFrameInst.setMatrixAt(i, dummy.matrix);
+    nPaneInst.setMatrixAt(i, dummy.matrix);
+  });
+  [nFrameInst, nPaneInst].forEach((inst) => {
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    neighborBlocksGroup.add(inst);
+  });
+  freezeStatic(neighborBlocksGroup);
+  scene.add(neighborBlocksGroup);
+
+  // 6b. Authentic Multi-Cluster Amsterdam Elm/Linden Trees ("Iepen & Lindes")
+  const mainStemGeo = new THREE.CylinderGeometry(0.16, 0.27, 2.6, 8);
+  const branchLeftGeo = new THREE.CylinderGeometry(0.08, 0.14, 1.45, 7);
+  const branchRightGeo = new THREE.CylinderGeometry(0.08, 0.13, 1.35, 7);
+  const branchParts = [
+    mainStemGeo.clone().translate(0, 1.3, 0),
+    branchLeftGeo.clone().rotateZ(0.46).translate(-0.34, 2.85, 0.08),
+    branchRightGeo.clone().rotateZ(-0.42).translate(0.32, 2.78, -0.08),
+  ].map((g) => (g.index ? g.toNonIndexed() : g));
+  const trunkGeo = mergeGeometries(branchParts, false) ?? mainStemGeo.clone();
+  trunkGeo.computeBoundingSphere();
+  branchParts.forEach((g) => g.dispose());
+  mainStemGeo.dispose();
+  branchLeftGeo.dispose();
+  branchRightGeo.dispose();
+
+  const crownGeo = new THREE.IcosahedronGeometry(1.45, 1);
+  const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.92 });
+  const crownMat = new THREE.MeshStandardMaterial({ map: foliageTex, color: 0xffffff, roughness: 0.85 });
   disposables.push(trunkGeo, crownGeo, trunkMat, crownMat);
 
-  const treeCoords: [number, number][] = [];
+  const treeCoords: [number, number][] = [
+    [-20.8, 17.5],
+    [-8.4, 17.5],
+    [2.0, 17.5],
+    [14.5, 17.5],
+    [21.2, 17.5],
+  ];
   for (let x = -32; x <= 32; x += 9) {
     treeCoords.push([x, -16]);
-    treeCoords.push([x, 20]);
+    treeCoords.push([x, 31]);
   }
   for (let z = -10; z <= 14; z += 8) {
     treeCoords.push([-24, z]);
@@ -2668,23 +2949,40 @@ export function buildLucellestraatWorld(
   }
 
   const trunksInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCoords.length);
-  const crownsInst = new THREE.InstancedMesh(crownGeo, crownMat, treeCoords.length);
+  const crownsInst = new THREE.InstancedMesh(crownGeo, crownMat, treeCoords.length * 3);
   const tint = new THREE.Color();
+  const crownOffsets: Array<[number, number, number, number]> = [
+    [0, 3.85, 0, 1.08],
+    [-0.78, 3.45, 0.45, 0.78],
+    [0.82, 3.5, -0.4, 0.82],
+  ];
 
+  let crownIdx = 0;
   treeCoords.forEach(([tx, tz], i) => {
-    const s = 0.85 + ((i * 37) % 30) / 100; // ±15% natural scale variation
-    dummy.position.set(tx, 1.6 * s, tz);
+    const s = 0.88 + ((i * 37) % 28) / 100;
+    const yaw = (i * 1.15) % (Math.PI * 2);
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+
+    dummy.position.set(tx, 0, tz);
     dummy.scale.set(s, s, s);
-    dummy.rotation.set(0, (i * 1.1) % Math.PI, 0);
+    dummy.rotation.set(0, yaw, 0);
     dummy.updateMatrix();
     trunksInst.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(tx, 3.8 * s, tz);
-    dummy.updateMatrix();
-    crownsInst.setMatrixAt(i, dummy.matrix);
+    crownOffsets.forEach(([ox, oy, oz, cs], k) => {
+      const rx = ox * cosY - oz * sinY;
+      const rz = ox * sinY + oz * cosY;
+      dummy.position.set(tx + rx * s, oy * s, tz + rz * s);
+      dummy.scale.set(s * cs * 1.08, s * cs * 0.92, s * cs * 1.05);
+      dummy.rotation.set(0, yaw + k * 0.9, 0);
+      dummy.updateMatrix();
+      crownsInst.setMatrixAt(crownIdx, dummy.matrix);
 
-    tint.setHSL(0.24 + ((i % 4) - 1.5) * 0.02, 0.45, 0.25 + (i % 3) * 0.04);
-    crownsInst.setColorAt(i, tint);
+      tint.setHSL(0.24 + (((i + k) % 5) - 2) * 0.015, 0.25, 0.78 + ((i + k) % 3) * 0.08);
+      crownsInst.setColorAt(crownIdx, tint);
+      crownIdx++;
+    });
   });
   trunksInst.instanceMatrix.needsUpdate = true;
   crownsInst.instanceMatrix.needsUpdate = true;
