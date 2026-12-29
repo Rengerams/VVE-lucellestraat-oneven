@@ -232,6 +232,7 @@ interface GameCanvasProps {
   resetToken: number;
   summonNpcToken?: number;
   overlayActive?: boolean;
+  paused?: boolean;
   completeStuntItem?: CompleteStuntPayload | null;
   bossResult?: BossResultPayload | null;
   onTriggerStunt?: (itemId: string) => void;
@@ -388,6 +389,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   resetToken,
   summonNpcToken = 0,
   overlayActive = false,
+  paused = false,
   completeStuntItem = null,
   bossResult = null,
   onTriggerStunt,
@@ -408,6 +410,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const renderScaleRef = useRef<number>(renderScale);
   const cinematicModeRef = useRef(cinematicMode);
   const overlayActiveRef = useRef(overlayActive);
+  const pausedRef = useRef(paused);
   const onSnapshotRef = useRef(onSnapshot);
   const onGtaLockChangeRef = useRef(onGtaLockChange);
   const onTriggerStuntRef = useRef(onTriggerStunt);
@@ -423,6 +426,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   renderScaleRef.current = renderScale;
   cinematicModeRef.current = cinematicMode;
   overlayActiveRef.current = overlayActive;
+  pausedRef.current = paused;
   onSnapshotRef.current = onSnapshot;
   onGtaLockChangeRef.current = onGtaLockChange;
   onTriggerStuntRef.current = onTriggerStunt;
@@ -436,8 +440,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const applyQualityRef = useRef<((force?: boolean) => void) | null>(null);
   const completeStuntHandlerRef = useRef<((id: string, bonus: number) => void) | null>(null);
   const bossResultHandlerRef = useRef<((res: BossResultPayload) => void) | null>(null);
+  const resumeLoopRef = useRef<(() => void) | null>(null);
   const lastStuntTokenRef = useRef(0);
   const lastBossTokenRef = useRef(0);
+
+  useEffect(() => {
+    if (!paused) {
+      resumeLoopRef.current?.();
+    }
+  }, [paused]);
 
   useEffect(() => {
     if (resetToken > 0 && resetHandlerRef.current) {
@@ -2188,8 +2199,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       frameId = window.setTimeout(poll, 5);
     }
 
+    let loopActive = false;
+
     function tick() {
       if (disposed) return;
+      if (pausedRef.current && didSignalReadyRef.current) {
+        loopActive = false;
+        return;
+      }
+      loopActive = true;
 
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
@@ -3410,6 +3428,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       emitSnapshot(false);
 
+      if (pausedRef.current && didSignalReadyRef.current) {
+        loopActive = false;
+        return;
+      }
+
       if (isSoftwareGl) {
         afterDraw(tick);
       } else {
@@ -3417,11 +3440,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
     }
 
+    resumeLoopRef.current = () => {
+      if (disposed || pausedRef.current || loopActive) return;
+      clock.getDelta();
+      loopActive = true;
+      frameId = requestAnimationFrame(tick);
+    };
+
     emitSnapshot(true);
     tick();
 
     return () => {
       disposed = true;
+      resumeLoopRef.current = null;
       gameAudio.stopEngine();
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);

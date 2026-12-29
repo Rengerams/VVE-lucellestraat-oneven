@@ -367,6 +367,20 @@ export default function App() {
       return false;
     }
   });
+  const [gameActivated, setGameActivated] = useState<boolean>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'dossier') return false;
+      return window.localStorage.getItem(MODE_PREF_KEY) !== 'dossier';
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (!dossierOpen) {
+      setGameActivated(true);
+    }
+  }, [dossierOpen]);
   const [showEpicIntro, setShowEpicIntro] = useState<boolean>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -1049,56 +1063,59 @@ export default function App() {
           </button>
         </div>
       )}
-      {/* Isolated Full-Viewport 3D WebGL Canvas */}
-      <ErrorBoundary
-        fullScreen
-        title="3D-wereld kon niet worden geladen"
-        description="WebGL is niet beschikbaar of liep vast. Je kunt het VvE-dossier direct blijven gebruiken."
-        retryLabel="3D opnieuw laden"
-        secondaryActionLabel="Open VvE Dossier"
-        onSecondaryAction={() => {
-          setShowEpicIntro(false);
-          setDossierOpen(true);
-        }}
-      >
-        <Suspense
-          fallback={
-            <div className="flex h-full w-full items-center justify-center bg-[#0a0f18]" />
-          }
+      {/* Isolated Full-Viewport 3D WebGL Canvas (only mounted once user enters 3D mode) */}
+      {gameActivated && (
+        <ErrorBoundary
+          fullScreen
+          title="3D-wereld kon niet worden geladen"
+          description="WebGL is niet beschikbaar of liep vast. Je kunt het VvE-dossier direct blijven gebruiken."
+          retryLabel="3D opnieuw laden"
+          secondaryActionLabel="Open VvE Dossier"
+          onSecondaryAction={() => {
+            setShowEpicIntro(false);
+            setDossierOpen(true);
+          }}
         >
-          <GameCanvas
-            phase={phase}
-            cameraPreset={cameraPreset}
-            mood={mood}
-            qualityMode={qualityMode}
-            renderScale={renderScale}
-            cinematicMode={cinematicMode}
-            resetToken={resetToken}
-            summonNpcToken={summonNpcToken}
-            overlayActive={
-              !!activeStuntId ||
-              bossState.open ||
-              dossierOpen ||
-              showEpicIntro ||
-              miniGamePickerOpen ||
-              bingoOpen ||
-              hudPhotoOpen ||
-              justenReentranceOpen ||
-              !!lightboxPhoto
+          <Suspense
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-[#0a0f18]" />
             }
-            completeStuntItem={completeStuntItem}
-            bossResult={bossResult}
-            onTriggerStunt={handleTriggerStunt}
-            onTriggerBoss={handleTriggerBoss}
-            onRestoreMood={setMood}
-            virtualInputRef={virtualInputRef}
-            actionQueueRef={actionQueueRef}
-            onSnapshot={handleSnapshot}
-            onGtaLockChange={setGtaLocked}
-            onReady={() => setSceneReady(true)}
-          />
-        </Suspense>
-      </ErrorBoundary>
+          >
+            <GameCanvas
+              phase={phase}
+              cameraPreset={cameraPreset}
+              mood={mood}
+              qualityMode={qualityMode}
+              renderScale={renderScale}
+              cinematicMode={cinematicMode}
+              resetToken={resetToken}
+              summonNpcToken={summonNpcToken}
+              paused={dossierOpen}
+              overlayActive={
+                !!activeStuntId ||
+                bossState.open ||
+                dossierOpen ||
+                showEpicIntro ||
+                miniGamePickerOpen ||
+                bingoOpen ||
+                hudPhotoOpen ||
+                justenReentranceOpen ||
+                !!lightboxPhoto
+              }
+              completeStuntItem={completeStuntItem}
+              bossResult={bossResult}
+              onTriggerStunt={handleTriggerStunt}
+              onTriggerBoss={handleTriggerBoss}
+              onRestoreMood={setMood}
+              virtualInputRef={virtualInputRef}
+              actionQueueRef={actionQueueRef}
+              onSnapshot={handleSnapshot}
+              onGtaLockChange={setGtaLocked}
+              onReady={() => setSceneReady(true)}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       <CinematicOverlay
         enabled={cinematicMode && !showEpicIntro && !dossierOpen}
