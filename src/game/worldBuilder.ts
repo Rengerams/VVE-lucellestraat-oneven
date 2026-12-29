@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { clothing, faceGeometry } from './characterGeometry';
+import { addCityBackdrop, apartmentWindows, buildingBox, createCanopy } from './architecture';
 import {
   ALV_PODIUM_POS,
   BUILDING_BOUNDS,
@@ -34,7 +36,7 @@ import { createCarPalette, createCinematicCar } from './carFactory';
 import type { CarActor } from './carFactory';
 import { buildCarMission, CarMissionController } from './carMission';
 import { buildStreetLife, StreetLifeController } from './streetLife';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function freezeStatic(obj: THREE.Object3D) {
   obj.traverse((child) => {
@@ -90,6 +92,8 @@ function loadDownscaledTexture(
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, tw, th);
+      // A WebGL texture allocated for the 4x4 placeholder cannot grow in place.
+      tex.dispose();
       tex.image = canvas;
       tex.needsUpdate = true;
     }
@@ -129,6 +133,15 @@ export interface WorldContext {
   hazards: HazardActor[];
   npcs: NpcActor[];
   cars: CarActor[];
+  surfaces: {
+    masonry: THREE.MeshStandardMaterial[];
+    sidewalk: THREE.MeshStandardMaterial;
+    road: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+    roof: THREE.MeshStandardMaterial;
+    windows: THREE.MeshStandardMaterial;
+    lamps: THREE.MeshStandardMaterial;
+    leaves: THREE.InstancedMesh;
+  };
   cinematicSky: THREE.CanvasTexture;
   sunSprite: THREE.Sprite;
   podiumRing: THREE.Mesh;
@@ -219,8 +232,8 @@ function createPlayerRig(shadowTex: THREE.CanvasTexture, disposables: Array<{ di
   root.add(shadowPlane);
 
   // Legs (bottom-center pivot at hip y=0.78)
-  const legGeo = new THREE.BoxGeometry(0.22, 0.64, 0.24);
-  const bootGeo = new THREE.BoxGeometry(0.24, 0.16, 0.34);
+  const legGeo = clothing.trousers();
+  const bootGeo = clothing.shoe();
   disposables.push(legGeo, bootGeo);
 
   const makeLeg = (xOffset: number) => {
@@ -230,19 +243,19 @@ function createPlayerRig(shadowTex: THREE.CanvasTexture, disposables: Array<{ di
     leg.position.y = -0.32;
     leg.castShadow = true;
     const boot = new THREE.Mesh(bootGeo, bootMat);
-    boot.position.set(0, -0.7, 0.05);
+    boot.position.set(0, -0.71, 0.04);
     boot.castShadow = true;
     legPivot.add(leg, boot);
     return legPivot;
   };
 
-  const leftLeg = makeLeg(-0.14);
-  const rightLeg = makeLeg(0.14);
+  const leftLeg = makeLeg(-0.111);
+  const rightLeg = makeLeg(0.111);
   root.add(leftLeg, rightLeg);
 
   // Torso + Safety Vest + Reflective Stripes
-  const torsoGeo = new THREE.BoxGeometry(0.56, 0.66, 0.32);
-  const stripeGeo = new THREE.BoxGeometry(0.58, 0.08, 0.34);
+  const torsoGeo = clothing.jacket();
+  const stripeGeo = new THREE.CylinderGeometry(0.232, 0.225, 0.065, 24).scale(1, 1, 0.62);
   disposables.push(torsoGeo, stripeGeo);
 
   const torso = new THREE.Mesh(torsoGeo, vestMat);
@@ -252,14 +265,32 @@ function createPlayerRig(shadowTex: THREE.CanvasTexture, disposables: Array<{ di
 
   const stripe = new THREE.Mesh(stripeGeo, stripeMat);
   stripe.position.y = 1.02;
-  root.add(stripe);
+  const collarGeo = clothing.collar();
+  const collar = new THREE.Mesh(collarGeo, navyMat);
+  collar.position.y = 1.43;
+  const beltGeo = new THREE.CylinderGeometry(0.232, 0.232, 0.066, 24).scale(1, 1, 0.63);
+  const belt = new THREE.Mesh(beltGeo, bootMat);
+  belt.position.y = 0.865;
+  const fastenerGeo = new THREE.BoxGeometry(0.078, 0.048, 0.02);
+  const fastener = new THREE.Mesh(fastenerGeo, stripeMat);
+  fastener.position.set(0, 0.865, 0.146);
+  // Follow the chest and shoulders on both sides of the jacket.
+  const contour = [[0.232, 1.04], [0.25, 1.24], [0.256, 1.34], [0.224, 1.40], [0.126, 1.45]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const bands = [0.55, -0.55, Math.PI + 0.55, Math.PI - 0.55].map(angle =>
+    new THREE.LatheGeometry(contour, 4, angle - 0.135, 0.27).scale(1, 1, 0.61)
+  );
+  const bandsGeo = mergeGeometries(bands)!;
+  bands.forEach(b => b.dispose());
+  root.add(stripe, collar, belt, fastener, new THREE.Mesh(bandsGeo, stripeMat));
+  disposables.push(collarGeo, beltGeo, fastenerGeo, bandsGeo);
 
   // Arms
-  const armGeo = new THREE.BoxGeometry(0.17, 0.56, 0.19);
+  const armGeo = clothing.sleeve();
   disposables.push(armGeo);
 
   const leftArm = new THREE.Group();
-  leftArm.position.set(-0.38, 1.38, 0);
+  leftArm.position.set(-0.291, 1.34, 0);
   const leftArmMesh = new THREE.Mesh(armGeo, navyMat);
   leftArmMesh.position.y = -0.24;
   leftArmMesh.castShadow = true;
@@ -274,34 +305,42 @@ function createPlayerRig(shadowTex: THREE.CanvasTexture, disposables: Array<{ di
   leftArm.add(leftArmMesh, board, sheet);
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(0.38, 1.38, 0);
+  rightArm.position.set(0.291, 1.34, 0);
   const rightArmMesh = new THREE.Mesh(armGeo, navyMat);
   rightArmMesh.position.y = -0.24;
   rightArmMesh.castShadow = true;
   rightArm.add(rightArmMesh);
 
+  const gloveGeo = clothing.hand();
+  disposables.push(gloveGeo);
+  for (const arm of [leftArm, rightArm]) {
+    const glove = new THREE.Mesh(gloveGeo, bootMat);
+    glove.position.y = -0.55;
+    arm.add(glove);
+  }
   root.add(leftArm, rightArm);
 
   // Head + Hard Hat + Headlamp
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 1.66, 0);
-  const headGeo = new THREE.BoxGeometry(0.34, 0.34, 0.34);
-  const hatDomeGeo = new THREE.CylinderGeometry(0.22, 0.25, 0.18, 16);
-  const hatBrimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.03, 16);
+  const { head: headGeo, hair, features } = faceGeometry();
+  const hatDomeGeo = clothing.hardHat();
+  const hatBrimGeo = new THREE.CylinderGeometry(0.19, 0.2, 0.02, 24).scale(1, 1, 1.18);
   const lampGeo = new THREE.BoxGeometry(0.12, 0.08, 0.08);
-  disposables.push(headGeo, hatDomeGeo, hatBrimGeo, lampGeo);
+  disposables.push(headGeo, hair, features, hatDomeGeo, hatBrimGeo, lampGeo);
 
   const head = new THREE.Mesh(headGeo, skinMat);
   head.castShadow = true;
   const hatDome = new THREE.Mesh(hatDomeGeo, helmetMat);
-  hatDome.position.y = 0.21;
+  hatDome.position.y = 0.186;
   hatDome.castShadow = true;
   const hatBrim = new THREE.Mesh(hatBrimGeo, helmetMat);
-  hatBrim.position.y = 0.13;
+  hatBrim.position.set(0, 0.104, 0.025);
   const headlamp = new THREE.Mesh(lampGeo, lampMat);
-  headlamp.position.set(0, 0.22, 0.23);
+  headlamp.position.set(0, 0.16, 0.194);
 
-  headGroup.add(head, hatDome, hatBrim, headlamp);
+  headGroup.add(head, new THREE.Mesh(hair, bootMat), new THREE.Mesh(features, bootMat),
+    hatDome, hatBrim, headlamp);
   root.add(headGroup);
 
   return { root, leftLeg, rightLeg, leftArm, rightArm, headGroup };
@@ -316,7 +355,7 @@ function createChimneyGroup(
 ): THREE.Group {
   const group = new THREE.Group();
 
-  const baseGeo = new THREE.BoxGeometry(1.3, 1.45, 0.9);
+  const baseGeo = buildingBox(1.3, 1.45, 0.9);
   const flashingGeo = new THREE.BoxGeometry(1.55, 0.14, 1.15);
   const capGeo = new THREE.BoxGeometry(1.42, 0.14, 1.02);
   const flueGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.35, 12);
@@ -453,9 +492,9 @@ function createAlvPodium(
   });
 
   // Two multi-part officials behind the table: Geert Bolsenbroek & T. Soomers
-  const torsoGeo = new THREE.BoxGeometry(0.55, 0.72, 0.32);
-  const headGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
-  const hairGeo = new THREE.BoxGeometry(0.34, 0.1, 0.34);
+  const torsoGeo = clothing.jacket();
+  const { head: headGeo, hair: hairGeo, features } = faceGeometry();
+  disposables.push(features);
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.75 });
   const namePlateGeo = new THREE.BoxGeometry(1.18, 0.28, 0.06);
   const blankStackGeo = new THREE.BoxGeometry(0.38, 0.12, 0.28);
@@ -490,10 +529,12 @@ function createAlvPodium(
     head.position.set(ox, 1.78, -0.45);
     head.castShadow = true;
     const hair = new THREE.Mesh(hairGeo, hairMat);
-    hair.position.set(ox, 1.96, -0.45);
+    hair.position.copy(head.position);
+    const face = new THREE.Mesh(features, suitMat);
+    face.position.copy(head.position);
     const nameplate = new THREE.Mesh(namePlateGeo, i === 0 ? nameLMat : nameRMat);
     nameplate.position.set(ox, 0.72, 0.76);
-    group.add(body, head, hair, nameplate);
+    group.add(body, head, hair, face, nameplate);
   });
 
   // Red "VERWORPEN" stamp in front of Bolsenbroek + blank page 4 stack in front of Soomers
@@ -1869,6 +1910,7 @@ export function buildLucellestraatWorld(
   // Shared Architectural Materials
   const brickMat = new THREE.MeshStandardMaterial({
     map: brickTex,
+    vertexColors: true,
     bumpMap: brickBumpTex,
     bumpScale: 0.025,
     roughness: 0.85,
@@ -1880,7 +1922,7 @@ export function buildLucellestraatWorld(
     metalness: 0.06,
   });
   const plinthMat = new THREE.MeshStandardMaterial({ color: 0xd8d5ce, roughness: 0.82 });
-  const overstekMat = new THREE.MeshStandardMaterial({ color: 0xede6cf, roughness: 0.58 });
+  const overstekMat = new THREE.MeshStandardMaterial({ color: 0xd3cbb6, roughness: 0.58 });
   const roofMat = new THREE.MeshStandardMaterial({ map: bitumenTex, roughness: 0.78, metalness: 0.08 });
   const pavingMat = new THREE.MeshStandardMaterial({
     map: pavingTex,
@@ -1899,15 +1941,10 @@ export function buildLucellestraatWorld(
   const aluminumMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85 });
   const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.72 });
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.82, metalness: 0.05 });
-  const windowGlassMat = new THREE.MeshStandardMaterial({
-    map: windowGlassTex,
-    color: 0xe2e8f0,
-    roughness: 0.14,
-    metalness: 0.58,
-  });
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
+  const windowGlassMat = apartmentWindows(windowGlassTex);
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xe0ded3, roughness: 0.48 });
   const sillMat = new THREE.MeshStandardMaterial({ color: 0x4b3d33, roughness: 0.78 });
-  const hedgeMat = new THREE.MeshStandardMaterial({ map: foliageTex, color: 0xffffff, roughness: 0.86 });
+  const hedgeMat = new THREE.MeshStandardMaterial({ map: foliageTex, color: 0xb5c6a9, roughness: 0.86 });
   const paintWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
   const rampMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.35 });
   disposables.push(
@@ -2054,8 +2091,8 @@ export function buildLucellestraatWorld(
 
   // 2. Lucellestraat 1-35 Apartment Block (28m x 6.4m x 12m, authentic ochre brick + cream overstek)
   const buildingGroup = new THREE.Group();
-  const bodyGeo = new THREE.BoxGeometry(28, BUILDING_BOUNDS.roofY, 12);
-  const roofDeckGeo = new THREE.BoxGeometry(28.05, 0.18, 12.05);
+  const bodyGeo = buildingBox(28, BUILDING_BOUNDS.roofY, 12);
+  const roofDeckGeo = buildingBox(28.05, 0.18, 12.05, true);
   const overstekGeo = new THREE.BoxGeometry(28.75, 0.28, 12.85);
   const plinthGeo = new THREE.BoxGeometry(28.12, 0.26, 12.12);
   const souterrainStripGeo = new THREE.BoxGeometry(28.08, 0.56, 12.06);
@@ -2106,6 +2143,17 @@ export function buildLucellestraatWorld(
   roofDeck.receiveShadow = true;
   buildingGroup.add(roofDeck);
 
+  // Overlaps of the rolled bitumen, slightly raised above the granular roof.
+  const seamGeo = new THREE.BoxGeometry(27.85, 0.009, 0.04);
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x242427, roughness: 0.65 });
+  const seams = new THREE.InstancedMesh(seamGeo, seamMat, 11);
+  for (let i = 0; i < seams.count; i++) {
+    seams.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, BUILDING_BOUNDS.roofY + 0.014, i - 5));
+  }
+  seams.receiveShadow = true;
+  disposables.push(seamGeo, seamMat, seams);
+  buildingGroup.add(seams);
+
   // 2b. Authentic White Kunststof Kozijnen Windows (4 residential storeys above souterrain)
   const portiekXs = [-10.5, -4.5, 1.5, 6.8];
   const windowCols = [-12.6, -7.8, -6.2, -2.4, -0.5, 3.6, 5.1, 9.2, 11.4];
@@ -2151,7 +2199,9 @@ export function buildLucellestraatWorld(
       }
     }
   }
+  sillInst.castShadow = true;
   [frameInst, paneInst, mullionInst, transomInst, sillInst].forEach((inst) => {
+    inst.receiveShadow = true;
     inst.instanceMatrix.needsUpdate = true;
     inst.computeBoundingSphere();
     buildingGroup.add(inst);
@@ -2225,7 +2275,7 @@ export function buildLucellestraatWorld(
   );
 
   // Exterior zinc rainwater downpipes ("HWA regenpijpen") & collector hoppers along front facade
-  const hwaPipeXs = [-13.5, -7.1, -1.3, 4.3, 10.3, 13.5];
+  const hwaPipeXs = [-13.5, -7, -1.45, 4.35, 10.3, 13.5];
   const hwaPipesInst = new THREE.InstancedMesh(hwaPipeGeo, aluminumMat, hwaPipeXs.length);
   const hwaHoppersInst = new THREE.InstancedMesh(hwaHopperGeo, aluminumMat, hwaPipeXs.length);
   hwaPipeXs.forEach((hx, i) => {
@@ -2324,7 +2374,7 @@ export function buildLucellestraatWorld(
     [5.5, -3.6],
     [0.8, -3.8],
   ];
-  const chBaseGeo = new THREE.BoxGeometry(1.3, 1.45, 0.9);
+  const chBaseGeo = buildingBox(1.3, 1.45, 0.9);
   const chFlashGeo = new THREE.BoxGeometry(1.55, 0.14, 1.15);
   const chCapGeo = new THREE.BoxGeometry(1.42, 0.14, 1.02);
   const chFlueGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.35, 12);
@@ -2879,6 +2929,7 @@ export function buildLucellestraatWorld(
   // 6a. Flanking Amsterdam-West Row Houses ("Buurblokken" outside playable limits, low draw calls)
   const neighborRedBrickMat = new THREE.MeshStandardMaterial({
     map: brickTex,
+    vertexColors: true,
     bumpMap: brickBumpTex,
     bumpScale: 0.02,
     color: 0xc2856d,
@@ -2886,14 +2937,15 @@ export function buildLucellestraatWorld(
   });
   const neighborDarkBrickMat = new THREE.MeshStandardMaterial({
     map: brickTex,
+    vertexColors: true,
     bumpMap: brickBumpTex,
     bumpScale: 0.02,
     color: 0xa68976,
     roughness: 0.86,
   });
-  const nNorthBodyGeo = new THREE.BoxGeometry(13.5, 6.1, 11.6);
+  const nNorthBodyGeo = buildingBox(13.5, 6.1, 11.6);
   const nNorthTrimGeo = new THREE.BoxGeometry(14.0, 0.26, 12.2);
-  const nSouthBodyGeo = new THREE.BoxGeometry(13.5, 5.4, 7.2);
+  const nSouthBodyGeo = buildingBox(13.5, 5.4, 7.2);
   const nSouthTrimGeo = new THREE.BoxGeometry(14.0, 0.24, 7.8);
   disposables.push(
     neighborRedBrickMat,
@@ -2966,7 +3018,7 @@ export function buildLucellestraatWorld(
 
   const crownGeo = new THREE.IcosahedronGeometry(1.45, 1);
   const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.92 });
-  const crownMat = new THREE.MeshStandardMaterial({ map: foliageTex, color: 0xffffff, roughness: 0.85 });
+  const crownMat = new THREE.MeshStandardMaterial({ map: foliageTex, color: 0xb5c6a9, roughness: 0.85 });
   disposables.push(trunkGeo, crownGeo, trunkMat, crownMat);
 
   const treeCoords: [number, number][] = [
@@ -3028,7 +3080,11 @@ export function buildLucellestraatWorld(
   if (crownsInst.instanceColor) crownsInst.instanceColor.needsUpdate = true;
   freezeStatic(trunksInst);
   freezeStatic(crownsInst);
-  scene.add(trunksInst, crownsInst);
+  trunksInst.castShadow = crownsInst.castShadow = true;
+  trunksInst.receiveShadow = crownsInst.receiveShadow = true;
+  const leaves = createCanopy(crownsInst, disposables);
+  scene.add(trunksInst, crownsInst, leaves);
+  addCityBackdrop(scene, disposables);
 
   // Streetlamps (instanced poles + emissive globes: 8 -> 2 draw calls)
   const poleGeo = new THREE.CylinderGeometry(0.08, 0.12, 4.4, 8);
@@ -3181,6 +3237,15 @@ export function buildLucellestraatWorld(
     hazards,
     npcs,
     cars,
+    surfaces: {
+      masonry: [brickMat, neighborRedBrickMat, neighborDarkBrickMat],
+      sidewalk: pavingMat,
+      road,
+      roof: roofMat,
+      windows: windowGlassMat,
+      lamps: globeMat,
+      leaves,
+    },
     cinematicSky: skyTex,
     sunSprite,
     podiumRing,

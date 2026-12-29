@@ -1,6 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createStreetGraphics } from './streetGraphics';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { gameAudio } from './audio';
 import { JVB_EXCUSE_GENERATOR } from '../data/bingoData';
 import { createFloatingPopups, createParticleSystem, createRainSystem } from './fx';
@@ -84,12 +89,12 @@ const MOOD_PRESETS: Record<
     fogDensity: 0.0085,
     hemiSky: 0xcce6ff,
     hemiGround: 0x8a7d6d,
-    hemiIntensity: 1.15,
+    hemiIntensity: 0.68,
     keyColor: 0xfff6e3,
     keyIntensity: 2.45,
     rimColor: 0x93c5fd,
-    rimIntensity: 0.75,
-    exposure: 1.08,
+    rimIntensity: 0.32,
+    exposure: 0.92,
   },
   schemer: {
     sky: 0x3b355c,
@@ -97,12 +102,12 @@ const MOOD_PRESETS: Record<
     fogDensity: 0.0115,
     hemiSky: 0xfdba74,
     hemiGround: 0x312e47,
-    hemiIntensity: 0.85,
+    hemiIntensity: 0.46,
     keyColor: 0xffa857,
-    keyIntensity: 2.15,
+    keyIntensity: 1.36,
     rimColor: 0x818cf8,
-    rimIntensity: 1.05,
-    exposure: 1.02,
+    rimIntensity: 0.45,
+    exposure: 0.86,
   },
   regen: {
     sky: 0x4b5f73,
@@ -110,12 +115,12 @@ const MOOD_PRESETS: Record<
     fogDensity: 0.0155,
     hemiSky: 0xaec3d6,
     hemiGround: 0x475569,
-    hemiIntensity: 0.92,
+    hemiIntensity: 0.74,
     keyColor: 0xdbeafe,
-    keyIntensity: 1.35,
+    keyIntensity: 0.76,
     rimColor: 0x94a3b8,
-    rimIntensity: 0.85,
-    exposure: 0.98,
+    rimIntensity: 0.36,
+    exposure: 0.88,
   },
 };
 
@@ -125,11 +130,11 @@ const CINEMATIC_SUN = {
   fogDensity: 0.0074,
   hemiSky: 0xcbe4ff,
   hemiGround: 0x7d6d5a,
-  hemiIntensity: 1.08,
+  hemiIntensity: 0.64,
   keyColor: 0xfff1d8,
   keyIntensity: 2.55,
-  rimIntensity: 0.7,
-  exposure: 1.16,
+  rimIntensity: 0.27,
+  exposure: 0.93,
 };
 
 interface NearbyCarPrompt {
@@ -522,7 +527,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       : MOOD_PRESETS[moodRef.current];
     renderer.toneMappingExposure = initialMood.exposure;
     renderer.shadowMap.enabled = !initialLowSpec;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = !initialLowSpec;
     renderer.domElement.style.position = 'absolute';
@@ -537,12 +542,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const scene = new THREE.Scene();
     const skyColor = new THREE.Color(initialMood.sky);
     scene.fog = new THREE.FogExp2(initialMood.fog, initialMood.fogDensity);
-
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = 0.58;
-    pmremGenerator.dispose();
 
     const camera = new THREE.PerspectiveCamera(
       52,
@@ -561,7 +560,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const keyLight = new THREE.DirectionalLight(initialMood.keyColor, initialMood.keyIntensity);
     keyLight.position.set(18, 28, 18);
     keyLight.castShadow = !initialLowSpec;
-    const initialShadowSize = qualityModeRef.current === 'hoog' ? 1536 : 1024;
+    const sunPosition = new THREE.Vector3();
+    const initialShadowSize = qualityModeRef.current === 'hoog' ? 2048 : 1024;
     keyLight.shadow.mapSize.width = initialShadowSize;
     keyLight.shadow.mapSize.height = initialShadowSize;
     keyLight.shadow.camera.near = 2;
@@ -571,7 +571,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     keyLight.shadow.camera.top = 26;
     keyLight.shadow.camera.bottom = -26;
     keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.025;
+    keyLight.shadow.normalBias = 0.016;
+    keyLight.shadow.radius = 1.6;
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(initialMood.rimColor, initialMood.rimIntensity);
@@ -583,6 +584,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const world = buildLucellestraatWorld(scene, maxAniso);
     const fx = createParticleSystem(scene, 180);
     const rain = createRainSystem(scene, 400);
+
+    const graphics = createStreetGraphics(scene, world, maxAniso);
+    scene.environment = world.cinematicSky;
+    scene.environmentIntensity = 0.58;
+
+    // Composer targets are expensive on laptops. Only allocate them while Hoog
+    // is active, including when switching quality without restarting the game.
+    let composer: EffectComposer | undefined;
+    function setPostProcessing(enabled: boolean) {
+      if (enabled && !composer) {
+        composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+        composer.addPass(new UnrealBloomPass(size, 0.09, 0.32, 1.28));
+        composer.addPass(new OutputPass());
+        // FXAA expects display-referred color after tone mapping.
+        composer.addPass(new FXAAPass());
+      } else if (!enabled && composer) {
+        composer.passes.forEach(pass => pass.dispose());
+        composer.dispose();
+        composer = undefined;
+      }
+    }
 
     // Pre-allocated mood lerp target colors (zero GC)
     const targetSkyColor = new THREE.Color(MOOD_PRESETS.zon.sky);
@@ -818,6 +842,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       cachedDpr = nextDpr;
       renderer.setPixelRatio(nextDpr);
       renderer.setSize(nextW, nextH, false);
+      composer?.setPixelRatio(nextDpr);
+      composer?.setSize(nextW, nextH);
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, nextW, nextH);
       camera.aspect = nextW / nextH;
@@ -828,11 +854,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const applyQualityProfile = (force = false) => {
       const mode = qualityModeRef.current;
       const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
-      const desiredShadowSize = mode === 'hoog' ? 1536 : 1024;
+      const desiredShadowSize = mode === 'hoog' ? 2048 : 1024;
       const sig = `${mode}:${desiredLow ? 1 : 0}:${desiredShadowSize}`;
       if (!force && sig === lastAppliedQualitySig) return;
       lastAppliedQualitySig = sig;
       effectiveLowSpec = desiredLow;
+      const high = mode === 'hoog' && !desiredLow && renderer.extensions.has('EXT_color_buffer_float');
+      graphics.enable(!desiredLow || mode === 'hoog', high);
+      setPostProcessing(high);
       renderer.shadowMap.enabled = !desiredLow;
       keyLight.castShadow = !desiredLow;
       if (!desiredLow && desiredShadowSize !== lastShadowSize) {
@@ -2230,7 +2259,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
     // 8. Main Clock Loop with Software-WebGL afterDraw Pacing
-    const clock = new THREE.Clock();
+    const clock = new THREE.Timer();
     let frameId = 0;
     let disposed = false;
 
@@ -2271,8 +2300,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
       loopActive = true;
 
+      clock.update();
       const delta = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
+      const elapsed = clock.getElapsed();
 
       // Keep canvas buffer & viewport locked to actual container size (fixes iframe/DPR desync)
       syncCanvasSize(false);
@@ -2299,8 +2329,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       // Smooth Weather / Mood Lighting Transition (Zon / Schemer / Regen)
       const sunnyCinema = cinematicModeRef.current && moodRef.current === 'zon';
       const activeMood = sunnyCinema ? CINEMATIC_SUN : MOOD_PRESETS[moodRef.current];
-      scene.background = sunnyCinema ? world.cinematicSky : skyColor;
-      world.sunSprite.visible = sunnyCinema;
       const lerpAmt = Math.min(1, delta * 3.2);
       targetSkyColor.setHex(activeMood.sky);
       targetFogColor.setHex(activeMood.fog);
@@ -2309,11 +2337,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       targetKeyColor.setHex(activeMood.keyColor);
       targetRimColor.setHex(activeMood.rimColor);
       skyColor.lerp(targetSkyColor, lerpAmt);
+      graphics.update(moodRef.current, sunnyCinema, skyColor, lerpAmt);
       fogObj.color.lerp(targetFogColor, lerpAmt);
       fogObj.density = THREE.MathUtils.lerp(fogObj.density, activeMood.fogDensity, lerpAmt);
       hemiLight.color.lerp(targetHemiSky, lerpAmt);
       hemiLight.groundColor.lerp(targetHemiGround, lerpAmt);
       hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, activeMood.hemiIntensity, lerpAmt);
+      // Lower the sun at dusk for long shadows along the street.
+      if (moodRef.current === 'schemer') sunPosition.set(29, 11, 16);
+      else sunPosition.set(18, 28, 18);
+      keyLight.position.lerp(sunPosition, lerpAmt);
+      keyLight.shadow.radius = moodRef.current === 'regen' ? 3.8 : 1.6;
       keyLight.color.lerp(targetKeyColor, lerpAmt);
       keyLight.intensity = THREE.MathUtils.lerp(keyLight.intensity, activeMood.keyIntensity, lerpAmt);
       rimLight.color.lerp(targetRimColor, lerpAmt);
@@ -3385,7 +3419,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
       }
 
-      renderer.render(scene, camera);
+      if (composer) composer.render(delta);
+      else renderer.render(scene, camera);
       if (!didSignalReadyRef.current) {
         didSignalReadyRef.current = true;
         onReadyRef.current?.();
@@ -3597,7 +3632,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     resumeLoopRef.current = () => {
       if (disposed || pausedRef.current || loopActive) return;
-      clock.getDelta();
+      clock.reset();
       loopActive = true;
       frameId = requestAnimationFrame(tick);
     };
@@ -3607,6 +3642,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     return () => {
       disposed = true;
+      clock.dispose();
       resumeLoopRef.current = null;
       gameAudio.stopEngine();
       cancelAnimationFrame(frameId);
@@ -3642,8 +3678,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         keyLight.shadow.map.dispose();
         keyLight.shadow.map = null;
       }
+      setPostProcessing(false);
+      graphics.dispose();
       world.disposables.forEach((d) => d.dispose());
-      envTex.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

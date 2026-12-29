@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clothing, faceGeometry } from './characterGeometry';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BUILDING_BOUNDS } from './gameData';
+import { buildingBox } from './architecture';
 import { createSignTexture } from './textures';
 
 interface WindowResidentActor {
@@ -121,10 +123,10 @@ export function buildStreetLife(
 
   // 1. Opposite Amsterdam-West Housing Block (south side z = 21.8..28.8, Label A!)
   const oppGroup = new THREE.Group();
-  const oppBodyGeo = new THREE.BoxGeometry(30, 5.4, 7.2);
+  const oppBodyGeo = buildingBox(30, 5.4, 7.2);
   const oppPlinthGeo = new THREE.BoxGeometry(30.12, 0.28, 7.3);
   const oppOverstekGeo = new THREE.BoxGeometry(30.7, 0.24, 7.9);
-  const oppRoofGeo = new THREE.BoxGeometry(30.05, 0.16, 7.25);
+  const oppRoofGeo = buildingBox(30.05, 0.16, 7.25, true);
   const oppBrickGeo = new THREE.BoxGeometry(0.32, 0.52, 7.34);
   const oppSignTex = createSignTexture(
     'LUCELLESTRAAT OVERKANT (2–28)',
@@ -218,7 +220,9 @@ export function buildStreetLife(
       wIdx += 1;
     }
   }
+  oppSillInst.castShadow = true;
   [oppFrameInst, oppPaneInst, oppMullionInst, oppTransomInst, oppSillInst].forEach((inst) => {
+    inst.receiveShadow = true;
     inst.instanceMatrix.needsUpdate = true;
     inst.computeBoundingSphere();
     oppGroup.add(inst);
@@ -658,10 +662,11 @@ export function buildStreetLife(
   const hairColors = [0x374151, 0x78350f, 0xd1d5db, 0x111827];
 
   const sillOpenMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
-  const torsoGeo = new THREE.BoxGeometry(0.46, 0.52, 0.28);
-  const headGeo = new THREE.BoxGeometry(0.3, 0.3, 0.3);
-  const hairGeo = new THREE.BoxGeometry(0.32, 0.1, 0.32);
-  const armGeo = new THREE.BoxGeometry(0.14, 0.44, 0.14);
+  const torsoGeo = clothing.jacket().scale(0.92, 0.8, 0.94);
+  const { head: headGeo, hair: hairGeo, features } = faceGeometry();
+  const armGeo = clothing.sleeve().scale(0.88, 0.76, 0.88);
+  const handGeo = clothing.hand();
+  disposables.push(features, handGeo);
   const sashGeo = new THREE.BoxGeometry(1.36, 0.12, 0.22);
   const proxyGeo = new THREE.BoxGeometry(1.4, 1.3, 1.2);
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -820,20 +825,21 @@ export function buildStreetLife(
     headGroup.position.set(0, 0.44, 0.22);
     const head = new THREE.Mesh(headGeo, skinMat);
     const hair = new THREE.Mesh(hairGeo, hairMat);
-    hair.position.y = 0.17;
-    headGroup.add(head, hair);
+    headGroup.add(head, hair, new THREE.Mesh(features, shared.darkMetalMat));
     group.add(headGroup);
 
     const leftArm = new THREE.Mesh(armGeo, shirtMat);
-    leftArm.position.set(-0.28, 0.05, 0.24);
+    leftArm.position.set(-0.248, 0.05, 0.24);
     leftArm.rotation.x = -0.55;
     group.add(leftArm);
 
     const waveArm = new THREE.Group();
-    waveArm.position.set(0.3, 0.22, 0.2);
+    waveArm.position.set(0.251, 0.22, 0.2);
     const waveMesh = new THREE.Mesh(armGeo, shirtMat);
     waveMesh.position.y = 0.18;
-    waveArm.add(waveMesh);
+    const wavingHand = new THREE.Mesh(handGeo, skinMat);
+    wavingHand.position.y = 0.42;
+    waveArm.add(waveMesh, wavingHand);
     group.add(waveArm);
 
     const hitProxy = new THREE.Mesh(proxyGeo, proxyMat);

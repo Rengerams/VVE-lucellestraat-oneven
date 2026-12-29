@@ -294,29 +294,19 @@ export function createRoadBumpTexture(maxAniso: number): THREE.CanvasTexture {
  */
 export function createWindowGlassTexture(maxAniso: number): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(256, 256);
-  const bg = ctx.createLinearGradient(0, 0, 0, 256);
-  bg.addColorStop(0, '#365069');
-  bg.addColorStop(0.45, '#25394d');
-  bg.addColorStop(1, '#1a2736');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Subtle vertical sheer vitrage curtain drapes behind the glass
-  for (let x = 0; x < 256; x += 14) {
-    const alpha = 0.08 + ((x * 13) % 10) * 0.015;
-    ctx.fillStyle = `rgba(241, 245, 249, ${alpha.toFixed(3)})`;
-    ctx.fillRect(x, 0, 6, 256);
+  // Shaded linen folds. Reflections now come from the scene's sky.
+  for (let x = 0; x < canvas.width; x++) {
+    const fold = Math.sin(x * Math.PI / 10 + Math.sin(x * 0.16));
+    const value = Math.round(146 + fold * 36 + Math.sin(x * 0.49) * 10);
+    ctx.fillStyle = `rgb(${value}, ${value - 5}, ${value - 12})`;
+    ctx.fillRect(x, 0, 1, canvas.height);
   }
-
-  // Diagonal crisp glass sky reflection streak
-  ctx.fillStyle = 'rgba(186, 220, 255, 0.14)';
-  ctx.beginPath();
-  ctx.moveTo(20, 0);
-  ctx.lineTo(95, 0);
-  ctx.lineTo(25, 256);
-  ctx.lineTo(0, 256);
-  ctx.closePath();
-  ctx.fill();
+  const shade = ctx.createLinearGradient(0, 0, 0, 256);
+  shade.addColorStop(0, 'rgba(20, 17, 15, 0.65)');
+  shade.addColorStop(0.35, 'rgba(30, 28, 22, 0)');
+  shade.addColorStop(1, 'rgba(30, 26, 22, 0.31)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 256, 256);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
