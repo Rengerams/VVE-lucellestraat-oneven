@@ -178,6 +178,20 @@ assert(
   'Practice ALV mode cannot farm bonus points'
 );
 
+// 9. Check local PBR sets and skies, including assets served below a subpath.
+const maps = ['masonry', 'pavers', 'sidewalk', 'roofing'].flatMap(surface =>
+  ['color', 'normal', 'arm'].map(channel => `${surface}-${channel}`)
+);
+for (const name of [...maps, 'zon', 'schemer', 'regen']) {
+  const relative = `public/assets/lucellestraat/${name}.webp`;
+  const bytes = fs.readFileSync(path.join(root, relative));
+  assert(
+    bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
+      && bytes.readUInt32LE(4) + 8 === bytes.length,
+    `Complete WebP asset: ${relative}`
+  );
+}
+
 if (failed > 0) {
   console.error(`\nSmoke test failed with ${failed} error(s).`);
   process.exit(1);

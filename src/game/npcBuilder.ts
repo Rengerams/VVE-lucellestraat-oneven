@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clothing, faceGeometry } from './characterGeometry';
 import { NpcDefinition } from './npcData';
 
 export interface NpcActor {
@@ -27,17 +28,18 @@ export interface NpcSharedAssets {
   proxyMat: THREE.MeshBasicMaterial;
   shadowGeo: THREE.PlaneGeometry;
   ringGeo: THREE.RingGeometry;
-  legGeo: THREE.BoxGeometry;
-  shoeGeo: THREE.BoxGeometry;
-  torsoGeo: THREE.BoxGeometry;
+  legGeo: THREE.BufferGeometry;
+  shoeGeo: THREE.BufferGeometry;
+  torsoGeo: THREE.BufferGeometry;
   tieGeo: THREE.BoxGeometry;
-  scarfGeo: THREE.BoxGeometry;
-  armGeo: THREE.BoxGeometry;
-  headGeo: THREE.BoxGeometry;
-  hairGeo: THREE.BoxGeometry;
-  eyeGeo: THREE.BoxGeometry;
+  scarfGeo: THREE.BufferGeometry;
+  armGeo: THREE.BufferGeometry;
+  headGeo: THREE.BufferGeometry;
+  hairGeo: THREE.BufferGeometry;
+  features: THREE.BufferGeometry;
+  hand: THREE.BufferGeometry;
   glassGeo: THREE.BoxGeometry;
-  capDomeGeo: THREE.BoxGeometry;
+  capDomeGeo: THREE.BufferGeometry;
   brimGeo: THREE.BoxGeometry;
   beretGeo: THREE.CylinderGeometry;
   proxyGeo: THREE.BoxGeometry;
@@ -71,17 +73,16 @@ export function createNpcSharedAssets(
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
   const shadowGeo = new THREE.PlaneGeometry(1.05, 1.05);
   const ringGeo = new THREE.RingGeometry(0.45, 0.56, 20);
-  const legGeo = new THREE.BoxGeometry(0.2, 0.6, 0.22);
-  const shoeGeo = new THREE.BoxGeometry(0.22, 0.14, 0.3);
-  const torsoGeo = new THREE.BoxGeometry(0.52, 0.66, 0.3);
-  const tieGeo = new THREE.BoxGeometry(0.1, 0.42, 0.06);
-  const scarfGeo = new THREE.BoxGeometry(0.54, 0.12, 0.33);
-  const armGeo = new THREE.BoxGeometry(0.16, 0.54, 0.18);
-  const headGeo = new THREE.BoxGeometry(0.34, 0.34, 0.34);
-  const hairGeo = new THREE.BoxGeometry(0.36, 0.1, 0.36);
-  const eyeGeo = new THREE.BoxGeometry(0.06, 0.05, 0.04);
-  const glassGeo = new THREE.BoxGeometry(0.3, 0.08, 0.05);
-  const capDomeGeo = new THREE.BoxGeometry(0.37, 0.11, 0.37);
+  const legGeo = clothing.trousers().scale(1, 0.94, 1);
+  const shoeGeo = clothing.shoe();
+  const torsoGeo = clothing.jacket();
+  const tieGeo = new THREE.BoxGeometry(0.076, 0.42, 0.035);
+  const scarfGeo = clothing.collar();
+  const armGeo = clothing.sleeve();
+  const hand = clothing.hand();
+  const { head: headGeo, hair: hairGeo, features } = faceGeometry();
+  const glassGeo = new THREE.BoxGeometry(0.252, 0.054, 0.054);
+  const capDomeGeo = clothing.hardHat().scale(0.87, 0.8, 0.87);
   const brimGeo = new THREE.BoxGeometry(0.36, 0.04, 0.18);
   const beretGeo = new THREE.CylinderGeometry(0.24, 0.21, 0.09, 14);
   const proxyGeo = new THREE.BoxGeometry(1.1, 2.3, 1.1);
@@ -131,7 +132,8 @@ export function createNpcSharedAssets(
     armGeo,
     headGeo,
     hairGeo,
-    eyeGeo,
+    features,
+    hand,
     glassGeo,
     capDomeGeo,
     brimGeo,
@@ -168,7 +170,8 @@ export function createNpcSharedAssets(
     armGeo,
     headGeo,
     hairGeo,
-    eyeGeo,
+    features,
+    hand,
     glassGeo,
     capDomeGeo,
     brimGeo,
@@ -243,11 +246,12 @@ export function createNpcRig(
     leg.position.y = -0.3;
     const shoe = new THREE.Mesh(assets.shoeGeo, assets.shoeMat);
     shoe.position.set(0, -0.67, 0.04);
+    leg.castShadow = true;
     pivot.add(leg, shoe);
     return pivot;
   };
-  const leftLeg = makeLeg(-0.13);
-  const rightLeg = makeLeg(0.13);
+  const leftLeg = makeLeg(-0.11);
+  const rightLeg = makeLeg(0.11);
   group.add(leftLeg, rightLeg);
 
   // Torso + scarf/tie accent
@@ -259,7 +263,7 @@ export function createNpcRig(
   const isManagerAccent = def.kind === 'beheerder' || def.kind === 'spook';
   const accent = new THREE.Mesh(isManagerAccent ? assets.tieGeo : assets.scarfGeo, accentMat);
   if (isManagerAccent) {
-    accent.position.set(0, 1.15, 0.17);
+    accent.position.set(0, 1.15, 0.136);
   } else {
     accent.position.set(0, 1.38, 0);
   }
@@ -267,16 +271,22 @@ export function createNpcRig(
 
   // Arms
   const leftArm = new THREE.Group();
-  leftArm.position.set(-0.36, 1.34, 0);
+  leftArm.position.set(-0.29, 1.3, 0);
   const lMesh = new THREE.Mesh(assets.armGeo, coatMat);
   lMesh.position.y = -0.23;
   leftArm.add(lMesh);
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(0.36, 1.34, 0);
+  rightArm.position.set(0.29, 1.3, 0);
   const rMesh = new THREE.Mesh(assets.armGeo, coatMat);
   rMesh.position.y = -0.23;
   rightArm.add(rMesh);
+
+  for (const arm of [leftArm, rightArm]) {
+    const hand = new THREE.Mesh(assets.hand, skinMat);
+    hand.position.set(0, -0.512, 0.048);
+    arm.add(hand);
+  }
 
   // Signature handheld comedy prop
   if (def.prop === 'stamp') {
@@ -319,30 +329,23 @@ export function createNpcRig(
   const head = new THREE.Mesh(assets.headGeo, skinMat);
   head.castShadow = true;
   const hair = new THREE.Mesh(assets.hairGeo, hairMat);
-  hair.position.y = 0.19;
-  headGroup.add(head, hair);
+  headGroup.add(head, hair, new THREE.Mesh(assets.features, assets.shoeMat));
 
   if (def.hat === 'glasses') {
     const glasses = new THREE.Mesh(assets.glassGeo, assets.shoeMat);
-    glasses.position.set(0, 0.03, 0.175);
+    glasses.position.set(0, 0.02, 0.132);
     headGroup.add(glasses);
-  } else {
-    [-0.08, 0.08].forEach((ex) => {
-      const eye = new THREE.Mesh(assets.eyeGeo, assets.shoeMat);
-      eye.position.set(ex, 0.03, 0.17);
-      headGroup.add(eye);
-    });
   }
 
   if (def.hat === 'cap') {
     const cap = new THREE.Mesh(assets.capDomeGeo, accentMat);
-    cap.position.y = 0.22;
+    cap.position.y = 0.16;
     const brim = new THREE.Mesh(assets.brimGeo, accentMat);
-    brim.position.set(0, 0.17, 0.22);
+    brim.position.set(0, 0.111, 0.153);
     headGroup.add(cap, brim);
   } else if (def.hat === 'beret') {
     const beret = new THREE.Mesh(assets.beretGeo, coatMat);
-    beret.position.set(0.03, 0.23, 0);
+    beret.position.set(0.025, 0.173, 0);
     beret.rotation.z = -0.18;
     headGroup.add(beret);
   }
