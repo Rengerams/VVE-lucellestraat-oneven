@@ -37,9 +37,19 @@ export default defineConfig(() => {
           codeSplitting: {
             groups: [
               {
+                name: 'firestore-vendor',
+                test: /node_modules[\\/](@firebase[\\/](firestore|webchannel-wrapper)|re2js)[\\/]/,
+                priority: 22,
+              },
+              {
                 name: 'three-vendor',
                 test: /node_modules[\\/]three[\\/]/,
                 priority: 20,
+              },
+              {
+                name: 'firebase-vendor',
+                test: /node_modules[\\/](@firebase|firebase)[\\/]/,
+                priority: 18,
               },
               {
                 name: 'react-vendor',

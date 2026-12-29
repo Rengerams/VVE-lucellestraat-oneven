@@ -1397,16 +1397,16 @@ function createStorySceneryProps(
   // 9. Lucellestraat 23-1 Real Damage Photos Board + CV-Ketel & Rietplafond-gat Diorama
   // Downscale full-res camera JPEGs to max 384px GPU textures (~96% less VRAM, crisp on 0.68x0.84m boards)
   const damagePhotoPaths = [
-    '/assets/aistudio/IMG_0271_3ad549ca.JPG',
-    '/assets/aistudio/IMG_0274_991e35ab.JPG',
-    '/assets/aistudio/IMG_0281_12e81c02.JPG',
-    '/assets/aistudio/IMG_6829_296e93d1.JPG',
-    '/assets/aistudio/IMG_6834_4deccd60.JPG',
-    '/assets/aistudio/IMG_0284_2938464f.JPG',
-    '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+    assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
+    assetUrl('/assets/aistudio/IMG_0274_991e35ab.JPG'),
+    assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
+    assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
+    assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG'),
+    assetUrl('/assets/aistudio/IMG_0284_2938464f.JPG'),
+    assetUrl('/assets/aistudio/IMG_6831_cc59f23c.JPG'),
   ];
   const photoMats = damagePhotoPaths.map((path) => {
-    const tex = loadDownscaledTexture(assetUrl(path), 384, maxAniso, disposables);
+    const tex = loadDownscaledTexture(path, 384, maxAniso, disposables);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05 });
     disposables.push(mat);
     return mat;

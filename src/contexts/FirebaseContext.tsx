@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, signInWithGoogle, signOutFirebase } from '../firebase';
+import { auth, signInWithGoogle, signOutFirebase } from '../firebaseAuth';
 
 interface FirebaseAuthContextValue {
   user: User | null;

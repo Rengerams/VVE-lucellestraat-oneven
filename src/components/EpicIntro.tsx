@@ -48,7 +48,7 @@ interface TrailerSlide {
 const TRAILER_SLIDES: TrailerSlide[] = [
   {
     id: 'facade',
-    src: '/assets/aistudio/image_29e23d0b.png',
+    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
     chapter: { en: '01 · 2016–2027', nl: '01 · 2016–2027' },
     title: { en: 'The pride of Amsterdam-West', nl: 'De trots van Amsterdam-West' },
     quote: {
@@ -66,7 +66,7 @@ const TRAILER_SLIDES: TrailerSlide[] = [
   },
   {
     id: 'ceiling',
-    src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+    src: assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
     chapter: { en: '02 · Lucellestraat 23-1', nl: '02 · Lucellestraat 23-1' },
     title: { en: 'Open-air reed ceiling above the boiler', nl: 'Openlucht-rietplafond boven de ketel' },
     quote: {
@@ -84,7 +84,7 @@ const TRAILER_SLIDES: TrailerSlide[] = [
   },
   {
     id: 'crack',
-    src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
+    src: assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
     chapter: { en: '03 · Frame & wall', nl: '03 · Kozijn & muur' },
     title: { en: 'Natural ventilation via wall crack', nl: 'Natuurlijke ventilatie via muurscheur' },
     quote: {
@@ -102,7 +102,7 @@ const TRAILER_SLIDES: TrailerSlide[] = [
   },
   {
     id: 'plaster',
-    src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+    src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
     chapter: { en: '04 · Second ALV', nl: '04 · Tweede ALV' },
     title: { en: 'Time for the deciding round', nl: 'Tijd voor de beslissende ronde' },
     quote: {
@@ -120,7 +120,7 @@ const TRAILER_SLIDES: TrailerSlide[] = [
   },
   {
     id: 'justen-comeback',
-    src: '/assets/aistudio/image_29e23d0b.png',
+    src: assetUrl('/assets/aistudio/image_29e23d0b.png'),
     chapter: { en: '05 · Plot twist Dec 22, 2026', nl: '05 · Plottwist 22 dec 2026' },
     title: { en: 'The great return of Justen', nl: 'De grote comeback van Justen' },
     quote: {

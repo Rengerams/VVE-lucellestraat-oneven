@@ -1,11 +1,3 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut,
-  type Auth,
-} from 'firebase/auth';
 import {
   doc,
   getDocFromServer,
@@ -13,6 +5,15 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import {
+  app,
+  auth,
+  googleProvider,
+  signInWithGoogle,
+  signOutFirebase,
+} from './firebaseAuth';
+
+export { app, auth, googleProvider, signInWithGoogle, signOutFirebase };
 
 export enum OperationType {
   CREATE = 'create',
@@ -42,11 +43,7 @@ export interface FirestoreErrorInfo {
   };
 }
 
-export const app: FirebaseApp = initializeApp(firebaseConfig);
 export const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth: Auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export function handleFirestoreError(
   error: unknown,
@@ -77,13 +74,6 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function signInWithGoogle() {
-  return signInWithPopup(auth, googleProvider);
-}
-
-export async function signOutFirebase() {
-  return signOut(auth);
-}
 
 async function testConnection() {
   try {

@@ -2,14 +2,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy, Download, ExternalLink, Link2, Search, Upload, X } from 'lucide-react';
 import { CinematicOverlay } from './components/CinematicOverlay';
-import { DossierGallery } from './components/DossierGallery';
-import { EpicIntro } from './components/EpicIntro';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ForensicAuditView } from './components/ForensicAuditView';
-import { OwnerFeedbackSurvey } from './components/OwnerFeedbackSurvey';
 import { GameHud } from './components/GameHud';
-import { JustenReentranceOverlay } from './components/JustenReentranceOverlay';
-import { MiniGamePickerModal } from './components/MiniGamePickerModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { VVE_ARCHIVE_TIMELINE } from './data/archiveStories';
 import { DAMAGE_PHOTOS } from './data/damagePhotos';
@@ -66,6 +60,24 @@ const TimelineCalendar = lazy(() =>
 const QuorumCalculator = lazy(() =>
   import('./components/QuorumCalculator').then((m) => ({ default: m.QuorumCalculator }))
 );
+const EpicIntro = lazy(() =>
+  import('./components/EpicIntro').then((m) => ({ default: m.EpicIntro }))
+);
+const ForensicAuditView = lazy(() =>
+  import('./components/ForensicAuditView').then((m) => ({ default: m.ForensicAuditView }))
+);
+const OwnerFeedbackSurvey = lazy(() =>
+  import('./components/OwnerFeedbackSurvey').then((m) => ({ default: m.OwnerFeedbackSurvey }))
+);
+const DossierGallery = lazy(() =>
+  import('./components/DossierGallery').then((m) => ({ default: m.DossierGallery }))
+);
+const JustenReentranceOverlay = lazy(() =>
+  import('./components/JustenReentranceOverlay').then((m) => ({ default: m.JustenReentranceOverlay }))
+);
+const MiniGamePickerModal = lazy(() =>
+  import('./components/MiniGamePickerModal').then((m) => ({ default: m.MiniGamePickerModal }))
+);
 import {
   CorrespondenceLogEntry,
   NoticeFields,
@@ -118,217 +130,217 @@ const ATTACHED_PDFS = [
   {
     title: 'Agenda Tweede ALV / Schriftelijke stemming (11 jan 2027)',
     docNr: 'Digitaal via Twinq · 15:00 uur · Voorzitter G. Bolsenbroek',
-    path: '/assets/aistudio/Agenda_Schriftelijke_vergadering___stemming_11-01-2027_fad078c6.pdf',
+    path: assetUrl('/assets/aistudio/Agenda_Schriftelijke_vergadering___stemming_11-01-2027_fad078c6.pdf'),
     summary:
       'Tweede verplichte ALV zonder video-ondersteuning ("er wordt niets inhoudelijk meer besproken"). Ingekomen stukken 3H/23-1/13-1, herhalingsbesluiten, € 75.000 dakmandaat en begroting 2026–2027 m.i.v. 1 jan 2027.',
   },
   {
     title: 'Stemoverzicht Twinq Tweede ALV (24 dec 2026)',
     docNr: '2 blz. · Voorstelteksten voor stemming 11 jan 2027 · Contactpersoon blanco',
-    path: '/assets/aistudio/354_4b02c03e.pdf',
+    path: assetUrl('/assets/aistudio/354_4b02c03e.pdf'),
     summary:
       'Stemsamenvatting voor de schriftelijke Tweede ALV van 11-01-2027 (nr. 23-1). Opvallend: de voorstelteksten staan alvast in de verleden tijd met "unaniem akkoord" / "verworpen", letterlijk overgenomen uit de ongeldig verklaarde notulen van 9 dec 2026. Stemmen: 3.1/3.3/7.d.1 Voor, 5.1 Blanco, 3.2/4.1/6.1/7.b.1/7.c.1 Tegen.',
   },
   {
     title: 'Uitnodiging schriftelijke Tweede ALV (22 dec 2026)',
     docNr: 'Brief 7020 · Ondertekend door Justen van Leeuwen',
-    path: '/assets/aistudio/Brief_7020_20261222_61617113_cdadc82d.pdf',
+    path: assetUrl('/assets/aistudio/Brief_7020_20261222_61617113_cdadc82d.pdf'),
     summary:
       'Formele oproep voor de tweede ALV op 11 jan 2027 wegens onvoldoende quorum op 9 dec. Opvallend: ondertekend door Justen van Leeuwen ("VvE Manager"), terwijl de notulen van 9 dec stelden dat hij niet meer bij JVB werkt.',
   },
   {
     title: 'E-mail uitnodiging schriftelijke vergadering (22 dec 2026)',
     docNr: 'Gmail · info@jansenvvebeheer.nl (11:33 uur)',
-    path: '/assets/aistudio/Gmail_-_Uitnodiging_voor_schriftelijke_vergadering_b38ff6a6.pdf',
+    path: assetUrl('/assets/aistudio/Gmail_-_Uitnodiging_voor_schriftelijke_vergadering_b38ff6a6.pdf'),
     summary:
       'Companion-mail met de oproep tot inloggen op vergaderen.twinq.nl (contactpersoon G. Bolsenbroek, ondertekening Justen van Leeuwen) met bijlagen Agenda 11-01-2027 en Brief 7020.',
   },
   {
     title: 'E-mailreeks quorum & ongeldige ALV 9 dec (19–22 dec 2026)',
     docNr: 'Gmail · 5 berichten (10 blz.) · R. Vegting ↔ JVB',
-    path: '/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf',
+    path: assetUrl('/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf'),
     summary:
       'Formeel verzoek om presentielijst, volmachten en legitimatieketen (termijn 24 dec). Op 21 dec erkent G. Bolsenbroek schriftelijk dat de volmacht van de grooteigenaar een dag te laat was → ALV 9 dec ongeldig. Op 22 dec breidt Vegting het inzageverzoek historisch uit.',
   },
   {
     title: 'Aanmaning € 392,48 & specificatie dubbele uitbetaling (21 dec 2026)',
     docNr: 'Brief 7020 · Jansen VvE Beheer · Dreiging incasso € 463,71',
-    path: '/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf',
+    path: assetUrl('/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf'),
     summary:
       'Aanmaning wegens openstaand saldo € 392,48 (dreiging incasso € 463,71 excl. rente binnen 15 dagen). Pagina 2 toont dat alle reguliere bijdragen jul–dec 2026 zijn betaald en dat JVB op 24-09-2026 zelf tweemaal € 392,48 uitbetaalde.',
   },
   {
     title: 'Ingekomen Agenderingsverzoek 23-1 (16 nov 2026)',
     docNr: 'R.A. Vegting · € 4.906,36, bouwkundig onderzoek & standleidingen',
-    path: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
+    path: assetUrl('/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf'),
     summary:
       'Formeel verzoek tot drie afzonderlijke besluitpunten (in de mail alle drie genummerd "1."): Lengkeek-uitkering € 4.906,36, onafhankelijk onderzoek gebreken/vocht en onafhankelijke toetsing standleidingen-offerte vs. uitvoering.',
   },
   {
     title: 'Ingekomen Stuk 3H — Verduurzaming op eigen kosten (16 nov 2026)',
     docNr: 'Luke Schut & Hidde Uittenbosch · Vloerisolatie & HR++ glas',
-    path: '/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf',
+    path: assetUrl('/assets/aistudio/Ingekomen_stuk_Lucellestraat_3H_f7510f1a.pdf'),
     summary:
       'Verzoek tot toestemming voor vloerisolatie boven de onverwarmde bergingen (cellulose/glaswol) en HR++-beglazing met behoud van kunststof kozijnen (verwijzend naar nr. 33HS in 2024).',
   },
   {
     title: 'Ingekomen Stuk 13-1 — Ventilatie badkamer & toilet (27 nov 2026)',
     docNr: 'Niko Kettunen & Vilma Heimonen · De Goede Bouw (incl. tekening)',
-    path: '/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf',
+    path: assetUrl('/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf'),
     summary:
       'Verzoek om toestemming in één keer voor beide opties: (1) aansluiten op bestaand ventilatiekanaal (evt. dakuitmonding openen), of (2) eigen kanaal Ø 150 mm via slaapkamer & CV naar het balkon met RVS gevelkap.',
   },
   {
     title: 'Notulen & Besluitenlijst ALV (9 dec 2026)',
     docNr: 'VvE Lucellestraat 1 t/m 35 · Jansen VvE Beheer',
-    path: '/assets/aistudio/Notulen_Algemene_ledenvergadering_09-12-2026_aeea9b5d.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_Algemene_ledenvergadering_09-12-2026_aeea9b5d.pdf'),
     summary:
       '391 van 721 stemmen (54,23%). Voorzitter G. Bolsenbroek, notulist T. Soomers. € 75.000 dakmandaat en schoorsteenonderhoud aangenomen; 23-1 verzoeken verworpen.',
   },
   {
     title: 'Notulen ALV 9 dec 2026 — extra kopie (notulen2026)',
     docNr: '6 blz. · incl. blanco blz. 4, Besluitenlijst & Actiepuntenlijst',
-    path: '/assets/aistudio/notulen2026_41ee20c7.pdf',
+    path: assetUrl('/assets/aistudio/notulen2026_41ee20c7.pdf'),
     summary:
       'Tweede exemplaar van de notulen, besluitenlijst en actiepuntenlijst (deurdranger hek en rondschrijven spullen bergingsgang) van de later ongeldig verklaarde ALV van 9 december 2026.',
   },
   {
     title: 'Agenda ALV (9 dec 2026)',
     docNr: 'Clubhuis Blauw Wit · 19:30 uur',
-    path: '/assets/aistudio/Agenda_09_12_2026_d4e0951a.pdf',
+    path: assetUrl('/assets/aistudio/Agenda_09_12_2026_d4e0951a.pdf'),
     summary:
       'Oorspronkelijke agenda met ingekomen stukken 3H, 23-1, 13-1 en voorstel € 75.000 dakafwerking.',
   },
   {
     title: 'Dakinspectie VvE Lucellestraat (25 nov 2026)',
     docNr: 'TTC 20000132 · R. Lucas',
-    path: '/assets/aistudio/Dak_Inspectie_VvE_Lucellestraat_8de1c1a9.pdf',
+    path: assetUrl('/assets/aistudio/Dak_Inspectie_VvE_Lucellestraat_8de1c1a9.pdf'),
     summary:
       'Doorgeschroefd kaal bitumen en schoorstenen "Verouderd / plooivorming / Niet Oke". Advies: dakbedekking, isolatie en daktrim binnen 1 jaar vervangen.',
   },
   {
     title: 'Dakinspectie Total Top Care (19 dec 2022)',
     docNr: 'TTC 20000038 · Krzysztof Tomkowski',
-    path: '/assets/aistudio/Dakinspectie__2__ee66f922.pdf',
+    path: assetUrl('/assets/aistudio/Dakinspectie__2__ee66f922.pdf'),
     summary:
       'Lucellestraat 1–35, niet gemineraliseerd bitumen zonder grind. Alle onderdelen in 2022 beoordeeld als "Oke".',
   },
   {
     title: 'Notulen & Agenda ALV 2025 (26 nov 2025)',
     docNr: '381 / 721 stemmen (52,84%) · 125 gestolen VanMoofs',
-    path: '/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_26_11_2025_09afc9c9.pdf'),
     summary:
       'Politie voert tweemaal gestolen VanMoof-fietsen uit souterrain af (85 + 40); unaniem besluit voor deurdranger hek nr. 1.',
   },
   {
     title: 'Notulen & Agenda ALV 2024 (3 dec 2024)',
     docNr: '472 / 721 stemmen (65,46%) · Dak "in goede staat"',
-    path: '/assets/aistudio/Notulen_03_12_2024_86772e08.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_03_12_2024_86772e08.pdf'),
     summary:
       'Justen van Leeuwen verklaart het dak nog in goede staat en schuift dakonderhoud door; mandaat standleidingen 29/31 en 33/35.',
   },
   {
     title: 'Notulen & Agenda ALV 2023 (29 nov 2023)',
     docNr: '402 / 721 stemmen (55,76%) · Intercom & LED',
-    path: '/assets/aistudio/Notulen_29_11_2023_129ea8d6.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_29_11_2023_129ea8d6.pdf'),
     summary:
       'Aftreden dhr. Vegting uit Technische Commissie; € 50.000 nieuw intercomsysteem en € 12.000 LED-verlichting.',
   },
   {
     title: 'Notulen & Agenda ALV 2022 (23 nov 2022)',
     docNr: '450 / 721 stemmen (62,41%) · Meeuwen, schotels & glasvezel',
-    path: '/assets/aistudio/notulen_23_11_2022_5c1cea2a.pdf',
+    path: assetUrl('/assets/aistudio/notulen_23_11_2022_5c1cea2a.pdf'),
     summary:
       'Verbod op meeuwen voeren met slachtafval en tv-schotels aan de voorgevel; goedkeuring glasvezel dhr. Vegting; € 67.056 schilderwerk.',
   },
   {
     title: 'E-mailreeks verzoek tot evaluatie JVB (17–21 sep 2022)',
     docNr: 'Gmail · 6 berichten · TC, kascommissie & JVB',
-    path: '/assets/aistudio/Gmail_-_verzoek_tot_evaluatie_JVB_3c2554b6.pdf',
+    path: assetUrl('/assets/aistudio/Gmail_-_verzoek_tot_evaluatie_JVB_3c2554b6.pdf'),
     summary:
       'R. Vegting vraagt om evaluatie van JVB (> € 10.000/jr, gemiste extra ALV, balkoncoating/betonrot). JVB noemt de mail "stemmingmakend", spelt "Vechting" en weigert overleg zonder schriftelijk excuus.',
   },
   {
     title: 'E-mailreeks Agendapunten ALV — TC & JVB (4 jul – 18 sep 2022)',
     docNr: 'Gmail · 7 blz. · R. Vegting, C. Borren & JVB',
-    path: '/assets/aistudio/Gmail_-_Agendapunten_ALV_-_Lucellestraat_VVE_6191223f.pdf',
+    path: assetUrl('/assets/aistudio/Gmail_-_Agendapunten_ALV_-_Lucellestraat_VVE_6191223f.pdf'),
     summary:
       'Glasvezel, zonnepanelencommissie, planning standleidingen (2 portieken in 2020, 1 in 2021, 1 gepland in 2022), duurzaamheids-MJOP (F→A) en uitblijvende extra maart-ALV met spaarscenario’s.',
   },
   {
     title: 'Notulen & Agenda ALV 2021 (2 nov 2021)',
     docNr: '450 / 721 stemmen (62,41%) · Portiek 5/7 & dakterras',
-    path: '/assets/aistudio/notulen_02_11_2021_60cf9f96.pdf',
+    path: assetUrl('/assets/aistudio/notulen_02_11_2021_60cf9f96.pdf'),
     summary:
       'Aanstelling G. Bolsenbroek als accountmanager; "vuil-water-gevecht" portiek 5/7; afwijzing dakterras LU 35-3 i.v.m. zonnepanelen.',
   },
   {
     title: 'Notulen & Agenda Corona-ALV (21 mei 2021)',
     docNr: '461 / 721 stemmen (63,94%) · Benoeming Vegting in TC',
-    path: '/assets/aistudio/Notulen_21_05_2021_d922fc8d.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_21_05_2021_d922fc8d.pdf'),
     summary:
       'Schriftelijke digitale ALV via Twinq; benoeming R.A. Vegting als technisch commissielid.',
   },
   {
     title: 'Offerte E&E Leidingrenovatie EE2020004 (7 mei 2020)',
     docNr: '5 blz. · € 15.500 excl. btw/portiek · 36 standleidingen',
-    path: '/assets/aistudio/7020_-_Offerte_E_E_EE2020004_-_VvE_Lucellestraat_1-35_te_Amsterdam_-_Th_Jansen_Beheer_BV_07052020__2__679ccb05.pdf',
+    path: assetUrl('/assets/aistudio/7020_-_Offerte_E_E_EE2020004_-_VvE_Lucellestraat_1-35_te_Amsterdam_-_Th_Jansen_Beheer_BV_07052020__2__679ccb05.pdf'),
     summary:
       'Renovatie 36 gietijzeren standleidingen (9 portieken, ca. 12 m) met BRAWO-liner® kousmethode en PVC-liggende leidingen in bergingen. Meerwerk € 100/inlaat, € 395/reparatie; indexering 3%/jr na 01-01-2022.',
   },
   {
     title: 'Notulen Tweede ALV (25 nov 2019)',
     docNr: '391 / 721 stemmen (54,23%) · Portiek 13/15 om 11:00 uur',
-    path: '/assets/aistudio/Notulen_25_11_2019_b03550dc.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_25_11_2019_b03550dc.pdf'),
     summary:
       'Statutair precedent: Tweede ALV na onvoldoende quorum op 14 okt 2019 ter bekrachtiging van jaarrekening, MJOP en standleidingen.',
   },
   {
     title: 'Notulen Eerste ALV (14 okt 2019)',
     docNr: '171 / 721 stemmen (23,72%) · Géén quorum',
-    path: '/assets/aistudio/Notulen_14_10_2019_3b5ee5bf.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_14_10_2019_3b5ee5bf.pdf'),
     summary:
       'Ongeldig quorum (23,72%); Hageman-rapport binnenmuurtjes; standleidingen "grijs gebied".',
   },
   {
     title: 'Hageman-rapport Scheurvorming (25 jan 2019)',
     docNr: 'Dossier 10079 · Adviesbureau ir. J.G. Hageman B.V. (13 blz.)',
-    path: '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf',
+    path: assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf'),
     summary:
       'Inspectie 3-II, 7-III, 23-I en 31-hs (okt 2018). Constatering corrosie stalen liggers in gevels/balkons (o.a. foto 8 bij 23-I en foto 10 lasreparatie) en advies tot hydrofoberen of passieve kathodische bescherming (zinkblokjes).',
   },
   {
     title: 'Notulen ALV 2018 (17 okt 2018)',
     docNr: '481 / 721 stemmen (66,71%) · Woonfonds-volmacht & wespennest',
-    path: '/assets/aistudio/Notulen_17_10_2018_cbbd1ed2.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_17_10_2018_cbbd1ed2.pdf'),
     summary:
       'Klein Tuente noteert dat Woonfonds-volmacht bij vergadering ontbrak; wespennest tussen 15 en 17; scheurenonderzoek.',
   },
   {
     title: 'Notulen ALV 2017 (9 okt 2017)',
     docNr: '471 / 721 stemmen (65,33%) · Ceder, Piggelmee & Liander',
-    path: '/assets/aistudio/Notulen_09_10_2017_7740cc1c.pdf',
+    path: assetUrl('/assets/aistudio/Notulen_09_10_2017_7740cc1c.pdf'),
     summary:
       'Ceder Granidastraat € 1.288,65 gedeeld; recht van overpad Piggelmee; Liander-claim struiken afgewezen.',
   },
   {
     title: 'Notulen Tweede ALV 2016 (14 nov 2016)',
     docNr: '411 / 721 stemmen (57%) · 6 blz. incl. Besluiten- & Actiepuntenlijst',
-    path: '/assets/aistudio/notulen2016-2_a8f8c19b.pdf',
+    path: assetUrl('/assets/aistudio/notulen2016-2_a8f8c19b.pdf'),
     summary:
       'Tweede ALV na onvoldoende 2/3-quorum op 10 okt 2016; bekrachtiging Jaarplan 2017. Actielijst vermeldt afwijzing garantie balkoncoating door Almex (24-09-2018), rookgasafvoeren Ø 50 mm en eerste standleidingsegment portiek 33/35.',
   },
   {
     title: 'Notulen Eerste ALV 2016 (10 okt 2016)',
     docNr: '441 / 721 stemmen (61,17%) · 6 blz. incl. Besluiten- & Actiepuntenlijst',
-    path: '/assets/aistudio/notulen2016_e8fcc1e4.pdf',
+    path: assetUrl('/assets/aistudio/notulen2016_e8fcc1e4.pdf'),
     summary:
       'Te weinig stemmen voor 2/3-quorum → Tweede ALV op 14 nov 2016. Illegale stroomaftap in bergingen, ratten/Rentokil, tuinhekslot, € 710 camera-onderzoek rookgasafvoeren (te klein bevonden) en boekjaar ongewijzigd (art. 45.3 AvS).',
   },
   {
     title: 'Agenda ALV 2016 (10 okt 2016)',
     docNr: 'Oudste stuk in dossier · Waternet & boekjaar',
-    path: '/assets/aistudio/Agenda_10_10_2016_6e763fa2.pdf',
+    path: assetUrl('/assets/aistudio/Agenda_10_10_2016_6e763fa2.pdf'),
     summary:
       'Overstap naar rechtstreekse Waternet-incasso en toetsing boekjaar vs. art. 45.3 Akte van Splitsing.',
   },
@@ -1096,41 +1108,43 @@ export default function App() {
       {/* Redesigned Instant-Start Opening Screen over live 3D scene */}
       <AnimatePresence>
         {showEpicIntro && !dossierOpen && (
-          <EpicIntro
-            key="epic-intro"
-            muted={muted}
-            sceneReady={sceneReady}
-            savedGame={savedGame}
-            lang={dossierLang}
-            onToggleLang={() => setDossierLang((prev) => (prev === 'en' ? 'nl' : 'en'))}
-            onToggleMute={handleToggleMute}
-            onStart={() => {
-              gameAudio.muted = false;
-              setMuted(false);
-              setMusicOn(true);
-              gameAudio.playFanfare();
-              gameAudio.startTrack(musicTrack);
-              setShowEpicIntro(false);
-              setPhase('playing');
-            }}
-            onStartNew={handleStartNew}
-            onSkip={() => {
-              if (musicOn && !muted) {
+          <Suspense fallback={null}>
+            <EpicIntro
+              key="epic-intro"
+              muted={muted}
+              sceneReady={sceneReady}
+              savedGame={savedGame}
+              lang={dossierLang}
+              onToggleLang={() => setDossierLang((prev) => (prev === 'en' ? 'nl' : 'en'))}
+              onToggleMute={handleToggleMute}
+              onStart={() => {
+                gameAudio.muted = false;
+                setMuted(false);
+                setMusicOn(true);
+                gameAudio.playFanfare();
                 gameAudio.startTrack(musicTrack);
-              } else {
+                setShowEpicIntro(false);
+                setPhase('playing');
+              }}
+              onStartNew={handleStartNew}
+              onSkip={() => {
+                if (musicOn && !muted) {
+                  gameAudio.startTrack(musicTrack);
+                } else {
+                  gameAudio.stopMusic();
+                }
+                handleSetPreferredMode('game');
+                setShowEpicIntro(false);
+              }}
+              onOpenDossier={() => {
                 gameAudio.stopMusic();
-              }
-              handleSetPreferredMode('game');
-              setShowEpicIntro(false);
-            }}
-            onOpenDossier={() => {
-              gameAudio.stopMusic();
-              handleSetPreferredMode('dossier');
-              setActiveTab('ubo');
-              setShowEpicIntro(false);
-              setDossierOpen(true);
-            }}
-          />
+                handleSetPreferredMode('dossier');
+                setActiveTab('ubo');
+                setShowEpicIntro(false);
+                setDossierOpen(true);
+              }}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
 
@@ -1205,20 +1219,22 @@ export default function App() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="h-full w-full"
             >
-              <MiniGamePickerModal
-                collectedIds={snapshot.collectedIds}
-                onSelect={(stuntId) => {
-                  setMiniGamePickerOpen(false);
-                  if (pickerLaunchTimerRef.current !== null) {
-                    window.clearTimeout(pickerLaunchTimerRef.current);
-                  }
-                  pickerLaunchTimerRef.current = window.setTimeout(() => {
-                    pickerLaunchTimerRef.current = null;
-                    setActiveStuntId(stuntId);
-                  }, 240);
-                }}
-                onClose={() => setMiniGamePickerOpen(false)}
-              />
+              <Suspense fallback={null}>
+                <MiniGamePickerModal
+                  collectedIds={snapshot.collectedIds}
+                  onSelect={(stuntId) => {
+                    setMiniGamePickerOpen(false);
+                    if (pickerLaunchTimerRef.current !== null) {
+                      window.clearTimeout(pickerLaunchTimerRef.current);
+                    }
+                    pickerLaunchTimerRef.current = window.setTimeout(() => {
+                      pickerLaunchTimerRef.current = null;
+                      setActiveStuntId(stuntId);
+                    }, 240);
+                  }}
+                  onClose={() => setMiniGamePickerOpen(false)}
+                />
+              </Suspense>
             </motion.div>
           </motion.div>
         )}
@@ -1320,20 +1336,22 @@ export default function App() {
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="pointer-events-auto fixed inset-0 z-50 bg-black/85 backdrop-blur-sm"
           >
-            <JustenReentranceOverlay
-              muted={muted}
-              onClose={() => setJustenReentranceOpen(false)}
-              onStartDossierSprint={() => {
-                setJustenReentranceOpen(false);
-                if (pickerLaunchTimerRef.current !== null) {
-                  window.clearTimeout(pickerLaunchTimerRef.current);
-                }
-                pickerLaunchTimerRef.current = window.setTimeout(() => {
-                  pickerLaunchTimerRef.current = null;
-                  setActiveStuntId('stunt-justen-handtekening');
-                }, 260);
-              }}
-            />
+            <Suspense fallback={null}>
+              <JustenReentranceOverlay
+                muted={muted}
+                onClose={() => setJustenReentranceOpen(false)}
+                onStartDossierSprint={() => {
+                  setJustenReentranceOpen(false);
+                  if (pickerLaunchTimerRef.current !== null) {
+                    window.clearTimeout(pickerLaunchTimerRef.current);
+                  }
+                  pickerLaunchTimerRef.current = window.setTimeout(() => {
+                    pickerLaunchTimerRef.current = null;
+                    setActiveStuntId('stunt-justen-handtekening');
+                  }, 260);
+                }}
+              />
+            </Suspense>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1701,7 +1719,9 @@ export default function App() {
                         : 'ALV 9 dec 2026 · Foto’s 18 dec 2026 · € 4.906,36 dossier'}
                     </span>
                   </div>
-                  <DossierGallery variant="detailed" onSelectPhoto={setLightboxPhoto} lang={dossierLang} />
+                  <Suspense fallback={null}>
+                    <DossierGallery variant="detailed" onSelectPhoto={setLightboxPhoto} lang={dossierLang} />
+                  </Suspense>
                 </section>
 
                 {/* In-Game 3D Chronicle Stories */}
@@ -1910,10 +1930,28 @@ export default function App() {
             )}
 
             {activeTab === 'ubo' && (
-              <ForensicAuditView onOpenSurvey={() => setActiveTab('poll')} lang={dossierLang} />
+              <Suspense
+                fallback={
+                  <div className="flex h-64 items-center justify-center rounded-lg border border-stone-200 bg-white text-sm text-stone-500">
+                    {en ? 'Loading forensic audit…' : 'Forensische audit laden…'}
+                  </div>
+                }
+              >
+                <ForensicAuditView onOpenSurvey={() => setActiveTab('poll')} lang={dossierLang} />
+              </Suspense>
             )}
 
-            {activeTab === 'poll' && <OwnerFeedbackSurvey lang={dossierLang} />}
+            {activeTab === 'poll' && (
+              <Suspense
+                fallback={
+                  <div className="flex h-64 items-center justify-center rounded-lg border border-stone-200 bg-white text-sm text-stone-500">
+                    {en ? 'Loading owner poll…' : 'Ledenpeiling laden…'}
+                  </div>
+                }
+              >
+                <OwnerFeedbackSurvey lang={dossierLang} />
+              </Suspense>
+            )}
 
             {activeTab === 'kaart' && (
               <ErrorBoundary
@@ -2065,7 +2103,9 @@ export default function App() {
                         : 'Binnenschade: rietplafond, muurscheuren, standleiding-schacht & kozijnen'}
                     </h3>
                   </div>
-                  <DossierGallery variant="compact" onSelectPhoto={setLightboxPhoto} lang={dossierLang} />
+                  <Suspense fallback={null}>
+                    <DossierGallery variant="compact" onSelectPhoto={setLightboxPhoto} lang={dossierLang} />
+                  </Suspense>
                 </div>
 
                 <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">

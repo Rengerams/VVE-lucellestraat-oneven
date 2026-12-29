@@ -582,7 +582,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     // Build crisp 2D comic speech bubble DOM elements (zero React re-renders, zero backdrop-blur)
     const bubbleLayer = bubbleLayerRef.current;
-    const bubbleEls = new Map<string, { root: HTMLDivElement; text: HTMLSpanElement; shown: boolean }>();
+    const bubbleEls = new Map<
+      string,
+      { root: HTMLDivElement; text: HTMLSpanElement; shown: boolean; cachedHalfW: number; lastText: string }
+    >();
     if (bubbleLayer) {
       bubbleLayer.innerHTML = '';
       world.npcs.forEach((npc) => {
@@ -631,7 +634,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         el.appendChild(textSpan);
         el.appendChild(tail);
         bubbleLayer.appendChild(el);
-        bubbleEls.set(npc.config.id, { root: el, text: textSpan, shown: false });
+        bubbleEls.set(npc.config.id, {
+          root: el,
+          text: textSpan,
+          shown: false,
+          cachedHalfW: 123,
+          lastText: '',
+        });
       });
 
       world.streetLife.windowResidents.forEach((res) => {
@@ -680,7 +689,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         el.appendChild(textSpan);
         el.appendChild(tail);
         bubbleLayer.appendChild(el);
-        bubbleEls.set(res.id, { root: el, text: textSpan, shown: false });
+        bubbleEls.set(res.id, {
+          root: el,
+          text: textSpan,
+          shown: false,
+          cachedHalfW: 118,
+          lastText: '',
+        });
       });
     }
 
@@ -1039,7 +1054,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       npc.quoteTimer = duration;
       const b = bubbleEls.get(npc.config.id);
       if (b) {
-        b.text.textContent = `“${q}”`;
+        const nextText = `“${q}”`;
+        if (b.lastText !== nextText) {
+          b.text.textContent = nextText;
+          b.lastText = nextText;
+          b.cachedHalfW = 0;
+        }
       }
       if (playSfx && phaseRef.current === 'playing') {
         if (npc.config.kind === 'beheerder') {
@@ -3308,7 +3328,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
           return;
         }
-        const halfBubbleW = Math.min(vw * 0.48, (b.root.offsetWidth || 230) * 0.5 + 8);
+        const halfBubbleW = Math.min(vw * 0.48, (b.cachedHalfW || 123));
         const sx = THREE.MathUtils.clamp(
           (_projPos.x * 0.5 + 0.5) * vw,
           halfBubbleW,
@@ -3325,6 +3345,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         if (!b.shown) {
           b.root.style.display = 'block';
           b.shown = true;
+        }
+        if (b.cachedHalfW === 0) {
+          b.cachedHalfW = (b.root.offsetWidth || 230) * 0.5 + 8;
         }
         b.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       });
@@ -3347,7 +3370,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
           return;
         }
-        b.text.textContent = `“${res.activeQuote}”`;
+        const nextText = `“${res.activeQuote}”`;
+        if (b.lastText !== nextText) {
+          b.text.textContent = nextText;
+          b.lastText = nextText;
+          b.cachedHalfW = 0;
+        }
         _projPos.copy(res.worldAnchor).project(camera);
         if (_projPos.z > 1 || _projPos.z < -1) {
           if (b.shown) {
@@ -3356,7 +3384,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
           return;
         }
-        const halfBubbleW = Math.min(vw * 0.48, (b.root.offsetWidth || 220) * 0.5 + 8);
+        const halfBubbleW = Math.min(vw * 0.48, (b.cachedHalfW || 118));
         const sx = THREE.MathUtils.clamp(
           (_projPos.x * 0.5 + 0.5) * vw,
           halfBubbleW,
@@ -3373,6 +3401,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         if (!b.shown) {
           b.root.style.display = 'block';
           b.shown = true;
+        }
+        if (b.cachedHalfW === 0) {
+          b.cachedHalfW = (b.root.offsetWidth || 220) * 0.5 + 8;
         }
         b.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       });

@@ -1,3 +1,5 @@
+import { assetUrl } from '../utils/assetUrl';
+
 export type QuestCategory = 'dakinspectie' | 'bewijs' | 'actiepunt' | 'verhaal';
 
 export interface WorldItemPhoto {
@@ -126,31 +128,31 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     actionLabel: 'Leg schadefoto’s 23-1 vast',
     photos: [
       {
-        src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
         caption: 'Rietplafond open boven de CV-ketel — tijdelijk "hersteld" met een losse plank en tape.',
       },
       {
-        src: '/assets/aistudio/IMG_0274_991e35ab.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0274_991e35ab.JPG'),
         caption: 'Totaaloverzicht CV-ruimte 23-1: open plafondgat, afgeplakte ketel en losse planken (18 dec 2026).',
       },
       {
-        src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
         caption: 'Diepe horizontale scheur en afbrokkelend stucwerk direct onder het kozijn.',
       },
       {
-        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
         caption: 'Opengehakte schacht met oude gietijzeren standleiding, groene schuimflarden en één losse rode baksteen.',
       },
       {
-        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG'),
         caption: 'Kaal beton, oranje lateistrip, houten klosjes en zwarte gordijnroede boven het kunststof kozijn.',
       },
       {
-        src: '/assets/aistudio/IMG_0284_2938464f.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0284_2938464f.JPG'),
         caption: 'Breder overzicht langs de gescheurde dagkant met zichtbare mortel en afbladderende verf (18 dec 2026).',
       },
       {
-        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6831_cc59f23c.JPG'),
         caption: 'Vochtsporen, gebarsten houtwerk en afbladderende verf in de raamhoek bij de gordijnrail.',
       },
     ],
@@ -357,31 +359,31 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     actionLabel: 'Bekijk echte schadefoto’s 23-1',
     photos: [
       {
-        src: '/assets/aistudio/IMG_0271_3ad549ca.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0271_3ad549ca.JPG'),
         caption: 'Open plafondgat met zichtbaar riet en balken boven de afgeplakte CV-ketel.',
       },
       {
-        src: '/assets/aistudio/IMG_0274_991e35ab.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0274_991e35ab.JPG'),
         caption: 'Overzicht CV-kast 23-1 met verwijderde aftimmering, expansievat en open plafond (18 dec 2026).',
       },
       {
-        src: '/assets/aistudio/IMG_0281_12e81c02.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0281_12e81c02.JPG'),
         caption: 'Afbladderende verf en diepe muurscheur direct onder het witte raamkozijn.',
       },
       {
-        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
         caption: 'Standleiding-schacht: gietijzeren buis, bimsblokken, oranje vochtplek en één rode baksteen in het gat.',
       },
       {
-        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG'),
         caption: 'Gestripte betonstrook en oranje strip boven het kunststof kozijn (met zwarte gordijnroede).',
       },
       {
-        src: '/assets/aistudio/IMG_0284_2938464f.JPG',
+        src: assetUrl('/assets/aistudio/IMG_0284_2938464f.JPG'),
         caption: 'Breder overzicht langs de dagkant: afgebroken stucrand, zichtbaar metselwerk en losse verf (18 dec 2026).',
       },
       {
-        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6831_cc59f23c.JPG'),
         caption: 'Vochtplekken en scheurvorming in de kozijnhoek direct naast de gordijnrail.',
       },
     ],
@@ -411,7 +413,7 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     points: 250,
     position: [-2.2, 0, 7.6],
     actionLabel: 'Bekijk 23-1 vs. besluitenlijst',
-    pdfPath: '/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf',
+    pdfPath: assetUrl('/assets/aistudio/Ingekomen_lucellestraat_23-1_d488a9a3.pdf'),
   },
   {
     id: 'story-hageman-2019',
@@ -425,7 +427,7 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     points: 250,
     position: [4.2, 0, 8.6],
     actionLabel: 'Open Hageman-inspectie (10079)',
-    pdfPath: '/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf',
+    pdfPath: assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf'),
   },
   {
     id: 'story-ingekomen-3h-13-1-2026',
@@ -439,10 +441,10 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     points: 200,
     position: [-9.2, 0, 12.6],
     actionLabel: 'Bekijk bouwtekening 13-1 & stuk 3H',
-    pdfPath: '/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf',
+    pdfPath: assetUrl('/assets/aistudio/Ingekomen_stuk_13-1_bd91cc4b.pdf'),
     photos: [
       {
-        src: '/assets/aistudio/Ingekomen_stuk_13-1_Foto_6510ea8c.png',
+        src: assetUrl('/assets/aistudio/Ingekomen_stuk_13-1_Foto_6510ea8c.png'),
         caption: 'DGB / De Goede Bouwgroep: ventilatiekanaal Ø 150 mm (of 170×80 mm) naar het balkon met RVS gevelkap.',
       },
     ],
@@ -461,7 +463,7 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     actionLabel: 'Inspecteer de schacht (mini-game)',
     photos: [
       {
-        src: '/assets/aistudio/IMG_6829_296e93d1.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG'),
         caption: 'Echte foto van de schacht 23-1: oude gietijzeren standleiding, groene schuimflarden, vochtplek & één rode baksteen.',
       },
     ],
@@ -480,11 +482,11 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     actionLabel: 'Balanceer de gordijnrail (mini-game)',
     photos: [
       {
-        src: '/assets/aistudio/IMG_6834_4deccd60.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG'),
         caption: 'Echte foto: zwarte gordijnroede op kaal beton en oranje strip boven het kunststof kozijn 23-1.',
       },
       {
-        src: '/assets/aistudio/IMG_6831_cc59f23c.JPG',
+        src: assetUrl('/assets/aistudio/IMG_6831_cc59f23c.JPG'),
         caption: 'Raamhoek naast de gordijnrail met vochtsporen en afgebladderde verf.',
       },
     ],
@@ -514,7 +516,7 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     points: 240,
     position: [-16.2, 0, 8.8],
     actionLabel: 'Start Quorum-Check (mini-game)',
-    pdfPath: '/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf',
+    pdfPath: assetUrl('/assets/aistudio/Gmail_-_ALV_9_december_2026__verzoek_om_presentielijst__volmachten_en_onderbouwing_quorum_eebbe736.pdf'),
   },
   {
     id: 'stunt-dubbele-uitbetaling',
@@ -528,7 +530,7 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     points: 250,
     position: [14.6, 0, 11.8],
     actionLabel: 'Controleer de specificatie (mini-game)',
-    pdfPath: '/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf',
+    pdfPath: assetUrl('/assets/aistudio/Brief_7020_20261221_61607380_fcb2162f.pdf'),
   },
   {
     id: 'stunt-justen-handtekening',
@@ -542,7 +544,7 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     points: 260,
     position: [7.8, 0, 13.8],
     actionLabel: 'Start Dossier-Sprint (mini-game)',
-    pdfPath: '/assets/aistudio/354_4b02c03e.pdf',
+    pdfPath: assetUrl('/assets/aistudio/354_4b02c03e.pdf'),
   },
 ];
 
