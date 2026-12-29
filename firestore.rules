@@ -125,6 +125,86 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidGameScore(data, scoreId) {
+      return data.keys().hasAll([
+          'scoreId',
+          'ownerUid',
+          'callsign',
+          'score',
+          'collectedCount',
+          'diplomaScore',
+          'bestTimeSeconds',
+          'endingId',
+          'carMissionWon',
+          'roastLine',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'scoreId',
+          'ownerUid',
+          'callsign',
+          'score',
+          'collectedCount',
+          'diplomaScore',
+          'bestTimeSeconds',
+          'endingId',
+          'carMissionWon',
+          'roastLine',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.scoreId is string && data.scoreId == scoreId && isValidId(data.scoreId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.callsign is string && data.callsign.size() >= 1 && data.callsign.size() <= 28
+        && data.score is int && data.score >= 0 && data.score <= 999999
+        && data.collectedCount is int && data.collectedCount >= 0 && data.collectedCount <= 31
+        && data.diplomaScore is int && data.diplomaScore >= 0 && data.diplomaScore <= 26
+        && data.bestTimeSeconds is int && data.bestTimeSeconds >= 0 && data.bestTimeSeconds <= 86400
+        && data.endingId in ['playing', 'slecht', 'normaal', 'goed', 'geheim']
+        && data.carMissionWon is bool
+        && data.roastLine is string && data.roastLine.size() <= 140
+        && data.visibility == 'shared'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlvShout(data, shoutId) {
+      return data.keys().hasAll([
+          'shoutId',
+          'ownerUid',
+          'callsign',
+          'category',
+          'mood',
+          'message',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'shoutId',
+          'ownerUid',
+          'callsign',
+          'category',
+          'mood',
+          'message',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.shoutId is string && data.shoutId == shoutId && isValidId(data.shoutId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.callsign is string && data.callsign.size() >= 1 && data.callsign.size() <= 28
+        && data.category in ['quorum', 'dak', 'justen', 'incasso', 'stunt']
+        && data.mood in ['furieus', 'sarcastisch', 'forensisch', 'victorie']
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 160
+        && data.visibility == 'shared'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     match /pollVotes/{voteId} {
       allow get: if isSignedIn() && isValidId(voteId)
         && (resource == null || voteId == request.auth.uid || existing().visibility == 'shared');
@@ -191,6 +271,74 @@ service cloud.firestore {
         ]);
       allow delete: if isVerifiedSignedIn()
         && isValidId(recordId)
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /gameScores/{scoreId} {
+      allow get: if isSignedIn() && isValidId(scoreId)
+        && (resource == null || scoreId == request.auth.uid || existing().visibility == 'shared');
+      allow list: if isSignedIn() && existing().visibility == 'shared';
+      allow create: if isVerifiedSignedIn()
+        && isValidId(scoreId)
+        && scoreId == request.auth.uid
+        && isValidGameScore(incoming(), scoreId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(scoreId)
+        && isValidGameScore(incoming(), scoreId)
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().scoreId == existing().scoreId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'callsign',
+          'score',
+          'collectedCount',
+          'diplomaScore',
+          'bestTimeSeconds',
+          'endingId',
+          'carMissionWon',
+          'roastLine',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedSignedIn()
+        && isValidId(scoreId)
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /alvShouts/{shoutId} {
+      allow get: if isSignedIn() && isValidId(shoutId)
+        && (resource == null || shoutId == request.auth.uid || existing().visibility == 'shared');
+      allow list: if isSignedIn() && existing().visibility == 'shared';
+      allow create: if isVerifiedSignedIn()
+        && isValidId(shoutId)
+        && shoutId == request.auth.uid
+        && isValidAlvShout(incoming(), shoutId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(shoutId)
+        && isValidAlvShout(incoming(), shoutId)
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().shoutId == existing().shoutId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'callsign',
+          'category',
+          'mood',
+          'message',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedSignedIn()
+        && isValidId(shoutId)
         && (existing().ownerUid == request.auth.uid || isAdmin());
     }
 

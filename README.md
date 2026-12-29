@@ -1,6 +1,6 @@
 # VvE-OS™ — Lucellestraat 1–35 Enterprise Edition
 
-**Versie:** `1.7.0` · **Datum:** 29 december 2026 · **Standaardtaal:** Nederlands (`NL | EN`) · **Status:** *Sneller dan een extra ALV.*
+**Versie:** `1.8.0` · **Datum:** 29 december 2026 · **Standaardtaal:** Nederlands (`NL | EN`) · **Status:** *Sneller dan een extra ALV.*
 
 > **Eindelijk een platform dat sneller beweegt dan de VvE-beheerder.**
 > Het enige *full-stack, nul-excuses, 100%-niet-op-de-website* dossier-, feitenonderzoek- en 3D-simulatieplatform voor **VvE Lucellestraat 1–35 (oneven nummers), Amsterdam**.
@@ -27,7 +27,7 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 | :--- | :--- | :--- |
 | **Starter — “Zie de Website”** | € 0,00 / mnd | 1 blanco pagina 4, 0 Excel-overzichten, onbeperkt *“wij hebben geen stem”* |
 | **Bestuur — “Komt Wel Goed”** | € 75.000 / dak | 5 jaar schoorsteenlekkage negeren, unanieme deurdranger zonder schroeven |
-| **Eigenaren — “Volledig Dossier”** | € 4.906,36 *(naar verluidt)* | Alles hieronder: 3D-wereld, 10 mini-games, live Firestore-peiling, volledig Nederlands UBO-rapport, GTA-camera, mobiele touch-besturing & 4 ALV-eindes |
+| **Eigenaren — “Volledig Dossier”** | € 4.906,36 *(naar verluidt)* | Alles hieronder: 3D-wereld, **11 mini-games**, **0–26 Diplomering**, **Live Firebase Hall of Fame & Spandoekenticker**, in-game **Google Formulier & Eigenarenpeiling**, UBO-rapport, GTA-camera, mobiele touch-besturing & 4 ALV-eindes |
 
 ---
 
@@ -51,7 +51,7 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 - **Coen (35-3)** & **Buurman 31-1** — *Technische Commissie & Kampioen goedkeuring achteraf*
 - **Legendarische 3D-props**: het lege bureau van `(medewerker kantoor)` naast hek 1, duct-tape naast de pion op het dak (*2024: “Dak in goede staat”*) en het uitpuilende **JVB Noodarchief (Doos #1)**.
 
-### 3. 10 Speelbare Buurtstunts & Mini-games *(met 5,5s cooldown)*
+### 3. 11 Speelbare Buurtstunts & Mini-games *(met 5,5s cooldown)*
 1. **Zet de deurdranger vast!** — Unaniem aangenomen in nov 2025, nog steeds los in dec 2026.
 2. **Laad je eigen AA-batterijlamp op!** — Draai voor precies **0,00 Watt** VvE-stroom.
 3. **Jaag de slagerij-meeuwen weg!** — Red de schotel uit het verbodsjaar 2022.
@@ -62,6 +62,13 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 8. **Quorum-check: 721 stemmen** — Keur 5 stembiljetten & volmachten goed of af (339 → 361/721 voor quorum).
 9. **Audit-check: Dubbele € 392,48** — Ontmasker de 3 spookposten op de aanmaning van 21 dec 2026.
 10. **Wie verstuurde dit? (Dossier-Sprint)** — Vind 4 echte tegenstrijdigheden tussen notulen, brieven en e-mails.
+11. **Hageman-scheuren & Zwaan-meting** — Plaats de scheurmeters op 23-I, foto 8 en lasreparatie foto 10.
+
+### 3b. Live Firebase Hall of Fame, Spandoeken & 0–26 Diplomering
+- **Diplomering (0–26)**: klim tijdens het spelen én in de peiling van **0–5 Medewerker kantoor** → **6–10 VvE-manager** → **11–15 Regiomanager** → **16–20 Technische commissie** → **21–25 Forensisch VvE-onderzoeker** tot **26/26 Renger Vegting** (31/31 vondsten).
+- **Live Firebase Hall of Fame (`gameScores`)**: log in met Google en zet je topscore, eind-badge, *Spookvolmacht*-ster, tijd, diplomering en een scherpe ALV-roast live op de gedeelde ranglijst.
+- **Live ALV-Spandoekenbord & Straat-Ticker (`alvShouts`)**: hang je eigen live protestspandoek op in de categorieën *Quorum 5:126*, *Dak €75k*, *Justen Gate*, *Incasso Speed* of *Straatstunt* — en zie alle buren-kreten realtime onderin de 3D-HUD voorbijkomen.
+- **In-Game Eigenarenpeiling & Google Formulier**: opent als interactief oppoppend kaartje tijdens het spelen (of via HUD, Menu, Intro en Eindscherm) zonder het 3D-spel te verlaten.
 
 ### 4. Auto-Cinema & Operatie Spookvolmacht (`M`)
 - Stap in **De Rode Leasebak** (`E`), verdien eenmalig **+250 punten** na 60 meter en start met `M` **Operatie Spookvolmacht**: verzamel 3 ontbrekende volmachten binnen **90 seconden** tussen bakfietsen, meeuwen en dubbelgeparkeerde auto’s.
@@ -144,26 +151,28 @@ A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul lokaal `VITE_GOOGL
 ├── index.html                   # HTML-entry, viewport-fit=cover & iOS/PWA-metatags
 ├── metadata.json                # Appnaam en capabilities
 ├── package.json                 # Dependencies en npm-scripts
-├── firebase-blueprint.json      # Firestore-schema (pollVotes & dossierVerifications)
-├── firestore.rules              # Firestore- en Auth-beveiligingsregels
-├── firestore.rules.test.ts      # Automatische validatie van security rules
+├── firebase-blueprint.json      # Firestore-schema (pollVotes, dossierVerifications, gameScores & alvShouts)
+├── firestore.rules              # Geharde Firestore- en Auth-beveiligingsregels (Eight Pillars)
+├── firestore.rules.test.ts      # Automatische validatie van security rules (Dirty Dozen)
 ├── vercel.json                  # Vercel-build & cacheheaders
-├── vite.config.ts               # Vite-bundling & subpath-configuratie
+├── vite.config.ts               # Vite-bundling & subpath-configuratie (./)
 ├── public/
+│   ├── .htaccess                # Apache no-store HTML-cacheheaders voor subpath-hosting (/VVE/)
 │   ├── _headers                 # Cloudflare/Netlify security & cacheheaders
 │   ├── assets/aistudio/         # 31 bron-PDF's, tekeningen en 7 unieke schadefoto's
 │   ├── manifest.json            # Web App Manifest (PWA)
-│   └── sw.js                    # Service worker voor offline ondersteuning
+│   └── sw.js                    # Service worker (`vve-dossier-v4`) voor offline & verse chunks
 ├── scripts/
 │   └── smoke-test.mjs           # Automatische checks op assets, mini-games & campagne
 └── src/
-    ├── App.tsx                  # Hoofd-app (NL standaard, EN/NL-toggle, geanimeerde tabs)
+    ├── App.tsx                  # Hoofd-app (NL standaard, EN/NL-toggle, in-game peiling & arena)
     ├── index.css                # Tailwind v4, cinematische CSS & iOS-touchbeveiligingen
-    ├── firebase.ts              # Firebase App, Firestore & Google Auth
-    ├── main.tsx                 # React-bootstrap met AuthProvider & ErrorBoundary
-    ├── contexts/                # Auth-context (`FirebaseContext.tsx`)
-    ├── components/              # Intro, HUD, Audit, Peiling, Boss Fight, Bingo & PWA-UI
-    ├── data/                    # Archiefverhalen, forensisch UBO-dossier (NL/EN) & bingo
+    ├── firebaseAuth.ts          # Firebase App & Google Sign-In
+    ├── firebase.ts              # Firestore-instantie & gestructureerde foutafhandeling
+    ├── main.tsx                 # React-bootstrap met AuthProvider, ErrorBoundary & preload-herstel
+    ├── contexts/                # Auth-context (`FirebaseContext.tsx`, incl. unauthorized-domain hulp)
+    ├── components/              # Intro, HUD, Audit, Peiling, Live Arena, Boss Fight, Bingo & PWA-UI
+    ├── data/                    # Archiefverhalen, diplomering (0–26), UBO-dossier (NL/EN) & bingo
     ├── game/                    # Three.js-engine, textures, worldBuilder, streetLife & audio
     ├── types/                   # TypeScript-definities
     └── utils/                   # Subpath `assetUrl`-helper
@@ -192,6 +201,12 @@ De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart*
 ---
 
 ## Changelog
+
+### v1.8.0 — 29 december 2026
+- **Firebase Live Hall of Fame & ALV-Spandoekenbord (`gameScores` & `alvShouts`)**: deel je topscore, eind-badge, *Spookvolmacht*-ster, diplomering (0–26) en persoonlijke ALV-roast realtime met andere eigenaren, plus een live doorlopende **straat-ticker** in het 3D-spel.
+- **In-Game Eigenarenpeiling & Google Formulier**: ingebed Google Formulier (`OwnerFeedbackSurvey`), nu ook direct in het 3D-spel geopend via een **klikbare oppoppende enquête-kaart** tijdens het spelen, knoppen in Intro/HUD/Menu/Eindscherm en automatische spelpauze.
+- **Diplomering-ladder (0–26) & 11e Mini-game**: kwalificaties van *Medewerker kantoor* (0–5) t/m *Renger Vegting* (26/26) in zowel spel-HUD als enquête, plus *Hageman-scheuren & Zwaan-meting* en opgeruimde uitlijning van `EpicIntro`.
+- **Subpath Hosting & Opschoning (`www.autosolid.nl/VVE/`)**: vernieuwde service worker (`vve-dossier-v4`), Apache `.htaccess` no-store HTML-headers, automatische `vite:preloadError`-herlading, duidelijke `auth/unauthorized-domain`-hulp, en `knip`-opschoning van dode code & ongebruikte packages.
 
 ### v1.7.0 — 29 december 2026
 - **Realistisch Amsterdam-3D & Finishing Touch**: verfijnde klinkers, gevels, straatlantaarns, bomen, verlichting en bredere schaduwdekking; alle HUD-panelen gelijkgetrokken in donkere glasstijl met kleurgecodeerde tellers, voortgangsbalk en rode randwaarschuwing bij laag geduld.

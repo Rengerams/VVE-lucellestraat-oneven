@@ -99,6 +99,10 @@ interface GameHudProps {
   onOpenKroniek: () => void;
   onOpenMap: () => void;
   onOpenPoll: () => void;
+  onOpenArena: (tab?: 'scores' | 'shouts') => void;
+  liveScoresCount?: number;
+  liveShoutsCount?: number;
+  activeTickerShout?: { callsign: string; message: string; isLive: boolean } | null;
   onOpenMiniGamePicker: () => void;
   onSummonManager: () => void;
   onTriggerJustenComeback: () => void;
@@ -158,6 +162,10 @@ export const GameHud: React.FC<GameHudProps> = ({
   onOpenKroniek,
   onOpenMap,
   onOpenPoll,
+  onOpenArena,
+  liveScoresCount = 0,
+  liveShoutsCount = 0,
+  activeTickerShout = null,
   onOpenMiniGamePicker,
   onSummonManager,
   onTriggerJustenComeback,
@@ -619,6 +627,24 @@ export const GameHud: React.FC<GameHudProps> = ({
               type="button"
               onClick={() => {
                 setMenuOpen(false);
+                onOpenArena('scores');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/18 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-emerald-500/28 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
+            >
+              <Trophy className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+              <span className="sm:hidden">Live</span>
+              <span className="hidden sm:inline">Hall of Fame</span>
+              {liveScoresCount > 0 && (
+                <span className="rounded bg-emerald-400/25 px-1 font-mono text-[10px] font-bold text-emerald-200 tabular-nums">
+                  {liveScoresCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
                 setPollPopupDismissed(true);
                 onOpenPoll();
               }}
@@ -737,6 +763,23 @@ export const GameHud: React.FC<GameHudProps> = ({
                   </span>
                   <span className="font-mono text-[11px] text-purple-300">
                     {storyCollected}/{storyTotal}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenArena('scores');
+                  }}
+                  className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left font-medium text-emerald-200 hover:bg-emerald-500/15"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Trophy className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                    <span>{en ? 'Live Hall of Fame & Banners' : 'Hall of Fame & Spandoeken'}</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-emerald-300 tabular-nums">
+                    {liveScoresCount}/{liveShoutsCount}
                   </span>
                 </button>
 
@@ -1740,7 +1783,15 @@ export const GameHud: React.FC<GameHudProps> = ({
               </span>
             </button>
 
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenArena('scores')}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30"
+              >
+                <Trophy className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                <span>{en ? 'Publish to Hall of Fame' : 'Zet in Live Hall of Fame'}</span>
+              </button>
               <button
                 type="button"
                 onClick={onOpenPoll}
@@ -1808,6 +1859,14 @@ export const GameHud: React.FC<GameHudProps> = ({
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
+              onClick={() => onOpenArena('scores')}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/30"
+            >
+              <Trophy className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+              <span>{en ? 'Hall of Fame' : 'Hall of Fame'}</span>
+            </button>
+            <button
+              type="button"
               onClick={onOpenPoll}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 px-4 py-2.5 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
             >
@@ -1825,8 +1884,28 @@ export const GameHud: React.FC<GameHudProps> = ({
         </motion.div>
       )}
 
-      {/* Bottom Area: Leasebak Mission Callout + Proximity Prompt + Touch Pad + Collapsible Dock */}
+      {/* Bottom Area: Live Spandoek Ticker + Leasebak Mission Callout + Proximity Prompt + Touch Pad + Collapsible Dock */}
       <div className="flex flex-col items-center gap-2">
+        {snapshot.phase === 'playing' && activeTickerShout && !isShortViewport && (
+          <button
+            type="button"
+            onClick={() => onOpenArena('shouts')}
+            className="pointer-events-auto inline-flex max-w-[92vw] cursor-pointer items-center gap-2 rounded-full border border-red-400/45 bg-[#120d16]/90 px-3.5 py-1 text-[11px] text-white shadow-lg backdrop-blur-md transition-colors hover:border-amber-400/70 sm:max-w-xl"
+          >
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
+                activeTickerShout.isLive
+                  ? 'bg-emerald-500/25 text-emerald-300'
+                  : 'bg-red-500/25 text-red-200'
+              }`}
+            >
+              <Megaphone className="h-2.5 w-2.5" aria-hidden="true" />
+              <span>{activeTickerShout.isLive ? 'LIVE' : 'ALV'}</span>
+            </span>
+            <span className="shrink-0 font-bold text-amber-300">{activeTickerShout.callsign}:</span>
+            <span className="truncate text-slate-100">{activeTickerShout.message}</span>
+          </button>
+        )}
         {snapshot.phase === 'playing' && (snapshot.drivingCar || snapshot.carMission?.active) && (
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
             {snapshot.carMission?.active ? (

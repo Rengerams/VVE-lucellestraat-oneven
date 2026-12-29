@@ -4,6 +4,7 @@ import { Check, Copy, Download, ExternalLink, Link2, MessageSquareQuote, Search,
 import { CinematicOverlay } from './components/CinematicOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHud } from './components/GameHud';
+import { LiveArenaHubModal, useLiveArenaSync } from './components/LiveArenaHubModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { VVE_ARCHIVE_TIMELINE } from './data/archiveStories';
 import { DAMAGE_PHOTOS } from './data/damagePhotos';
@@ -421,6 +422,8 @@ export default function App() {
   const [sceneReady, setSceneReady] = useState(false);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [pollModalOpen, setPollModalOpen] = useState(false);
+  const [arenaModalTab, setArenaModalTab] = useState<'scores' | 'shouts' | null>(null);
+  const [tickerIdx, setTickerIdx] = useState(0);
   const [hudPhotoOpen, setHudPhotoOpen] = useState(false);
   const [hudFindingCardOpen, setHudFindingCardOpen] = useState(false);
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
@@ -447,6 +450,15 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pollModalOpen]);
+
+  useEffect(() => {
+    if (!arenaModalTab) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') setArenaModalTab(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [arenaModalTab]);
 
   useEffect(() => {
     if (!lightboxPhoto) return;
@@ -554,6 +566,7 @@ export default function App() {
       miniGamePickerOpen ||
       bingoOpen ||
       pollModalOpen ||
+      !!arenaModalTab ||
       hudPhotoOpen ||
       !!lightboxPhoto
     ) {
@@ -566,6 +579,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [
     activeStuntId,
+    arenaModalTab,
     bingoOpen,
     bossState.open,
     dossierOpen,
@@ -754,6 +768,37 @@ export default function App() {
     }
   });
   const en = dossierLang === 'en';
+  const liveArena = useLiveArenaSync(!dossierOpen, dossierLang);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setTickerIdx((i) => i + 1);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const activeTickerShout = useMemo(() => {
+    if (liveArena.shouts.length > 0) {
+      const s = liveArena.shouts[tickerIdx % liveArena.shouts.length];
+      return { callsign: s.callsign, message: s.message, isLive: true };
+    }
+    const fallbacks = [
+      {
+        callsign: 'Dak 1–35',
+        message: '2024: “in goede staat” · 2026: € 75.000 factuur — Klik om je spandoek op te hangen!',
+      },
+      {
+        callsign: 'Art. 5:126 BW',
+        message: 'Waar zijn de presentielijst, volmachten & stemtelling? Hang jouw live kreet op!',
+      },
+      {
+        callsign: 'Renger 26/26',
+        message: 'Log in met Google & zet jouw score in de live Hall of Fame!',
+      },
+    ];
+    const item = fallbacks[tickerIdx % fallbacks.length];
+    return { ...item, isLive: false };
+  }, [liveArena.shouts, tickerIdx]);
 
   useEffect(() => {
     try {
@@ -1110,6 +1155,7 @@ export default function App() {
                 miniGamePickerOpen ||
                 bingoOpen ||
                 pollModalOpen ||
+                !!arenaModalTab ||
                 hudPhotoOpen ||
                 justenReentranceOpen ||
                 !!lightboxPhoto
@@ -1158,6 +1204,7 @@ export default function App() {
               }}
               onStartNew={handleStartNew}
               onOpenPoll={() => setPollModalOpen(true)}
+              onOpenArena={() => setArenaModalTab('scores')}
               onOpenDossier={() => {
                 gameAudio.stopMusic();
                 setActiveTab('ubo');
@@ -1213,6 +1260,10 @@ export default function App() {
             setDossierOpen(true);
           }}
           onOpenPoll={() => setPollModalOpen(true)}
+          onOpenArena={(tab = 'scores') => setArenaModalTab(tab)}
+          liveScoresCount={liveArena.scores.length}
+          liveShoutsCount={liveArena.shouts.length}
+          activeTickerShout={activeTickerShout}
           onOpenMiniGamePicker={() => setMiniGamePickerOpen(true)}
           onSummonManager={() => setSummonNpcToken((t) => t + 1)}
           onTriggerJustenComeback={() => setJustenReentranceOpen(true)}
@@ -1476,6 +1527,42 @@ export default function App() {
                   </Suspense>
                 </ErrorBoundary>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Live Firebase Hall of Fame & Protest Banners Modal */}
+      <AnimatePresence>
+        {arenaModalTab && !dossierOpen && (
+          <motion.div
+            key="live-arena-modal"
+            role="dialog"
+            aria-modal="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            onClick={() => setArenaModalTab(null)}
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 safe-p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex w-full max-w-4xl justify-center"
+            >
+              <LiveArenaHubModal
+                lang={dossierLang}
+                initialTab={arenaModalTab}
+                snapshot={snapshot}
+                scores={liveArena.scores}
+                shouts={liveArena.shouts}
+                cloudError={liveArena.cloudError}
+                onClose={() => setArenaModalTab(null)}
+              />
             </motion.div>
           </motion.div>
         )}

@@ -7,6 +7,7 @@ import {
   MessageSquareQuote,
   Play,
   RotateCcw,
+  Trophy,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ interface EpicIntroProps {
   onStartNew?: () => void;
   onOpenDossier: () => void;
   onOpenPoll?: () => void;
+  onOpenArena?: () => void;
 }
 
 interface LocalizedText {
@@ -230,6 +232,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
   onStartNew,
   onOpenDossier,
   onOpenPoll,
+  onOpenArena,
 }) => {
   const en = lang === 'en';
   const [slideIndex, setSlideIndex] = useState(0);
@@ -452,6 +455,16 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onOpenArena && (
+            <button
+              type="button"
+              onClick={onOpenArena}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300/60 bg-emerald-500/18 px-3 text-xs font-semibold text-emerald-100 whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-emerald-300 hover:bg-emerald-500/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+              <span className="hidden sm:inline">Hall of Fame</span>
+            </button>
+          )}
           {onOpenPoll && (
             <button
               type="button"

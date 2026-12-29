@@ -1,7 +1,7 @@
 {
   "name": "vve-lucellestraat-1-35",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "start": "vite --port=3000 --host=0.0.0.0",

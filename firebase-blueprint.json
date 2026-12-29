@@ -151,6 +151,148 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Shared live 3D game Hall of Fame score, qualification rank, and roast line per verified player.",
+      "type": "object",
+      "properties": {
+        "scoreId": {
+          "type": "string",
+          "description": "Deterministic score document ID matching owner UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Player callsign or apartment label (no PII).",
+          "minLength": 1,
+          "maxLength": 28
+        },
+        "score": {
+          "type": "integer",
+          "description": "Best 3D game score achieved."
+        },
+        "collectedCount": {
+          "type": "integer",
+          "description": "Collected findings out of 31."
+        },
+        "diplomaScore": {
+          "type": "integer",
+          "description": "Qualification ladder score from 0 to 26."
+        },
+        "bestTimeSeconds": {
+          "type": "integer",
+          "description": "Run duration in seconds."
+        },
+        "endingId": {
+          "type": "string",
+          "enum": ["playing", "slecht", "normaal", "goed", "geheim"]
+        },
+        "carMissionWon": {
+          "type": "boolean"
+        },
+        "roastLine": {
+          "type": "string",
+          "description": "Optional ALV roast slogan shown on the Hall of Fame.",
+          "maxLength": 140
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["shared"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "scoreId",
+        "ownerUid",
+        "callsign",
+        "score",
+        "collectedCount",
+        "diplomaScore",
+        "bestTimeSeconds",
+        "endingId",
+        "carMissionWon",
+        "roastLine",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlvShout": {
+      "title": "AlvShout",
+      "description": "Live protest banner and ALV shoutout displayed on the Lucellestraat street ticker.",
+      "type": "object",
+      "properties": {
+        "shoutId": {
+          "type": "string",
+          "description": "Deterministic banner document ID matching owner UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the author.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Short non-PII author label.",
+          "minLength": 1,
+          "maxLength": 28
+        },
+        "category": {
+          "type": "string",
+          "enum": ["quorum", "dak", "justen", "incasso", "stunt"]
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["furieus", "sarcastisch", "forensisch", "victorie"]
+        },
+        "message": {
+          "type": "string",
+          "description": "Protest banner text.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["shared"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "shoutId",
+        "ownerUid",
+        "callsign",
+        "category",
+        "mood",
+        "message",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -165,6 +307,18 @@
         "$ref": "#/entities/DossierVerification"
       },
       "description": "Shared verification statuses for KvK filings, JVB accounts, and Art. 5:126 BW records."
+    },
+    "/gameScores/{scoreId}": {
+      "schema": {
+        "$ref": "#/entities/GameScore"
+      },
+      "description": "Live 3D game Hall of Fame leaderboard entries keyed by Firebase Auth UID."
+    },
+    "/alvShouts/{shoutId}": {
+      "schema": {
+        "$ref": "#/entities/AlvShout"
+      },
+      "description": "Live protest banners and neighbor shoutouts synced to the in-game ticker."
     }
   }
 }

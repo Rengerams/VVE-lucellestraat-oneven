@@ -37,11 +37,17 @@ assert(rules.includes("affectedKeys().hasOnly(["), 'Payload #12: Update diff whi
 assert(rules.includes("value.matches('^(/assets/|https://).*')"), 'Safe URL pattern blocks javascript:/data: payloads');
 
 // Verify blueprint entities exist in rules
+const entityValidatorMap: Record<string, string> = {
+  PollVote: 'isValidPollVote',
+  DossierVerification: 'isValidVerification',
+  GameScore: 'isValidGameScore',
+  AlvShout: 'isValidAlvShout',
+};
 for (const entityName of Object.keys(blueprint.entities)) {
-  assert(
-    rules.includes(entityName === 'PollVote' ? 'isValidPollVote' : 'isValidVerification'),
-    `Rules contain validator for blueprint entity ${entityName}`
-  );
+  const fnName = entityValidatorMap[entityName];
+  assert(Boolean(fnName) && rules.includes(fnName), `Rules contain validator for blueprint entity ${entityName}`);
 }
+assert(rules.includes('scoreId == request.auth.uid'), 'GameScore enforces 1 entry per owner UID');
+assert(rules.includes('shoutId == request.auth.uid'), 'AlvShout enforces 1 live banner per owner UID');
 
-console.log('PASS: All 14 Dirty-Dozen & Eight-Pillar security rule checks verified against firebase-blueprint.json.');
+console.log('PASS: All Dirty-Dozen & Eight-Pillar security rule checks verified against firebase-blueprint.json.');
