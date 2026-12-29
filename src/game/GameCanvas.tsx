@@ -566,7 +566,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const keyLight = new THREE.DirectionalLight(initialMood.keyColor, initialMood.keyIntensity);
     keyLight.position.set(18, 28, 18);
     keyLight.castShadow = !initialLowSpec;
-    const initialShadowSize = qualityModeRef.current === 'hoog' ? 1536 : 1024;
+    const initialShadowSize = qualityModeRef.current === 'hoog' ? 2048 : 1024;
     keyLight.shadow.mapSize.width = initialShadowSize;
     keyLight.shadow.mapSize.height = initialShadowSize;
     keyLight.shadow.camera.near = 2;
