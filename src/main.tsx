@@ -9,6 +9,21 @@ import './index.css';
   window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
 };
 
+// Recover once if a lazy-loaded Vite chunk hash went stale after a new deployment
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    const key = 'vve-preload-reload-ts';
+    const last = Number(window.sessionStorage.getItem(key) || '0');
+    if (Date.now() - last > 15000) {
+      event.preventDefault();
+      window.sessionStorage.setItem(key, String(Date.now()));
+      window.location.reload();
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+});
+
 const origConsoleError = console.error;
 console.error = (...args: unknown[]) => {
   origConsoleError.apply(console, args);

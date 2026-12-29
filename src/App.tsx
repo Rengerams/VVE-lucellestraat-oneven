@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Check, Copy, Download, ExternalLink, Link2, Search, Upload, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Link2, MessageSquareQuote, Search, Upload, X } from 'lucide-react';
 import { CinematicOverlay } from './components/CinematicOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHud } from './components/GameHud';
@@ -420,6 +420,7 @@ export default function App() {
   const [confirmRestartMode, setConfirmRestartMode] = useState<'game' | 'intro-new' | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
   const [bingoOpen, setBingoOpen] = useState(false);
+  const [pollModalOpen, setPollModalOpen] = useState(false);
   const [hudPhotoOpen, setHudPhotoOpen] = useState(false);
   const [hudFindingCardOpen, setHudFindingCardOpen] = useState(false);
   const [activeStuntId, setActiveStuntId] = useState<string | null>(null);
@@ -437,6 +438,15 @@ export default function App() {
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const prevTrackBeforeBossRef = useRef<MusicTrackId>('bossa');
+
+  useEffect(() => {
+    if (!pollModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') setPollModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pollModalOpen]);
 
   useEffect(() => {
     if (!lightboxPhoto) return;
@@ -543,6 +553,7 @@ export default function App() {
       bossState.open ||
       miniGamePickerOpen ||
       bingoOpen ||
+      pollModalOpen ||
       hudPhotoOpen ||
       !!lightboxPhoto
     ) {
@@ -562,6 +573,7 @@ export default function App() {
     lightboxPhoto,
     miniGamePickerOpen,
     phase,
+    pollModalOpen,
     showEpicIntro,
   ]);
 
@@ -1097,6 +1109,7 @@ export default function App() {
                 showEpicIntro ||
                 miniGamePickerOpen ||
                 bingoOpen ||
+                pollModalOpen ||
                 hudPhotoOpen ||
                 justenReentranceOpen ||
                 !!lightboxPhoto
@@ -1144,6 +1157,7 @@ export default function App() {
                 setPhase('playing');
               }}
               onStartNew={handleStartNew}
+              onOpenPoll={() => setPollModalOpen(true)}
               onOpenDossier={() => {
                 gameAudio.stopMusic();
                 setActiveTab('ubo');
@@ -1198,6 +1212,7 @@ export default function App() {
             setActiveTab('kaart');
             setDossierOpen(true);
           }}
+          onOpenPoll={() => setPollModalOpen(true)}
           onOpenMiniGamePicker={() => setMiniGamePickerOpen(true)}
           onSummonManager={() => setSummonNpcToken((t) => t + 1)}
           onTriggerJustenComeback={() => setJustenReentranceOpen(true)}
@@ -1371,6 +1386,97 @@ export default function App() {
                 }}
               />
             </Suspense>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* In-Game Eigenarenpeiling & Google Formulier Modal */}
+      <AnimatePresence>
+        {pollModalOpen && !dossierOpen && (
+          <motion.div
+            key="in-game-poll-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="in-game-poll-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            onClick={() => setPollModalOpen(false)}
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 safe-p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-amber-400/50 bg-[#F8F7F4] text-[#1C1917] shadow-2xl"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-4 py-3 sm:px-6">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <MessageSquareQuote className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h2
+                      id="in-game-poll-title"
+                      className="truncate font-[var(--font-display)] text-base font-semibold text-stone-900 sm:text-lg"
+                    >
+                      {en
+                        ? 'Owner Poll, Qualification & Google Form'
+                        : 'Eigenarenpeiling, Diplomering & Google Formulier'}
+                    </h2>
+                    <p className="truncate text-[11px] text-stone-600">
+                      {en
+                        ? 'Vote & submit right inside the game — progress stays paused'
+                        : 'Stem en vul het formulier direct in het spel in — je spel blijft gepauzeerd'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPollModalOpen(false);
+                      setShowEpicIntro(false);
+                      setActiveTab('poll');
+                      setDossierOpen(true);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">
+                      {en ? 'Open in Dossier' : 'Open in Dossier'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPollModalOpen(false)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#172D6E]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{en ? 'Back to Game' : 'Terug naar spel'}</span>
+                  </button>
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+                <ErrorBoundary
+                  title="Eigenarenpeiling kon niet worden geladen"
+                  description="Sluit dit venster om verder te spelen."
+                  secondaryActionLabel="Sluiten"
+                  onSecondaryAction={() => setPollModalOpen(false)}
+                >
+                  <Suspense
+                    fallback={
+                      <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-600">
+                        {en ? 'Loading owner poll…' : 'Ledenpeiling laden…'}
+                      </div>
+                    }
+                  >
+                    <OwnerFeedbackSurvey lang={dossierLang} />
+                  </Suspense>
+                </ErrorBoundary>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

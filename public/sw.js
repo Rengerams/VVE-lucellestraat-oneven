@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vve-dossier-v3';
+const CACHE_NAME = 'vve-dossier-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -26,13 +26,15 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/@vite') || url.pathname.includes('/node_modules/.vite')) return;
 
-  // Network-first for HTML navigations so updates show immediately
+  // Network-first (bypassing HTTP cache) for HTML navigations so new chunk hashes load immediately
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          }
           return res;
         })
         .catch(() => caches.match('./index.html'))
@@ -40,17 +42,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static assets & PDFs to avoid unnecessary repeat requests
+  // Cache-first for static assets & PDFs; never cache HTML error fallbacks under JS/CSS URLs
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((res) => {
         if (res.ok) {
-          const copy = res.clone();
-          caches
-            .open(CACHE_NAME)
-            .then((cache) => cache.put(request, copy))
-            .catch(() => undefined);
+          const contentType = res.headers.get('content-type') || '';
+          const isCodeAsset = request.destination === 'script' || request.destination === 'style';
+          if (!isCodeAsset || !contentType.includes('text/html')) {
+            const copy = res.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(request, copy))
+              .catch(() => undefined);
+          }
         }
         return res;
       });

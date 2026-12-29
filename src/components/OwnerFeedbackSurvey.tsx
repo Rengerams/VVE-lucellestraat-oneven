@@ -952,9 +952,22 @@ export const OwnerFeedbackSurvey: React.FC<{ lang?: 'en' | 'nl' }> = ({ lang = '
         </div>
 
         {(cloudError || authError) && (
-          <div className="mt-3 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
-            <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{cloudError || authError}</span>
+          <div className="mt-3 flex flex-col gap-1.5 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-900 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{cloudError || authError}</span>
+            </div>
+            {authError && authError.includes('Authorized domains') && (
+              <a
+                href="https://console.firebase.google.com/project/gen-lang-client-0233521277/authentication/settings"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-900 hover:bg-red-100"
+              >
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <span>{en ? 'Open Firebase Settings' : 'Firebase-instellingen'}</span>
+              </a>
+            )}
           </div>
         )}
       </section>

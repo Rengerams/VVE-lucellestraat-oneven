@@ -4,6 +4,7 @@ import {
   ChevronRight,
   FileText,
   Gamepad2,
+  MessageSquareQuote,
   Play,
   RotateCcw,
   Volume2,
@@ -25,6 +26,7 @@ interface EpicIntroProps {
   onStart: () => void;
   onStartNew?: () => void;
   onOpenDossier: () => void;
+  onOpenPoll?: () => void;
 }
 
 interface LocalizedText {
@@ -227,6 +229,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
   onStart,
   onStartNew,
   onOpenDossier,
+  onOpenPoll,
 }) => {
   const en = lang === 'en';
   const [slideIndex, setSlideIndex] = useState(0);
@@ -449,6 +452,19 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onOpenPoll && (
+            <button
+              type="button"
+              onClick={onOpenPoll}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300/60 bg-amber-400/18 px-3 text-xs font-semibold text-amber-100 whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-amber-300 hover:bg-amber-400/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <MessageSquareQuote className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+              <span className="sm:hidden">{en ? 'Poll' : 'Peiling'}</span>
+              <span className="hidden sm:inline">
+                {en ? 'Owner Poll & Form' : 'Eigenarenpeiling'}
+              </span>
+            </button>
+          )}
           {onToggleLang && (
             <button
               type="button"

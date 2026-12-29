@@ -16,7 +16,7 @@
 
   # Never cache entry HTML, service worker, or manifest so updates arrive immediately
   <FilesMatch "^(index\.html|sw\.js|manifest\.json)$">
-    Header set Cache-Control "no-cache"
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
 
   # Long-term cache for Vite content-hashed JS/CSS bundles
