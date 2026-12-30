@@ -21,6 +21,13 @@ import { LUCELLESTRAAT_PORTIEKEN, type BuildingEntranceId } from './buildingInte
 import { buildLucellestraatWorld, groundHeightAt } from './worldBuilder';
 import type { CarActor } from './carFactory';
 import type { CarMissionStateSnapshot } from './carMission';
+import type { SurroundingWorldController } from './surroundingWorld';
+import {
+  AMSTERDAM_LANDMARKS,
+  EXPLORE_RADIUS_METERS,
+  getAmsterdamDistrictLabel,
+  toWgs84,
+} from './amsterdamGeo';
 import {
   clearSavedGame,
   getCampaignProgress,
@@ -88,7 +95,7 @@ const MOOD_PRESETS: Record<
   zon: {
     sky: 0x7bb2e8,
     fog: 0xc4ddf4,
-    fogDensity: 0.0085,
+    fogDensity: 0.00028,
     hemiSky: 0xcce6ff,
     hemiGround: 0x8a7d6d,
     hemiIntensity: 0.68,
@@ -101,7 +108,7 @@ const MOOD_PRESETS: Record<
   schemer: {
     sky: 0x3b355c,
     fog: 0x8b6258,
-    fogDensity: 0.0115,
+    fogDensity: 0.00038,
     hemiSky: 0xfdba74,
     hemiGround: 0x312e47,
     hemiIntensity: 0.46,
@@ -114,7 +121,7 @@ const MOOD_PRESETS: Record<
   regen: {
     sky: 0x4b5f73,
     fog: 0x6b7f91,
-    fogDensity: 0.0155,
+    fogDensity: 0.00075,
     hemiSky: 0xaec3d6,
     hemiGround: 0x475569,
     hemiIntensity: 0.74,
@@ -129,7 +136,7 @@ const MOOD_PRESETS: Record<
 const CINEMATIC_SUN = {
   ...MOOD_PRESETS.zon,
   fog: 0xcdd8e4,
-  fogDensity: 0.0074,
+  fogDensity: 0.00024,
   hemiSky: 0xcbe4ff,
   hemiGround: 0x7d6d5a,
   hemiIntensity: 0.64,
@@ -183,6 +190,7 @@ export interface GameHudSnapshot {
   carMissionWon: boolean;
   endingId: EndingId | null;
   playerPos?: { x: number; y: number; z: number; yaw: number; onRoof: boolean };
+  nextGoalPos?: { x: number; z: number };
   activeStreetEvent?: {
     headline: string;
     label: string;
@@ -192,6 +200,9 @@ export interface GameHudSnapshot {
     tokenZ: number;
   } | null;
   qualityLabel?: string;
+  districtLabel?: string;
+  distanceFromHome?: number;
+  coordsLabel?: string;
 }
 
 export interface VirtualInputState {
@@ -209,6 +220,7 @@ export interface GameActionQueue {
   toggleGtaLock?: boolean;
   enterCar?: boolean;
   enterHouse231?: boolean;
+  unstuck?: boolean;
 }
 
 const STUNT_ITEM_IDS = new Set([
@@ -351,7 +363,8 @@ function clipCameraAgainstBuildings(
   ax: number,
   ay: number,
   az: number,
-  desired: THREE.Vector3
+  desired: THREE.Vector3,
+  surrounding?: SurroundingWorldController
 ) {
   const dx = desired.x - ax;
   const dy = desired.y - ay;
@@ -391,6 +404,11 @@ function clipCameraAgainstBuildings(
     29.15
   );
   if (hitOpp !== null && hitOpp < bestT) bestT = hitOpp;
+
+  if (surrounding) {
+    const hitWorld = surrounding.clipRay(ax, ay, az, dx, dy, dz, bestT);
+    if (hitWorld < bestT) bestT = hitWorld;
+  }
 
   if (bestT < 1) {
     const pulledT = Math.max(0.22, bestT * 0.88);
@@ -581,8 +599,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const camera = new THREE.PerspectiveCamera(
       52,
       cachedViewportW / cachedViewportH,
-      0.2,
-      105
+      0.35,
+      8500
     );
     camera.position.set(-16, 11.5, 20);
 
@@ -923,6 +941,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let carMissionWon = false;
     let endingId: EndingId | null = null;
     const HERO_CAR_REACH = 4.6;
+    const discoveredLandmarks = new Set<string>();
+    let edgeWarnCooldown = 0;
+
+    const clampToExploreRadius = (x: number, z: number, margin: number): [number, number, boolean] => {
+      const maxR = EXPLORE_RADIUS_METERS - margin;
+      const r = Math.hypot(x, z);
+      if (r > maxR && r > 1e-4) {
+        const s = maxR / r;
+        return [x * s, z * s, true];
+      }
+      return [x, z, false];
+    };
 
     // Stair navigation hysteresis flags (prevents jitter around threshold boundaries)
     let roofNavLatched = true;
@@ -968,9 +998,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         world.bergingLampBulbMat.color.setHex(0xfef08a);
         world.bergingLampBulbMat.emissiveIntensity = 2.4;
       }
-      const rx = THREE.MathUtils.clamp(savedRun.playerPos.x, WORLD_LIMITS.minX, WORLD_LIMITS.maxX);
-      const rz = THREE.MathUtils.clamp(savedRun.playerPos.z, WORLD_LIMITS.minZ, WORLD_LIMITS.maxZ);
-      const ry = groundHeightAt(rx, rz);
+      let [rx, rz] = clampToExploreRadius(savedRun.playerPos.x, savedRun.playerPos.z, 2);
+      let ry = groundHeightAt(rx, rz);
+      if (world.surrounding.isBlocked(rx, rz, 0.42, ry)) {
+        rx = 3.0;
+        rz = 8.2;
+        ry = groundHeightAt(rx, rz);
+      }
       world.player.root.position.set(rx, ry, rz);
       world.player.root.rotation.y = savedRun.playerPos.yaw;
       roofNavLatched = ry > 2.4;
@@ -1179,6 +1213,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       // Smart spawn: never on the stair ramp or clipped inside building walls!
       let sx = px;
       let sz = pz;
+      const nearHome = Math.hypot(px, pz) < 42;
       for (let attempt = 0; attempt < 6; attempt += 1) {
         const angle = world.player.root.rotation.y + (Math.random() - 0.5) * 1.1 + attempt * 0.5;
         const dist = 3.2 + (attempt % 2) * 0.7;
@@ -1188,17 +1223,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         if (onRoof) {
           candX = THREE.MathUtils.clamp(candX, BUILDING_BOUNDS.minX + 1.8, BUILDING_BOUNDS.maxX - 1.8);
           candZ = THREE.MathUtils.clamp(candZ, BUILDING_BOUNDS.minZ + 1.6, BUILDING_BOUNDS.maxZ - 1.6);
-        } else {
+        } else if (nearHome) {
           candX = THREE.MathUtils.clamp(candX, WORLD_LIMITS.minX + 2.2, Math.min(WORLD_LIMITS.maxX - 2.2, STAIR_RAMP.minX - 1.1));
           candZ = THREE.MathUtils.clamp(candZ, BUILDING_BOUNDS.maxZ + 2.0, WORLD_LIMITS.maxZ - 2.0);
         }
 
         const nearRamp =
+          nearHome &&
           candX >= STAIR_RAMP.minX - 0.8 &&
           candX <= STAIR_RAMP.maxX + 0.8 &&
           candZ >= STAIR_RAMP.endZ - 0.8 &&
           candZ <= STAIR_RAMP.startZ + 0.8;
-        if (!nearRamp) {
+        const blockedCity =
+          !onRoof && world.surrounding.isBlocked(candX, candZ, 0.45, groundHeightAt(candX, candZ));
+        if (!nearRamp && !blockedCity) {
           sx = candX;
           sz = candZ;
           break;
@@ -1362,6 +1400,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           yaw: drivingCar ? drivingCar.group.rotation.y : world.player.root.rotation.y,
           onRoof: roofNavLatched,
         },
+        nextGoalPos: {
+          x: currentGoalX,
+          z: currentGoalZ,
+        },
         activeStreetEvent: streetEvt
           ? {
               headline: streetEvt.headline,
@@ -1373,6 +1415,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             }
           : null,
         qualityLabel: getQualityLabel(),
+        districtLabel: getAmsterdamDistrictLabel(px, pz),
+        distanceFromHome: Math.round(Math.hypot(px, pz)),
+        coordsLabel: (() => {
+          const wgs = toWgs84(px, pz);
+          return `${wgs.lat.toFixed(4)}° N, ${wgs.lon.toFixed(4)}° E`;
+        })(),
       });
     };
 
@@ -1575,7 +1623,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const stopDrivingCar = () => {
       if (!drivingCar) return;
       const car = drivingCar;
-      car.group.position.y = 0;
+      car.group.position.y = groundHeightAt(car.group.position.x, car.group.position.z);
       car.group.rotation.x = 0;
       car.group.rotation.z = 0;
       car.wheels.forEach((wheel, wIdx) => {
@@ -1589,10 +1637,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       actualCarSpeed = 0;
       gameAudio.stopEngine();
       const yaw = car.group.rotation.y;
+      const forwardX = Math.cos(yaw);
+      const forwardZ = -Math.sin(yaw);
       const rightX = Math.sin(yaw);
       const rightZ = Math.cos(yaw);
-      let exitX = car.group.position.x + rightX * 2.1;
-      let exitZ = car.group.position.z + rightZ * 2.1;
       const exitIsBlocked = (x: number, z: number) =>
         (x > BUILDING_BOUNDS.minX - 1 &&
           x < BUILDING_BOUNDS.maxX + 1 &&
@@ -1603,21 +1651,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           z > STAIR_RAMP.bridgeMinZ - 0.8 &&
           z < STAIR_RAMP.startZ + 0.8) ||
         Math.hypot(x - ALV_PODIUM_POS[0], z - ALV_PODIUM_POS[2]) < 1.6 ||
-        trafficCars.some(
-          (t) =>
-            Math.abs(x - t.group.position.x) < 2.4 &&
-            Math.abs(z - t.group.position.z) < 1.5
+        world.cars.some(
+          (other) =>
+            other !== car &&
+            Math.abs(x - other.group.position.x) < 2.4 &&
+            Math.abs(z - other.group.position.z) < 1.65
         ) ||
-        x < WORLD_LIMITS.minX + 1 ||
-        x > WORLD_LIMITS.maxX - 1 ||
-        z < WORLD_LIMITS.minZ + 1 ||
-        z > WORLD_LIMITS.maxZ - 1;
-      if (exitIsBlocked(exitX, exitZ)) {
-        exitX = car.group.position.x - rightX * 2.1;
-        exitZ = car.group.position.z - rightZ * 2.1;
-      }
-      exitX = THREE.MathUtils.clamp(exitX, WORLD_LIMITS.minX + 1, WORLD_LIMITS.maxX - 1);
-      exitZ = THREE.MathUtils.clamp(exitZ, WORLD_LIMITS.minZ + 1, WORLD_LIMITS.maxZ - 1);
+        Math.hypot(x, z) > EXPLORE_RADIUS_METERS - 2 ||
+        world.surrounding.isBlocked(x, z, 0.42, groundHeightAt(x, z));
+      const candidates: Array<[number, number]> = [
+        [car.group.position.x + rightX * 2.1, car.group.position.z + rightZ * 2.1],
+        [car.group.position.x - rightX * 2.1, car.group.position.z - rightZ * 2.1],
+        [car.group.position.x - forwardX * 2.7, car.group.position.z - forwardZ * 2.7],
+        [car.group.position.x + forwardX * 2.7, car.group.position.z + forwardZ * 2.7],
+        [car.group.position.x + (rightX - forwardX) * 2.0, car.group.position.z + (rightZ - forwardZ) * 2.0],
+        [car.group.position.x - (rightX + forwardX) * 2.0, car.group.position.z - (rightZ + forwardZ) * 2.0],
+      ];
+      const safeCandidate = candidates.find(([cx, cz]) => !exitIsBlocked(cx, cz));
+      const [rawExitX, rawExitZ] = safeCandidate
+        ? safeCandidate
+        : !world.surrounding.isBlocked(car.group.position.x, car.group.position.z, 0.42, groundHeightAt(car.group.position.x, car.group.position.z))
+        ? [car.group.position.x, car.group.position.z]
+        : [3.0, 8.2];
+      const [exitX, exitZ] = clampToExploreRadius(rawExitX, rawExitZ, 1.5);
       world.player.root.position.set(exitX, groundHeightAt(exitX, exitZ), exitZ);
       world.player.root.rotation.y = yaw;
       world.player.root.rotation.z = 0;
@@ -1629,6 +1685,36 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         carBonusEarned
           ? 'Je parkeert de leasebak alsof je net een VvE-notulenvergadering hebt overleefd.'
           : 'Je stapt uit. De leasebak kijkt je verwijtend na.';
+      emitSnapshot(true);
+    };
+
+    const unstuckToStreet = () => {
+      if (phaseRef.current !== 'playing' || overlayActiveRef.current) return;
+      if (drivingCar) stopDrivingCar();
+      const safeX = 3.0;
+      const safeZ = 8.2;
+      const safeY = groundHeightAt(safeX, safeZ);
+      world.player.root.position.set(safeX, safeY, safeZ);
+      world.player.root.rotation.set(0, Math.PI, 0);
+      world.player.root.visible = true;
+      velocityY = 0;
+      playerVx = 0;
+      playerVz = 0;
+      knockbackVx = 0;
+      knockbackVz = 0;
+      dashTimer = 0;
+      isGrounded = true;
+      wasGrounded = true;
+      roofNavLatched = false;
+      stairAscendLatched = false;
+      stairDescendLatched = false;
+      cameraYaw = 0;
+      cameraPitch = 0.42;
+      manualCamTimer = 1.6;
+      fx.spawnBurst(safeX, safeY + 0.8, safeZ, 0x38bdf8, 14, 3.6, 3.2, 0.75);
+      popups.spawn(safeX, safeY + 2.0, safeZ, 'TERUG OP STOEP', '#7dd3fc');
+      gameAudio.playWackyPop(true);
+      lastEvent = 'Teruggezet op de stoep voor Lucellestraat 23-1!';
       emitSnapshot(true);
     };
 
@@ -2051,6 +2137,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       hazardStunTimers.clear();
       carHonkCooldowns.clear();
       greetedResidents.clear();
+      discoveredLandmarks.clear();
+      edgeWarnCooldown = 0;
       world.hazards.forEach((h) => {
         h.group.visible = true;
       });
@@ -2512,6 +2600,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       );
       rain.setVisible(moodRef.current === 'regen');
       rain.update(delta, world.player.root.position.x, world.player.root.position.z);
+      world.surrounding.update(
+        elapsed,
+        moodRef.current === 'schemer' ? 1 : 0,
+        moodRef.current === 'regen' ? 1 : 0,
+        world.player.root.position.x,
+        world.player.root.position.z
+      );
 
       // Virtual touch triggers (ignore and discard while any modal/overlay is active)
       if (overlayActiveRef.current) {
@@ -2561,20 +2656,32 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           actionQueueRef.current.enterHouse231 = false;
           onEnterHouse231Ref.current?.();
         }
+        if (actionQueueRef.current.unstuck) {
+          actionQueueRef.current.unstuck = false;
+          unstuckToStreet();
+        }
         if (actionQueueRef.current.focusGoal) {
           actionQueueRef.current.focusGoal = false;
-          if (!drivingCar && phaseRef.current === 'playing') {
+          if (phaseRef.current === 'playing') {
             const px = world.player.root.position.x;
             const pz = world.player.root.position.z;
             const py = world.player.root.position.y;
-            computeNextGoal(px, py, pz);
-            // Position camera behind the player looking straight at the next objective
+            const missionSnap = world.carMission.getSnapshot();
+            if (drivingCar && missionSnap.active) {
+              currentGoalX = missionSnap.nextProxyX;
+              currentGoalZ = missionSnap.nextProxyZ;
+              currentGoalLabel = `Volmacht ${missionSnap.collectedCount}/${missionSnap.totalCount} (${missionSnap.timeLeft}s)`;
+              currentGoalDist = Math.round(Math.hypot(currentGoalX - px, currentGoalZ - pz));
+            } else {
+              computeNextGoal(px, py, pz);
+            }
+            // Position camera behind the player/car looking straight at the next objective
             const dx = currentGoalX - px;
             const dz = currentGoalZ - pz;
             if (Math.hypot(dx, dz) > 0.6) {
               cameraYaw = Math.atan2(-dx, -dz);
               cameraPitch = 0.34;
-              manualCamTimer = 2.0;
+              manualCamTimer = 2.4;
             }
             const beaconY = groundHeightAt(currentGoalX, currentGoalZ);
             fx.spawnBurst(currentGoalX, beaconY + 1.2, currentGoalZ, 0xfbbf24, 18, 4.5, 5.5, 0.9);
@@ -2761,6 +2868,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - delta);
         if (dashTimer > 0) dashTimer = Math.max(0, dashTimer - delta);
         if (jumpBufferTimer > 0) jumpBufferTimer = Math.max(0, jumpBufferTimer - delta);
+        if (edgeWarnCooldown > 0) edgeWarnCooldown = Math.max(0, edgeWarnCooldown - delta);
         if (comboTimer > 0) {
           comboTimer = Math.max(0, comboTimer - delta);
           if (comboTimer <= 0) combo = 0;
@@ -2834,16 +2942,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const forwardZ = -Math.sin(carYaw);
           const currentX = car.group.position.x;
           const currentZ = car.group.position.z;
-          const nextX = THREE.MathUtils.clamp(
+          const [nextX, nextZ, hitCarEdge] = clampToExploreRadius(
             currentX + forwardX * carSpeed * delta,
-            WORLD_LIMITS.minX + 1.8,
-            WORLD_LIMITS.maxX - 1.8
-          );
-          const nextZ = THREE.MathUtils.clamp(
             currentZ + forwardZ * carSpeed * delta,
-            WORLD_LIMITS.minZ + 1.2,
-            WORLD_LIMITS.maxZ - 1.2
+            3
           );
+          if (hitCarEdge && edgeWarnCooldown <= 0) {
+            edgeWarnCooldown = 4.0;
+            lastEvent = 'Stadsrand van Amsterdam bereikt (5 km radius rondom Lucellestraat)!';
+            emitSnapshot(true);
+          }
           const carBlocked = (x: number, z: number) =>
             (x > BUILDING_BOUNDS.minX - 2 &&
               x < BUILDING_BOUNDS.maxX + 2 &&
@@ -2859,7 +2967,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 other !== car &&
                 Math.hypot(x - other.group.position.x, z - other.group.position.z) <
                   (other.mode === 'traffic' ? 2.3 : 2.5)
-            );
+            ) ||
+            world.surrounding.isBlocked(x, z, 1.3, groundHeightAt(x, z));
           if (!carBlocked(nextX, nextZ)) {
             car.group.position.x = nextX;
             car.group.position.z = nextZ;
@@ -2908,7 +3017,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 Math.min(0.014, actualCarSpeed * 0.0012)
               : 0;
           carHeave = THREE.MathUtils.damp(carHeave, roadVib, 16, delta);
-          car.group.position.y = carHeave;
+          car.group.position.y = groundHeightAt(car.group.position.x, car.group.position.z) + carHeave;
           car.taillightMat.emissiveIntensity = braking ? 3.4 : 1.15;
           car.headlightMat.emissiveIntensity = moodRef.current === 'zon' ? 1.25 : 2.55;
 
@@ -3079,18 +3188,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const prevZ = world.player.root.position.z;
           const currentY = world.player.root.position.y;
 
-          const nextX = THREE.MathUtils.clamp(
+          const [nextX, nextZ, hitEdge] = clampToExploreRadius(
             prevX + vx * delta,
-            WORLD_LIMITS.minX,
-            WORLD_LIMITS.maxX
-          );
-          const nextZ = THREE.MathUtils.clamp(
             prevZ + vz * delta,
-            WORLD_LIMITS.minZ,
-            WORLD_LIMITS.maxZ
+            1.5
           );
+          if (hitEdge && edgeWarnCooldown <= 0) {
+            edgeWarnCooldown = 4.0;
+            lastEvent = 'Stadsrand van Amsterdam bereikt (5 km radius rondom Lucellestraat)!';
+            emitSnapshot(true);
+          }
 
-          // Prevent courtyard player from walking into solid building walls, photo boards, or stair sides, with smooth wall-sliding
+          // Prevent player from walking into building walls, canals without bridges, landmarks, or streamed blocks, with smooth wall-sliding
           const canPlayerStepTo = (tx: number, tz: number) => {
             const insideFootprint =
               tx > BUILDING_BOUNDS.minX - 0.45 &&
@@ -3121,6 +3230,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               tz > 6.65 &&
               tz < 7.35
             ) {
+              return false;
+            }
+            if (world.surrounding.isBlocked(tx, tz, 0.42, Math.max(currentY, targetGround))) {
               return false;
             }
             return targetGround - currentY <= 1.2;
@@ -3159,11 +3271,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           turnLeanTarget = THREE.MathUtils.clamp(-diff * speedRatio * 0.22, -0.18, 0.18);
         }
 
-        // Vertical gravity & groundHeightAt clamping + landing squash/juice
+        // Vertical gravity & groundHeightAt clamping + out-of-bounds recovery + landing squash/juice
         const floorY = groundHeightAt(world.player.root.position.x, world.player.root.position.z);
         velocityY -= 24 * delta;
         world.player.root.position.y += velocityY * delta;
-        if (world.player.root.position.y <= floorY) {
+        if (world.player.root.position.y < -1.5) {
+          unstuckToStreet();
+        } else if (world.player.root.position.y <= floorY) {
           const impactVy = Math.abs(velocityY);
           world.player.root.position.y = floorY;
           velocityY = 0;
@@ -3412,6 +3526,35 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
         }
 
+        // Amsterdam 5 km Landmark Discovery Bonus
+        const curPx = world.player.root.position.x;
+        const curPz = world.player.root.position.z;
+        if (Math.hypot(curPx, curPz) > 120) {
+          for (let i = 0; i < AMSTERDAM_LANDMARKS.length; i++) {
+            const lm = AMSTERDAM_LANDMARKS[i];
+            if (discoveredLandmarks.has(lm.id)) continue;
+            const discoverReach = Math.max(55, Math.max(lm.width, lm.depth) * 0.75 + 22);
+            if (Math.hypot(curPx - lm.x, curPz - lm.z) < discoverReach) {
+              discoveredLandmarks.add(lm.id);
+              score += 25;
+              recordHighScore(false);
+              persistSavegame(true);
+              gameAudio.playWackyPop(true);
+              fx.spawnBurst(curPx, world.player.root.position.y + 1.4, curPz, 0x38bdf8, 20, 5.2, 4.6, 0.9);
+              popups.spawn(
+                curPx,
+                world.player.root.position.y + 2.3,
+                curPz,
+                `ONTDEKT: ${lm.name.toUpperCase()} +25!`,
+                '#7dd3fc'
+              );
+              lastEvent = `Ontdekt in ${lm.district}: ${lm.name} (+25 ptn)!`;
+              emitSnapshot(true);
+              break;
+            }
+          }
+        }
+
         // Auto-collect on close touch (stunt items won't auto-reopen until player steps > 2.3m away!)
         if (!drivingCar) {
           for (const c of world.collectibles) {
@@ -3616,7 +3759,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           drivingCar.group.position.x,
           drivingCar.group.position.y + 1.25,
           drivingCar.group.position.z,
-          _camDesiredPos
+          _camDesiredPos,
+          world.surrounding
         );
         _camLookTarget.set(
           drivingCar.group.position.x - Math.sin(cameraYaw) * 2.4,
@@ -3685,7 +3829,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           Math.max(minCamY, py + 1.85 + vert),
           cz
         );
-        clipCameraAgainstBuildings(px, py + 1.45, pz, _camDesiredPos);
+        clipCameraAgainstBuildings(px, py + 1.45, pz, _camDesiredPos, world.surrounding);
         // Look ahead along camera direction so tilting up/around shows the street, balconies & roof cleanly
         const pitchLookBoost = cameraPitch < 0 ? -cameraPitch * 3.8 : 0;
         _camLookTarget.set(
@@ -3702,6 +3846,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       camera.position.x = THREE.MathUtils.damp(camera.position.x, _camDesiredPos.x, camDamp, delta);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, _camDesiredPos.y, camDamp, delta);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, _camDesiredPos.z, camDamp, delta);
+      world.sunSprite.position.set(camera.position.x + 2100, 3000, camera.position.z - 4500);
 
       // Subtle grounded handheld breathing & stride micro-sway during active play
       if (phaseRef.current === 'playing' && !overlayActiveRef.current) {

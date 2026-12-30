@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vve-dossier-v5';
+const CACHE_NAME = 'vve-dossier-v6';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -24,7 +24,17 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/@vite') || url.pathname.includes('/node_modules/.vite')) return;
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.searchParams.has('v') ||
+    url.searchParams.has('t') ||
+    url.searchParams.has('import')
+  ) {
+    return;
+  }
 
   // Network-first (bypassing HTTP cache) for HTML navigations so new chunk hashes load immediately
   if (request.mode === 'navigate') {

@@ -38,56 +38,76 @@ import type {
 } from './game/GameCanvas';
 import { WORLD_ITEMS } from './game/gameData';
 
-const GameCanvas = lazy(() =>
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    const delays = [350, 900];
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+      try {
+        return await importer();
+      } catch (err) {
+        lastError = err;
+        if (attempt < delays.length) {
+          await new Promise((resolve) => window.setTimeout(resolve, delays[attempt]));
+        }
+      }
+    }
+    throw lastError;
+  });
+}
+
+const GameCanvas = lazyWithRetry(() =>
   import('./game/GameCanvas').then((m) => ({ default: m.GameCanvas }))
 );
-const LucellestraatMap = lazy(() =>
+const LucellestraatMap = lazyWithRetry(() =>
   import('./components/LucellestraatMap').then((m) => ({ default: m.LucellestraatMap }))
 );
-const AlvBossFight = lazy(() =>
+const AlvBossFight = lazyWithRetry(() =>
   import('./components/AlvBossFight').then((m) => ({ default: m.AlvBossFight }))
 );
-const BuurtStuntModal = lazy(() =>
+const BuurtStuntModal = lazyWithRetry(() =>
   import('./components/BuurtStuntModal').then((m) => ({ default: m.BuurtStuntModal }))
 );
-const DocumentsTracker = lazy(() =>
+const DocumentsTracker = lazyWithRetry(() =>
   import('./components/DocumentsTracker').then((m) => ({ default: m.DocumentsTracker }))
 );
-const TimelineCalendar = lazy(() =>
+const TimelineCalendar = lazyWithRetry(() =>
   import('./components/TimelineCalendar').then((m) => ({ default: m.TimelineCalendar }))
 );
-const QuorumCalculator = lazy(() =>
+const QuorumCalculator = lazyWithRetry(() =>
   import('./components/QuorumCalculator').then((m) => ({ default: m.QuorumCalculator }))
 );
-const EpicIntro = lazy(() =>
+const EpicIntro = lazyWithRetry(() =>
   import('./components/EpicIntro').then((m) => ({ default: m.EpicIntro }))
 );
-const ForensicAuditView = lazy(() =>
+const ForensicAuditView = lazyWithRetry(() =>
   import('./components/ForensicAuditView').then((m) => ({ default: m.ForensicAuditView }))
 );
-const OwnerFeedbackSurvey = lazy(() =>
+const OwnerFeedbackSurvey = lazyWithRetry(() =>
   import('./components/OwnerFeedbackSurvey').then((m) => ({ default: m.OwnerFeedbackSurvey }))
 );
-const DossierGallery = lazy(() =>
+const DossierGallery = lazyWithRetry(() =>
   import('./components/DossierGallery').then((m) => ({ default: m.DossierGallery }))
 );
-const JustenReentranceOverlay = lazy(() =>
+const JustenReentranceOverlay = lazyWithRetry(() =>
   import('./components/JustenReentranceOverlay').then((m) => ({ default: m.JustenReentranceOverlay }))
 );
-const MiniGamePickerModal = lazy(() =>
+const MiniGamePickerModal = lazyWithRetry(() =>
   import('./components/MiniGamePickerModal').then((m) => ({ default: m.MiniGamePickerModal }))
 );
-const BuildingInteriorExplorer = lazy(() =>
+const BuildingInteriorExplorer = lazyWithRetry(() =>
   import('./components/BuildingInteriorExplorer').then((m) => ({
     default: m.BuildingInteriorExplorer,
   }))
 );
-const NpcAiDialog = lazy(() =>
+const NpcAiDialog = lazyWithRetry(() =>
   import('./components/NpcAiDialog').then((m) => ({
     default: m.NpcAiDialog,
   }))
 );
-const SecurityAuditModal = lazy(() =>
+const SecurityAuditModal = lazyWithRetry(() =>
   import('./components/SecurityAuditModal').then((m) => ({
     default: m.SecurityAuditModal,
   }))

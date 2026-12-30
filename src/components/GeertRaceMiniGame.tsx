@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Flag, Gauge, RotateCcw, ShieldAlert, Trophy, Zap } from 'lucide-react';
 import { gameAudio } from '../game/audio';
+import { useSafeTimers } from '../hooks/useSafeTimers';
 
 interface GeertRaceMiniGameProps {
   onWin: (bonusPoints: number) => void;
@@ -114,6 +115,9 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
   const missedRef = useRef(0);
   const wonCalledRef = useRef(false);
   const roadOffsetRef = useRef(0);
+  const onWinRef = useRef(onWin);
+  onWinRef.current = onWin;
+  const { scheduleTimeout: safeTimeout } = useSafeTimers();
   const fogActive = activeCheat?.kind === 'pagina4';
 
   useEffect(() => {
@@ -149,9 +153,9 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
     const boost = isBlockedByWebsite ? 1.8 : 4.4 + (turboRef.current > 0 ? 3.2 : 0);
     speedRef.current = Math.min(isBlockedByWebsite ? 8 : 20, speedRef.current + boost);
     setGasFlash(true);
-    window.setTimeout(() => setGasFlash(false), 75);
+    safeTimeout(() => setGasFlash(false), 75);
     gameAudio.playTick(isBlockedByWebsite ? 260 : 520 + speedRef.current * 24);
-  }, []);
+  }, [safeTimeout]);
 
   const counterCheat = useCallback(() => {
     if (phaseRef.current !== 'racing') return;
@@ -177,12 +181,15 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
     setGeertPos(geertPosRef.current);
     setBannerText(`GEPAKT! ${def.caughtQuip}`);
     gameAudio.playRubberStamp();
-    window.setTimeout(() => gameAudio.playBoing(), 80);
-  }, []);
+    safeTimeout(() => gameAudio.playBoing(), 80);
+  }, [safeTimeout]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (phaseRef.current === 'ready' && (e.code === 'Space' || e.code === 'Enter')) {
+      if (
+        (phaseRef.current === 'ready' || phaseRef.current === 'lost') &&
+        (e.code === 'Space' || e.code === 'Enter')
+      ) {
         e.preventDefault();
         startRace();
         return;
@@ -316,7 +323,7 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
         if (!wonCalledRef.current) {
           wonCalledRef.current = true;
           const bonus = 280 + caughtRef.current * 40;
-          window.setTimeout(() => onWin(bonus), 1800);
+          safeTimeout(() => onWinRef.current(bonus), 1800);
         }
         return;
       }
@@ -330,7 +337,7 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [onWin, phase]);
+  }, [phase, safeTimeout]);
 
   return (
     <div className="space-y-4">

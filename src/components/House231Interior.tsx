@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { DAMAGE_PHOTOS } from '../data/damagePhotos';
 import { gameAudio } from '../game/audio';
+import { useSafeTimers } from '../hooks/useSafeTimers';
 
 interface InteriorSpot {
   photoIndex: number;
@@ -151,13 +152,14 @@ export const House231Interior: React.FC<House231InteriorProps> = ({
 
   const room = INTERIOR_ROOMS[roomIdx];
   const capturedSet = new Set(capturedIndices);
+  const { scheduleTimeout: safeTimeout } = useSafeTimers();
 
   const snapPhoto = useCallback(
     (spot: InteriorSpot) => {
       setFlash(true);
-      window.setTimeout(() => setFlash(false), 180);
+      safeTimeout(() => setFlash(false), 180);
       gameAudio.playWackyPop(true);
-      window.setTimeout(() => gameAudio.playRubberStamp(), 70);
+      safeTimeout(() => gameAudio.playRubberStamp(), 70);
 
       const already = capturedSet.has(spot.photoIndex);
       const nextCount = already ? capturedSet.size : capturedSet.size + 1;
@@ -172,7 +174,7 @@ export const House231Interior: React.FC<House231InteriorProps> = ({
         onCapturePhoto(spot.photoIndex, allDone);
       }
     },
-    [capturedSet, onCapturePhoto]
+    [capturedSet, onCapturePhoto, safeTimeout]
   );
 
   const goRoom = useCallback((delta: number) => {

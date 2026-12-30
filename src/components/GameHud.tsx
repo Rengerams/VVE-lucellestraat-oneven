@@ -73,6 +73,17 @@ import {
   WORLD_ITEMS,
   WORLD_LIMITS,
 } from '../game/gameData';
+import {
+  AMSTERDAM_CANALS,
+  AMSTERDAM_LANDMARKS,
+  AMSTERDAM_PARKS,
+  EW_AVENUES,
+  EXPLORE_RADIUS_METERS,
+  NIEUWE_MEER_BOUNDS,
+  NS_AVENUES,
+  RING_A10_X,
+  SLOTERPLAS_BOUNDS,
+} from '../game/amsterdamGeo';
 
 interface GameHudProps {
   snapshot: GameHudSnapshot;
@@ -562,6 +573,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                   </span>
                 </span>
               )}
+              {snapshot.phase === 'playing' && (snapshot.distanceFromHome ?? 0) > 42 && snapshot.districtLabel && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded border border-sky-400/45 bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-200 whitespace-nowrap">
+                  <MapPin className="h-3 w-3 shrink-0 text-sky-300" aria-hidden="true" />
+                  <span>{snapshot.districtLabel}</span>
+                  <span className="text-sky-300/75">
+                    ·{' '}
+                    {(snapshot.distanceFromHome ?? 0) >= 1000
+                      ? `${((snapshot.distanceFromHome ?? 0) / 1000).toFixed(1)} km`
+                      : `${snapshot.distanceFromHome ?? 0} m`}
+                  </span>
+                </span>
+              )}
               {snapshot.phase === 'playing' && snapshot.activeStreetEvent && (
                 <span className="shrink-0 font-mono text-[11px] font-semibold text-amber-300 whitespace-nowrap">
                   Event: {snapshot.activeStreetEvent.headline} ({snapshot.activeStreetEvent.timeLeft}s)
@@ -916,6 +939,26 @@ export const GameHud: React.FC<GameHudProps> = ({
                         {en ? 'Justen’s Comeback! (Dec 22)' : 'Justens Comeback! (22 dec)'}
                       </span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        actionQueueRef.current.unstuck = true;
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sky-200 hover:bg-sky-500/15"
+                    >
+                      <Compass className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                      <span>
+                        {(snapshot.distanceFromHome ?? 0) > 42
+                          ? en
+                            ? 'Return to Lucellestraat'
+                            : 'Terug naar Lucellestraat'
+                          : en
+                            ? 'Stuck? Reset to Sidewalk'
+                            : 'Vastgelopen? Terug naar stoep'}
+                      </span>
+                    </button>
                   </>
                 )}
 
@@ -1127,27 +1170,41 @@ export const GameHud: React.FC<GameHudProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* Right Column: Live Lucellestraat Mini-Radar + Pop-up Survey Widget */}
+            {/* Right Column: Live Lucellestraat / 5 km Amsterdam Mini-Radar + Pop-up Survey Widget */}
             <div className="flex shrink-0 flex-col items-end gap-2">
-            {snapshot.phase === 'playing' && !isShortViewport && !menuOpen && snapshot.playerPos && (
+            {snapshot.phase === 'playing' && !isShortViewport && !menuOpen && snapshot.playerPos && (() => {
+              const pPos = snapshot.playerPos;
+              const cityMode = Math.abs(pPos.x) > 28 || Math.abs(pPos.z) > 22;
+              const distKm = ((snapshot.distanceFromHome ?? Math.round(Math.hypot(pPos.x, pPos.z))) / 1000).toFixed(2);
+              return (
               <div
-                aria-label="Minikaart Lucellestraat"
+                aria-label={cityMode ? 'Minikaart Amsterdam 5 km' : 'Minikaart Lucellestraat'}
                 className="pointer-events-none hidden shrink-0 rounded-xl border border-white/20 bg-[#0b1019]/92 p-2.5 text-white shadow-2xl backdrop-blur-md sm:block"
               >
                 <div className="mb-1.5 flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-wider">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
                     <span
                       className={`h-2 w-2 rounded-full ${
-                        snapshot.playerPos.onRoof ? 'bg-sky-400' : 'bg-emerald-400'
+                        cityMode ? 'bg-amber-400' : pPos.onRoof ? 'bg-sky-400' : 'bg-emerald-400'
                       }`}
                     />
                     Radar ·{' '}
-                    <span className={snapshot.playerPos.onRoof ? 'text-sky-300' : 'text-emerald-300'}>
-                      {snapshot.playerPos.onRoof ? (en ? 'Roof' : 'Dak') : en ? 'Street' : 'Straat'}
+                    <span className={cityMode ? 'text-amber-300' : pPos.onRoof ? 'text-sky-300' : 'text-emerald-300'}>
+                      {cityMode
+                        ? 'Amsterdam 5 km'
+                        : pPos.onRoof
+                          ? en
+                            ? 'Roof'
+                            : 'Dak'
+                          : en
+                            ? 'Street'
+                            : 'Straat'}
                     </span>
                   </span>
                   <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 tabular-nums">
-                    {WORLD_ITEMS.length - snapshot.collectedIds.length} {en ? 'left' : 'over'}
+                    {cityMode
+                      ? `${distKm} km`
+                      : `${WORLD_ITEMS.length - snapshot.collectedIds.length} ${en ? 'left' : 'over'}`}
                   </span>
                 </div>
 
@@ -1159,6 +1216,208 @@ export const GameHud: React.FC<GameHudProps> = ({
                   {(() => {
                     const W = 216;
                     const H = 162;
+                    const yaw = pPos.yaw || 0;
+                    const headingDeg = driving
+                      ? ((Math.PI / 2 - yaw) * 180) / Math.PI
+                      : ((Math.PI - yaw) * 180) / Math.PI;
+
+                    if (cityMode) {
+                      const cx0 = W * 0.5;
+                      const cy0 = H * 0.5;
+                      const scale = 75 / EXPLORE_RADIUS_METERS;
+                      const mapX = (wx: number) => cx0 + wx * scale;
+                      const mapY = (wz: number) => cy0 + wz * scale;
+                      const pxCity = mapX(pPos.x);
+                      const pyCity = mapY(pPos.z);
+
+                      return (
+                        <>
+                          <defs>
+                            <clipPath id="amsterdam-radar-clip">
+                              <circle cx={cx0} cy={cy0} r={76} />
+                            </clipPath>
+                          </defs>
+
+                          <circle
+                            cx={cx0}
+                            cy={cy0}
+                            r={76}
+                            fill="#0d1520"
+                            stroke="rgba(56,189,248,0.38)"
+                            strokeWidth={1}
+                          />
+                          <circle
+                            cx={cx0}
+                            cy={cy0}
+                            r={38}
+                            fill="none"
+                            stroke="rgba(148,163,184,0.16)"
+                            strokeWidth={0.7}
+                            strokeDasharray="3 3"
+                          />
+
+                          <g clipPath="url(#amsterdam-radar-clip)">
+                            {/* Het IJ Harbor Channel */}
+                            <polygon
+                              points={`${mapX(-5000)},${mapY(-2830)} ${mapX(5000)},${mapY(-2090)} ${mapX(5000)},${mapY(-1170)} ${mapX(-5000)},${mapY(-1910)}`}
+                              fill="rgba(29,78,108,0.72)"
+                            />
+
+                            {/* Sloterplas & Nieuwe Meer */}
+                            <rect
+                              x={mapX(SLOTERPLAS_BOUNDS.minX)}
+                              y={mapY(SLOTERPLAS_BOUNDS.minZ)}
+                              width={(SLOTERPLAS_BOUNDS.maxX - SLOTERPLAS_BOUNDS.minX) * scale}
+                              height={(SLOTERPLAS_BOUNDS.maxZ - SLOTERPLAS_BOUNDS.minZ) * scale}
+                              rx={2}
+                              fill="rgba(29,78,108,0.75)"
+                            />
+                            <rect
+                              x={mapX(NIEUWE_MEER_BOUNDS.minX)}
+                              y={mapY(NIEUWE_MEER_BOUNDS.minZ)}
+                              width={(NIEUWE_MEER_BOUNDS.maxX - NIEUWE_MEER_BOUNDS.minX) * scale}
+                              height={(NIEUWE_MEER_BOUNDS.maxZ - NIEUWE_MEER_BOUNDS.minZ) * scale}
+                              rx={2}
+                              fill="rgba(29,78,108,0.72)"
+                            />
+
+                            {/* Amsterdam Major Parks */}
+                            {AMSTERDAM_PARKS.map((park) => (
+                              <rect
+                                key={park.id}
+                                x={mapX(park.minX)}
+                                y={mapY(park.minZ)}
+                                width={(park.maxX - park.minX) * scale}
+                                height={(park.maxZ - park.minZ) * scale}
+                                rx={1.5}
+                                fill="rgba(74,222,128,0.22)"
+                              />
+                            ))}
+
+                            {/* Canals */}
+                            {AMSTERDAM_CANALS.map((c) =>
+                              c.axis === 'ew' ? (
+                                <line
+                                  key={c.id}
+                                  x1={mapX(c.minSpan)}
+                                  y1={mapY(c.center)}
+                                  x2={mapX(c.maxSpan)}
+                                  y2={mapY(c.center)}
+                                  stroke="rgba(56,189,248,0.52)"
+                                  strokeWidth={1.1}
+                                />
+                              ) : (
+                                <line
+                                  key={c.id}
+                                  x1={mapX(c.center)}
+                                  y1={mapY(c.minSpan)}
+                                  x2={mapX(c.center)}
+                                  y2={mapY(c.maxSpan)}
+                                  stroke="rgba(56,189,248,0.52)"
+                                  strokeWidth={c.id === 'amstel' ? 1.8 : 1.0}
+                                />
+                              )
+                            )}
+
+                            {/* Road Arteries & Ring A10 West */}
+                            {EW_AVENUES.map((rz) => (
+                              <line
+                                key={`ew-${rz}`}
+                                x1={cx0 - 76}
+                                y1={mapY(rz)}
+                                x2={cx0 + 76}
+                                y2={mapY(rz)}
+                                stroke="rgba(226,232,240,0.12)"
+                                strokeWidth={0.55}
+                              />
+                            ))}
+                            {NS_AVENUES.map((rx) => (
+                              <line
+                                key={`ns-${rx}`}
+                                x1={mapX(rx)}
+                                y1={cy0 - 76}
+                                x2={mapX(rx)}
+                                y2={cy0 + 76}
+                                stroke="rgba(226,232,240,0.12)"
+                                strokeWidth={0.55}
+                              />
+                            ))}
+                            <line
+                              x1={mapX(RING_A10_X)}
+                              y1={cy0 - 76}
+                              x2={mapX(RING_A10_X)}
+                              y2={cy0 + 76}
+                              stroke="rgba(245,158,11,0.55)"
+                              strokeWidth={1.4}
+                            />
+
+                            {/* Amsterdam Recognizable Landmarks */}
+                            {AMSTERDAM_LANDMARKS.map((lm) => (
+                              <circle
+                                key={lm.id}
+                                cx={mapX(lm.x)}
+                                cy={mapY(lm.z)}
+                                r={2.0}
+                                fill="#38bdf8"
+                                stroke="#090d14"
+                                strokeWidth={0.6}
+                              />
+                            ))}
+
+                            {/* Home Pin: Lucellestraat 1-35 */}
+                            <circle cx={cx0} cy={cy0} r={4.2} fill="rgba(251,191,36,0.22)" />
+                            <circle
+                              cx={cx0}
+                              cy={cy0}
+                              r={2.2}
+                              fill="#fbbf24"
+                              stroke="#090d14"
+                              strokeWidth={0.6}
+                            />
+
+                            {/* Objective / Home Guide Line */}
+                            {snapshot.nextGoalPos && (
+                              <line
+                                x1={pxCity}
+                                y1={pyCity}
+                                x2={mapX(snapshot.nextGoalPos.x)}
+                                y2={mapY(snapshot.nextGoalPos.z)}
+                                stroke="rgba(251,191,36,0.45)"
+                                strokeWidth={0.9}
+                                strokeDasharray="3 2"
+                              />
+                            )}
+                          </g>
+
+                          {/* Directional Player Marker */}
+                          <g transform={`translate(${pxCity}, ${pyCity}) rotate(${headingDeg})`}>
+                            <path
+                              d="M 0 0 L -7 -14 A 15 15 0 0 1 7 -14 Z"
+                              fill={driving ? 'rgba(239,68,68,0.28)' : 'rgba(56,189,248,0.28)'}
+                            />
+                            <polygon
+                              points="0,-5 3.8,3.6 0,1.8 -3.8,3.6"
+                              fill={driving ? '#ef4444' : '#ffffff'}
+                              stroke="#090d14"
+                              strokeWidth={1}
+                              strokeLinejoin="round"
+                            />
+                          </g>
+
+                          {/* North & 5 km Ring Labels */}
+                          <g transform="translate(12, 12)">
+                            <circle cx={0} cy={0} r={6.5} fill="rgba(15,23,42,0.85)" stroke="rgba(255,255,255,0.22)" strokeWidth={0.8} />
+                            <text x={0} y={2.4} textAnchor="middle" fontSize={6.5} fontFamily="monospace" fontWeight="800" fill="#fbbf24">
+                              N
+                            </text>
+                          </g>
+                          <text x={W - 6} y={H - 5} textAnchor="end" fontSize={6.2} fontFamily="monospace" fontWeight="700" fill="rgba(148,163,184,0.72)">
+                            5km R
+                          </text>
+                        </>
+                      );
+                    }
+
                     const toX = (wx: number) =>
                       ((wx - WORLD_LIMITS.minX) / (WORLD_LIMITS.maxX - WORLD_LIMITS.minX)) * W;
                     const toY = (wz: number) =>
@@ -1171,14 +1430,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                     const alvY = toY(ALV_PODIUM_POS[2]);
                     const padX = toX(-13.0);
                     const padY = toY(8.4);
-                    const px = toX(snapshot.playerPos.x);
-                    const py = toY(snapshot.playerPos.z);
-                    const playerOnRoof = snapshot.playerPos.onRoof;
+                    const px = toX(pPos.x);
+                    const py = toY(pPos.z);
+                    const playerOnRoof = pPos.onRoof;
                     const needStairs = snapshot.nextGoalLabel.toLowerCase().includes('oosttrap');
-                    const yaw = snapshot.playerPos.yaw || 0;
-                    const headingDeg = driving
-                      ? ((Math.PI / 2 - yaw) * 180) / Math.PI
-                      : ((Math.PI - yaw) * 180) / Math.PI;
 
                     return (
                       <>
@@ -1518,6 +1773,30 @@ export const GameHud: React.FC<GameHudProps> = ({
                           />
                         )}
 
+                        {/* Next Objective Guide Line & Reticle */}
+                        {snapshot.nextGoalPos && !snapshot.carMission?.active && snapshot.nextGoalDist > 1 && (
+                          <g>
+                            <line
+                              x1={px}
+                              y1={py}
+                              x2={toX(snapshot.nextGoalPos.x)}
+                              y2={toY(snapshot.nextGoalPos.z)}
+                              stroke="rgba(251,191,36,0.34)"
+                              strokeWidth={1}
+                              strokeDasharray="3 3"
+                            />
+                            <circle
+                              cx={toX(snapshot.nextGoalPos.x)}
+                              cy={toY(snapshot.nextGoalPos.z)}
+                              r={5.5}
+                              fill="rgba(251,191,36,0.14)"
+                              stroke="#fbbf24"
+                              strokeWidth={1.1}
+                              strokeDasharray="2.5 1.5"
+                            />
+                          </g>
+                        )}
+
                         {/* Directional Player Marker + View Cone */}
                         <g transform={`translate(${px}, ${py}) rotate(${headingDeg})`}>
                           <path
@@ -1560,15 +1839,20 @@ export const GameHud: React.FC<GameHudProps> = ({
                 </svg>
 
                 <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[9px] text-slate-400">
-                  <span>
-                    {en ? '● same layer · ○ roof/street' : '● zelfde laag · ○ dak/straat'}
+                  <span className="truncate max-w-[140px]">
+                    {cityMode
+                      ? snapshot.coordsLabel || snapshot.districtLabel
+                      : en
+                        ? '● same layer · ○ roof/street'
+                        : '● zelfde laag · ○ dak/straat'}
                   </span>
-                  <span className="text-slate-300">
-                    {en ? '▲ You' : '▲ Jij'}
+                  <span className="text-slate-300 shrink-0">
+                    {cityMode ? (en ? '◆ Home' : '◆ Thuis') : en ? '▲ You' : '▲ Jij'}
                   </span>
                 </div>
               </div>
-            )}
+              );
+            })()}
 
               <AnimatePresence>
                 {showPollPopup && (
@@ -1749,8 +2033,8 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
             <span className="text-center text-[11px] text-slate-300 sm:text-left sm:text-xs">
               {en
-                ? 'WASD / arrows · Space jump · E inspect or car · F Coffee-Dash/horn · G focus goal · Drag or [C] GTA look'
-                : 'WASD / pijltjes · Spatie springen · E inspecteren of auto · F Koffie-Dash/claxon · G doel richten · Sleep of [C] GTA-camera'}
+                ? 'WASD / arrows · Shift sprint/turbo · Space jump · E inspect · V car · B inside · F Dash/horn · G goal · Drag or [C] GTA look'
+                : 'WASD / pijltjes · Shift sprint/turbo · Spatie springen · E actie · V auto · B binnen · F Dash/claxon · G doel · Sleep of [C] GTA-camera'}
             </span>
           </div>
         </div>
@@ -2113,6 +2397,28 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
         )}
 
+        {snapshot.phase === 'playing' &&
+          !snapshot.drivingCar &&
+          snapshot.nearbyItem &&
+          (snapshot.nearEntrance || snapshot.nearHouse231) && (
+          <button
+            type="button"
+            onClick={() => {
+              if (onEnterBuilding) {
+                onEnterBuilding(snapshot.nearEntrance?.id ?? 'house-23-1');
+              } else {
+                onEnterHouse231?.();
+              }
+            }}
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-950/90 px-3 py-1 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-900/90"
+          >
+            <Home className="h-3 w-3 text-emerald-300" aria-hidden="true" />
+            <span>
+              [B] {snapshot.nearEntrance ? snapshot.nearEntrance.title : en ? 'Enter House 23-1' : 'Ga woning 23-1 binnen'}
+            </span>
+          </button>
+        )}
+
         {/* Touch Controls */}
         {snapshot.phase === 'playing' && showTouchControls && (
           <div className="pointer-events-auto flex w-full items-end justify-between gap-2 select-none">
@@ -2207,6 +2513,23 @@ export const GameHud: React.FC<GameHudProps> = ({
               )}
               <button
                 type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  virtualInputRef.current.sprint = true;
+                }}
+                onPointerUp={() => {
+                  virtualInputRef.current.sprint = false;
+                }}
+                onPointerCancel={() => {
+                  virtualInputRef.current.sprint = false;
+                }}
+                className="h-11 touch-none select-none rounded-lg border border-sky-400/45 bg-sky-500/20 px-2.5 text-xs font-semibold text-sky-100 active:bg-sky-500/40 sm:h-12 sm:px-3"
+              >
+                {driving ? 'Turbo' : 'Sprint'}
+              </button>
+              <button
+                type="button"
                 onClick={queueDashOrHorn}
                 disabled={!driving && !snapshot.dashReady}
                 className="inline-flex h-11 items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-2.5 text-xs font-semibold text-amber-100 disabled:opacity-45 sm:h-12 sm:px-3"
@@ -2291,11 +2614,11 @@ export const GameHud: React.FC<GameHudProps> = ({
               <span className="hidden lg:inline text-[11px] text-slate-300 whitespace-nowrap">
                 {snapshot.drivingCar
                   ? en
-                    ? 'WASD drive · E exit · F horn'
-                    : 'WASD rijden · E uitstappen · F claxonneren'
+                    ? 'WASD drive · Shift turbo · E/V exit · F horn · R race Geert · G goal'
+                    : 'WASD rijden · Shift turbo · E/V uitstappen · F claxon · R race Geert · G doel'
                   : en
-                    ? 'WASD move · Shift sprint · F Coffee-Dash · Space jump · E action'
-                    : 'WASD lopen · Shift sprinten · F Koffie-Dash · Spatie springen · E actie'}
+                    ? 'WASD move · Shift sprint · F Dash · Space jump · E action · V car · B inside'
+                    : 'WASD lopen · Shift sprint · F Dash · Spatie spring · E actie · V auto · B binnen'}
               </span>
 
               <div className="flex flex-wrap items-center gap-1.5">

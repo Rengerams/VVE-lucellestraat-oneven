@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "createdAt": "2026-12-30T21:52:41.097Z",
-  "fileCount": 72,
+  "createdAt": "2026-12-30T22:16:12.203Z",
+  "fileCount": 74,
   "files": {
     "firebase.json": {
       "sha256": "b71fe465d78b8308f3c50a021cd7cab04ef9a7d2a4fde0c2869697c84f23b328",
@@ -20,8 +20,8 @@
       "size": 1836
     },
     "public/sw.js": {
-      "sha256": "e66dfe9c88b482fe50b47e7cb189b94aff2a2c8de5c7af47c92e354de33f3a39",
-      "size": 2101
+      "sha256": "af85990c467df8a804f9558cf582e0330f3d07f4c4c1dc265446cce6a5e793c6",
+      "size": 2302
     },
     "server.ts": {
       "sha256": "f60226666fcf41d0e624f1a98c68ba4211affdaa071b3cc1c5b04d7e0c7127b0",
@@ -48,8 +48,8 @@
       "size": 5431
     },
     "src/App.tsx": {
-      "sha256": "7d169d7ac735645e1e57c8737e30a35e5f9d22142ac86e135530795a47d43ada",
-      "size": 121948
+      "sha256": "22ff02c8190ad5966c8588c1420ea4a119f18ac25fe43194bd916be5c64421a1",
+      "size": 122655
     },
     "src/components/AlvBossFight.tsx": {
       "sha256": "5a517b3faa704b8613e008e566030336839101e4a0e0e1fb73f90582b56951c5",
@@ -80,24 +80,24 @@
       "size": 41117
     },
     "src/components/ErrorBoundary.tsx": {
-      "sha256": "e4dceeb8424f1403897acd0ef20a4740a47bf851e4ffa72c99f95edd1c36614a",
-      "size": 4401
+      "sha256": "11852f181440d5ddc062c83eecc1a9482117168cbad34a35a23ce22e2062dfda",
+      "size": 5174
     },
     "src/components/ForensicAuditView.tsx": {
       "sha256": "97f9579103402ffae99c1b39a084b081d151ec081896e6660743cd2bf09b8809",
       "size": 36187
     },
     "src/components/GameHud.tsx": {
-      "sha256": "b6420189f649920d35f872465bb76e65d250014b2f9920a8f9bbbc02fc73c5ac",
-      "size": 125871
+      "sha256": "8fc03ff0812760a4c5f26f2e4c16d74895ca3e768012d3b34f9a79d69573ce2f",
+      "size": 141043
     },
     "src/components/GeertRaceMiniGame.tsx": {
-      "sha256": "1a32c60f8d1d7107bcbfd9062cd334cf302fb5643528d3c53c4a5f144172a2cf",
-      "size": 24703
+      "sha256": "122ab6a51aeaaba1db2f215b2c6857731963d6518b0f4640e37a0694883256a9",
+      "size": 24959
     },
     "src/components/House231Interior.tsx": {
-      "sha256": "ab0e14cafb6b06c0142c529ac197058f8912df3fee307997f70823280fb1fb0c",
-      "size": 18363
+      "sha256": "bfd24eac9afc2f1594f59e475ce132acbd6e16c77694e25f960c3876c5d372a2",
+      "size": 18480
     },
     "src/components/JustenReentranceOverlay.tsx": {
       "sha256": "94ac54e6bff28ce6e87b69096a6c70730f9c3bac77b1c6cfc0569d5c7f033434",
@@ -187,9 +187,13 @@
       "sha256": "e08e9cd1857d48aec0c062b94997efcb323fe7d04098944fbaf9ebf414cb911e",
       "size": 958
     },
+    "src/game/amsterdamGeo.ts": {
+      "sha256": "79cb6820fccef9c0119914346d3e178faf686f8215122dd56529d17356c47f08",
+      "size": 14258
+    },
     "src/game/architecture.ts": {
-      "sha256": "7af72f0faabd660e01d2daa96ed9ba9e59f2344a9b17f7acfa96fd1d50110f11",
-      "size": 7660
+      "sha256": "1c6b2ed9f0b351ce360e1c8f622e9b87dbbbb540afe20d55cc3fbb4e6fee3254",
+      "size": 5275
     },
     "src/game/audio.ts": {
       "sha256": "4405b1d59e0253a3a0e8217a8d049232bb3845fd24affe387ae4cb74148c8418",
@@ -220,8 +224,8 @@
       "size": 9237
     },
     "src/game/GameCanvas.tsx": {
-      "sha256": "a1eafebbf97b8378df84a3f4ed31bc6ab27c28a1fc07e5058e558723bf979d7f",
-      "size": 148027
+      "sha256": "c2b7c1cb1d127f651783193c676a834b242eda301304bb61ca3f68c308909d0c",
+      "size": 154315
     },
     "src/game/gameData.ts": {
       "sha256": "e617a19f76edd4f5771ff9c1e5bef55f4b924c3db64eb5f6afbfa2c27da4a9ea",
@@ -247,13 +251,17 @@
       "sha256": "f832f5724661b60ba4f4934c5df3289c7fb344a5b6715af9e21087bed1b79c9c",
       "size": 48440
     },
+    "src/game/surroundingWorld.ts": {
+      "sha256": "af0aef8b6750b345ea6001df8710770c693f31dcfd9cdd90643c69a32e689859",
+      "size": 53886
+    },
     "src/game/textures.ts": {
       "sha256": "85976aecd3a0126ba81fabb2a3ff0f041934cfc017ec44f5b5e1d7a60efa0c83",
       "size": 17118
     },
     "src/game/worldBuilder.ts": {
-      "sha256": "7c0c78b1188e062cfcf64bc497acb75bb7a4994cd1df903e965dc2e632294ae7",
-      "size": 126365
+      "sha256": "045d4d22d209d71ab019cf08e7c6f7fd5313bdbca252139af2697b7f962da43c",
+      "size": 126665
     },
     "src/hooks/useSafeTimers.ts": {
       "sha256": "fc998a49fc2642e783c24aa248bc784e1f711c12cad75bde5cb6af1ec8639cbe",

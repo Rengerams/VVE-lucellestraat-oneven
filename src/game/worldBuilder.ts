@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clothing, faceGeometry } from './characterGeometry';
-import { addCityBackdrop, apartmentWindows, buildingBox, createCanopy } from './architecture';
+import { apartmentWindows, buildingBox, createCanopy } from './architecture';
 import {
   ALV_PODIUM_POS,
   BUILDING_BOUNDS,
@@ -38,6 +38,8 @@ import { createCarPalette, createCinematicCar } from './carFactory';
 import type { CarActor } from './carFactory';
 import { buildCarMission, CarMissionController } from './carMission';
 import { buildStreetLife, StreetLifeController } from './streetLife';
+import { buildAmsterdamSurrounding, type SurroundingWorldController } from './surroundingWorld';
+import { getAmsterdamBridgeElevation } from './amsterdamGeo';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function freezeStatic(obj: THREE.Object3D) {
@@ -153,6 +155,7 @@ export interface WorldContext {
   bergingLampBulbMat: THREE.MeshStandardMaterial;
   streetLife: StreetLifeController;
   carMission: CarMissionController;
+  surrounding: SurroundingWorldController;
   clickables: THREE.Object3D[];
   disposables: Array<{ dispose: () => void }>;
 }
@@ -192,7 +195,7 @@ export function groundHeightAt(x: number, z: number): number {
     return THREE.MathUtils.clamp(t, 0, 1) * BUILDING_BOUNDS.roofY;
   }
 
-  return 0;
+  return getAmsterdamBridgeElevation(x, z);
 }
 
 function createPlayerRig(shadowTex: THREE.CanvasTexture, disposables: Array<{ dispose: () => void }>): PlayerRig {
@@ -2010,10 +2013,11 @@ export function buildLucellestraatWorld(
     opacity: 0.8,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    fog: false,
   });
   const sunSprite = new THREE.Sprite(sunMat);
-  sunSprite.position.set(20, 30, -45);
-  sunSprite.scale.set(48, 48, 1);
+  sunSprite.position.set(1400, 2100, -3150);
+  sunSprite.scale.set(1850, 1850, 1);
   scene.add(sunSprite);
   disposables.push(
     bitumenTex,
@@ -2097,7 +2101,7 @@ export function buildLucellestraatWorld(
   );
 
   // 1. Extended Ground Terrain: Concrete Stoeptegels + Red-Brown Klinker Lucellestraat Roadway
-  const groundGeo = new THREE.PlaneGeometry(160, 160);
+  const groundGeo = new THREE.PlaneGeometry(132, 132);
   const roadGeo = new THREE.PlaneGeometry(76, 5.8);
   const curbGeo = new THREE.BoxGeometry(76, 0.07, 0.22);
   const dashGeo = new THREE.BoxGeometry(0.45, 0.02, 0.9);
@@ -3212,7 +3216,6 @@ export function buildLucellestraatWorld(
   trunksInst.receiveShadow = crownsInst.receiveShadow = true;
   const leaves = createCanopy(crownsInst, disposables);
   scene.add(trunksInst, crownsInst, leaves);
-  addCityBackdrop(scene, disposables);
 
   // Streetlamps (instanced poles + emissive globes: 8 -> 2 draw calls)
   const poleGeo = new THREE.CylinderGeometry(0.08, 0.12, 4.4, 8);
@@ -3336,6 +3339,7 @@ export function buildLucellestraatWorld(
   clickables.push(...streetLife.clickables);
 
   const carMission = buildCarMission(scene, disposables);
+  const surrounding = buildAmsterdamSurrounding(scene, maxAniso, disposables);
 
   // 11. Floating 3D Golden Compass Arrow above player pointing toward next key goal!
   const compassArrow = new THREE.Group();
@@ -3383,6 +3387,7 @@ export function buildLucellestraatWorld(
     bergingLampBulbMat,
     streetLife,
     carMission,
+    surrounding,
     clickables,
     disposables,
   };

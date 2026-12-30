@@ -16,6 +16,13 @@ interface ErrorBoundaryState {
   message: string;
 }
 
+const CHUNK_ERROR_RE =
+  /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i;
+
+function isChunkLoadError(message: string): boolean {
+  return CHUNK_ERROR_RE.test(message);
+}
+
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
@@ -31,9 +38,26 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error('ErrorBoundary caught error:', error, info.componentStack);
+    const msg = error?.message || '';
+    if (isChunkLoadError(msg)) {
+      try {
+        const key = 'vve-chunk-recover-ts';
+        const last = Number(window.sessionStorage.getItem(key) || '0');
+        if (Date.now() - last > 15000) {
+          window.sessionStorage.setItem(key, String(Date.now()));
+          void this.handleClearCacheReload();
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
   }
 
   private handleReset = (): void => {
+    if (isChunkLoadError(this.state.message)) {
+      void this.handleClearCacheReload();
+      return;
+    }
     this.setState({ hasError: false, message: '' });
   };
 
