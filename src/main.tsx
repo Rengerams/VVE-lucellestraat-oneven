@@ -50,3 +50,33 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => undefined);
   });
 }
+
+// Forward blocked script / CSP violations to server security audit log (capped per page load)
+let cspReportCount = 0;
+window.addEventListener('securitypolicyviolation', (event) => {
+  if (cspReportCount >= 10) return;
+  cspReportCount += 1;
+  const payload = JSON.stringify({
+    'csp-report': {
+      'effective-directive': event.effectiveDirective,
+      'violated-directive': event.violatedDirective,
+      'blocked-uri': event.blockedURI || 'inline',
+      'source-file': event.sourceFile || '',
+    },
+  });
+  try {
+    if (navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: 'application/csp-report' });
+      navigator.sendBeacon('/api/security/csp-report', blob);
+    } else {
+      fetch('/api/security/csp-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/csp-report' },
+        body: payload,
+        keepalive: true,
+      }).catch(() => undefined);
+    }
+  } catch {
+    // Never interrupt the user experience if reporting fails
+  }
+});

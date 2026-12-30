@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "scripts/graphics-test.mjs"
+  ],
+  "ignore": [
+    "public/sw.js"
+  ],
+  "ignoreDependencies": [
+    "eslint"
+  ],
+  "ignoreBinaries": [
+    "firebase"
+  ]
+}

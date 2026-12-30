@@ -34,7 +34,14 @@ assert(rules.includes('incoming().createdAt == request.time') && rules.includes(
 assert(rules.includes('incoming().createdAt == existing().createdAt'), 'Payload #10: createdAt is immutable on update');
 assert(rules.includes("data.keys().hasOnly(["), 'Payload #11: Strict schema keys whitelist blocks extra fields / PII injection');
 assert(rules.includes("affectedKeys().hasOnly(["), 'Payload #12: Update diff whitelist protects immutable fields');
-assert(rules.includes("value.matches('^(/assets/|https://).*')"), 'Safe URL pattern blocks javascript:/data: payloads');
+assert(
+  rules.includes(`value.matches('^(/assets/|https://)[^\\\\s<>"]+$')`),
+  'Safe URL pattern blocks javascript:/data: and quote/whitespace payloads'
+);
+assert(
+  rules.includes('data.collectedCount >= 0 && data.collectedCount <= 32'),
+  'GameScore collectedCount bound matches 32 WORLD_ITEMS'
+);
 
 // Verify blueprint entities exist in rules
 const entityValidatorMap: Record<string, string> = {

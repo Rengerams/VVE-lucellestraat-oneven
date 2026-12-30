@@ -4,6 +4,7 @@ import { FileCheck2, Shield, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { gameAudio } from '../game/audio';
 import { AlvPerks, ENDING_DETAILS, EndingId, getEndingDetails, resolveEnding } from '../game/campaign';
 import { assetUrl } from '../utils/assetUrl';
+import { useSafeTimers } from '../hooks/useSafeTimers';
 
 interface AlvBossFightProps {
   practice: boolean;
@@ -222,35 +223,17 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
   const playerHpRef = useRef(startingPlayerHp);
   const shieldRef = useRef(perks.schadefotos);
   const comboRef = useRef(0);
-  const timersRef = useRef<number[]>([]);
-  const mountedRef = useRef(true);
-
-  const clearAllTimers = useCallback(() => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
-  }, []);
-
-  const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timersRef.current = timersRef.current.filter((t) => t !== id);
-      if (mountedRef.current) fn();
-    }, ms);
-    timersRef.current.push(id);
-  }, []);
+  const {
+    mountedRef,
+    clearTimers: clearAllTimers,
+    scheduleTimeout,
+    deactivateAndClear,
+  } = useSafeTimers();
 
   const handleCloseSafe = useCallback(() => {
-    mountedRef.current = false;
-    clearAllTimers();
+    deactivateAndClear();
     onClose();
-  }, [clearAllTimers, onClose]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      clearAllTimers();
-    };
-  }, [clearAllTimers]);
+  }, [deactivateAndClear, onClose]);
 
   statusRef.current = status;
   bossHpRef.current = bossHp;

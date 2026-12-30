@@ -35,6 +35,7 @@ import {
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type { DocumentStatus } from '../types/dossier';
 import { assetUrl } from '../utils/assetUrl';
+import { toSafeHref } from '../utils/safeUrl';
 
 interface VerificationRegistryPanelProps {
   lang?: 'en' | 'nl';
@@ -430,21 +431,21 @@ export const VerificationRegistryPanel: React.FC<VerificationRegistryPanelProps>
                 </div>
 
                 <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
-                  {rec.sourceUrl && (
-                    <a
-                      href={
-                        rec.sourceUrl.startsWith('/assets/')
-                          ? assetUrl(rec.sourceUrl)
-                          : rec.sourceUrl
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50"
-                    >
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      <span>{en ? 'Source' : 'Bron'}</span>
-                    </a>
-                  )}
+                  {(() => {
+                    const safeHref = toSafeHref(rec.sourceUrl);
+                    if (!safeHref) return null;
+                    return (
+                      <a
+                        href={safeHref.startsWith('/assets/') ? assetUrl(safeHref) : safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50"
+                      >
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <span>{en ? 'Source' : 'Bron'}</span>
+                      </a>
+                    );
+                  })()}
                   <button
                     type="button"
                     onClick={() => (isEditing ? setEditingId(null) : startEdit(item.recordId))}

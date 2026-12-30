@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useSafeTimers } from '../hooks/useSafeTimers';
 import {
   BatteryCharging,
   BrickWall,
@@ -7,6 +8,7 @@ import {
   ExternalLink,
   Feather,
   FileSearch,
+  Flag,
   Grid3x3,
   ReceiptEuro,
   Ruler,
@@ -17,6 +19,7 @@ import {
 } from 'lucide-react';
 import { gameAudio } from '../game/audio';
 import { assetUrl } from '../utils/assetUrl';
+import { GeertRaceMiniGame } from './GeertRaceMiniGame';
 
 const HAGEMAN_PDF_PATH =
   assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf');
@@ -579,35 +582,12 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
   const [won, setWon] = useState(false);
   const wonRef = useRef(false);
-  const mountedRef = useRef(true);
-  const timersRef = useRef<number[]>([]);
-
-  const clearTimers = useCallback(() => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
-  }, []);
-
-  const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timersRef.current = timersRef.current.filter((t) => t !== id);
-      if (mountedRef.current) fn();
-    }, ms);
-    timersRef.current.push(id);
-  }, []);
+  const { mountedRef, clearTimers, scheduleTimeout, deactivateAndClear } = useSafeTimers();
 
   const handleCancelSafe = useCallback(() => {
-    mountedRef.current = false;
-    clearTimers();
+    deactivateAndClear();
     onCancel();
-  }, [clearTimers, onCancel]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      clearTimers();
-    };
-  }, [clearTimers]);
+  }, [deactivateAndClear, onCancel]);
 
   const finishStunt = useCallback(
     (bonus: number) => {
@@ -1141,6 +1121,13 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
           title: 'Hageman Scheurwijzer & Zink-KB Lab',
           accent: 'border-teal-400',
           icon: <Ruler className="h-5 w-5 text-teal-300" aria-hidden="true" />,
+        }
+      : stuntId === 'stunt-race-geert-bolsenbroek'
+      ? {
+          tag: 'BUURT-STUNT · STRAATRACE LUCELLESTRAAT',
+          title: 'Race vs. Geert Bolsenbroek',
+          accent: 'border-red-500',
+          icon: <Flag className="h-5 w-5 text-red-400" aria-hidden="true" />,
         }
       : {
           tag: 'BUURT-STUNT · DAK & SCHOTEL 2022',
@@ -2022,6 +2009,20 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             </div>
           );
         })()}
+
+        {/* STUNT 12: STRAATRACE VS. GEERT BOLSENBROEK */}
+        {stuntId === 'stunt-race-geert-bolsenbroek' && (
+          <div className="mt-4">
+            <GeertRaceMiniGame
+              onWin={(bonus) => {
+                if (!wonRef.current && mountedRef.current) {
+                  wonRef.current = true;
+                  onComplete(stuntId, bonus);
+                }
+              }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

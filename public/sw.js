@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vve-dossier-v4';
+const CACHE_NAME = 'vve-dossier-v5';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

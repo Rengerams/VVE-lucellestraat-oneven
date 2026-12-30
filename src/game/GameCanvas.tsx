@@ -12,10 +12,12 @@ import { createFloatingPopups, createParticleSystem, createRainSystem } from './
 import {
   ALV_PODIUM_POS,
   BUILDING_BOUNDS,
+  HOUSE_231_DOOR_POS,
   STAIR_RAMP,
   WORLD_LIMITS,
   WorldItemConfig,
 } from './gameData';
+import { LUCELLESTRAAT_PORTIEKEN, type BuildingEntranceId } from './buildingInteriors';
 import { buildLucellestraatWorld, groundHeightAt } from './worldBuilder';
 import type { CarActor } from './carFactory';
 import type { CarMissionStateSnapshot } from './carMission';
@@ -169,6 +171,13 @@ export interface GameHudSnapshot {
   bestTimeSeconds: number | null;
   isNewRecord: boolean;
   nearCar: NearbyCarPrompt | null;
+  nearHouse231?: boolean;
+  nearEntrance?: {
+    id: BuildingEntranceId;
+    shortLabel: string;
+    title: string;
+    accentHex: string;
+  } | null;
   drivingCar: DrivingCarSnapshot | null;
   carMission: CarMissionStateSnapshot | null;
   carMissionWon: boolean;
@@ -198,9 +207,11 @@ export interface GameActionQueue {
   startCarMission?: boolean;
   focusGoal?: boolean;
   toggleGtaLock?: boolean;
+  enterCar?: boolean;
+  enterHouse231?: boolean;
 }
 
-export const STUNT_ITEM_IDS = new Set([
+const STUNT_ITEM_IDS = new Set([
   'actie-deurdranger',
   'actie-berging',
   'story-meeuwen-2022',
@@ -212,6 +223,7 @@ export const STUNT_ITEM_IDS = new Set([
   'stunt-dubbele-uitbetaling',
   'stunt-justen-handtekening',
   'stunt-hageman-scheuren',
+  'stunt-race-geert-bolsenbroek',
 ]);
 
 export interface CompleteStuntPayload {
@@ -241,8 +253,11 @@ interface GameCanvasProps {
   paused?: boolean;
   completeStuntItem?: CompleteStuntPayload | null;
   bossResult?: BossResultPayload | null;
+  bonusScorePulse?: { points: number; label: string; token: number } | null;
   onTriggerStunt?: (itemId: string) => void;
   onTriggerBoss?: (practice: boolean) => void;
+  onEnterHouse231?: () => void;
+  onEnterBuilding?: (entranceId: BuildingEntranceId) => void;
   onRestoreMood?: (mood: GameMood) => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   actionQueueRef: React.MutableRefObject<GameActionQueue>;
@@ -398,8 +413,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   paused = false,
   completeStuntItem = null,
   bossResult = null,
+  bonusScorePulse = null,
   onTriggerStunt,
   onTriggerBoss,
+  onEnterHouse231,
+  onEnterBuilding,
   onRestoreMood,
   virtualInputRef,
   actionQueueRef,
@@ -421,6 +439,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const onGtaLockChangeRef = useRef(onGtaLockChange);
   const onTriggerStuntRef = useRef(onTriggerStunt);
   const onTriggerBossRef = useRef(onTriggerBoss);
+  const onEnterHouse231Ref = useRef(onEnterHouse231);
+  const onEnterBuildingRef = useRef(onEnterBuilding);
   const onRestoreMoodRef = useRef(onRestoreMood);
   const onReadyRef = useRef(onReady);
   const didSignalReadyRef = useRef(false);
@@ -437,6 +457,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   onGtaLockChangeRef.current = onGtaLockChange;
   onTriggerStuntRef.current = onTriggerStunt;
   onTriggerBossRef.current = onTriggerBoss;
+  onEnterHouse231Ref.current = onEnterHouse231;
+  onEnterBuildingRef.current = onEnterBuilding;
   onRestoreMoodRef.current = onRestoreMood;
   onReadyRef.current = onReady;
 
@@ -446,9 +468,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const applyQualityRef = useRef<((force?: boolean) => void) | null>(null);
   const completeStuntHandlerRef = useRef<((id: string, bonus: number) => void) | null>(null);
   const bossResultHandlerRef = useRef<((res: BossResultPayload) => void) | null>(null);
+  const bonusScoreHandlerRef = useRef<((points: number, label: string) => void) | null>(null);
   const resumeLoopRef = useRef<(() => void) | null>(null);
   const lastStuntTokenRef = useRef(0);
   const lastBossTokenRef = useRef(0);
+  const lastBonusTokenRef = useRef(0);
 
   useEffect(() => {
     if (!paused) {
@@ -495,6 +519,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   }, [bossResult]);
 
   useEffect(() => {
+    if (
+      bonusScorePulse &&
+      bonusScorePulse.token !== lastBonusTokenRef.current &&
+      bonusScoreHandlerRef.current
+    ) {
+      lastBonusTokenRef.current = bonusScorePulse.token;
+      bonusScoreHandlerRef.current(bonusScorePulse.points, bonusScorePulse.label);
+    }
+  }, [bonusScorePulse]);
+
+  useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
@@ -527,7 +562,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       : MOOD_PRESETS[moodRef.current];
     renderer.toneMappingExposure = initialMood.exposure;
     renderer.shadowMap.enabled = !initialLowSpec;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = !initialLowSpec;
     renderer.domElement.style.position = 'absolute';
@@ -572,7 +607,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     keyLight.shadow.camera.bottom = -26;
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.016;
-    keyLight.shadow.radius = 1.6;
+    keyLight.shadow.radius = 2.0;
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(initialMood.rimColor, initialMood.rimIntensity);
@@ -597,7 +632,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
         const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-        composer.addPass(new UnrealBloomPass(size, 0.09, 0.32, 1.28));
+        composer.addPass(new UnrealBloomPass(size, 0.11, 0.35, 1.18));
         composer.addPass(new OutputPass());
         // FXAA expects display-referred color after tone mapping.
         composer.addPass(new FXAAPass());
@@ -619,30 +654,37 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     // Build crisp 2D comic speech bubble DOM elements (zero React re-renders, zero backdrop-blur)
     const bubbleLayer = bubbleLayerRef.current;
-    const bubbleEls = new Map<
-      string,
-      {
-        root: HTMLDivElement;
-        text: HTMLSpanElement;
-        tail: HTMLDivElement;
-        shown: boolean;
-        cachedHalfW: number;
-        cachedH: number;
-        lastText: string;
-      }
-    >();
+    type BubbleEntry = {
+      root: HTMLDivElement;
+      text: HTMLSpanElement;
+      tail: HTMLDivElement;
+      shown: boolean;
+      cachedHalfW: number;
+      cachedH: number;
+      lastText: string;
+    };
+    const bubbleEls = new Map<string, BubbleEntry>();
     if (bubbleLayer) {
-      bubbleLayer.innerHTML = '';
-      world.npcs.forEach((npc) => {
+      bubbleLayer.replaceChildren();
+      const createSpeechBubbleEl = (opts: {
+        id: string;
+        maxWidth: string;
+        borderColor: string;
+        bgColor: string;
+        textColor: string;
+        label: string;
+        badgeColor: string;
+        initialHalfW: number;
+      }) => {
         const el = document.createElement('div');
         el.style.position = 'absolute';
         el.style.left = '0px';
         el.style.top = '0px';
         el.style.display = 'none';
-        el.style.maxWidth = '230px';
-        el.style.border = `2.5px solid ${npc.config.popup ? '#991b1b' : '#111827'}`;
-        el.style.backgroundColor = npc.config.kind === 'beheerder' ? '#fef2f2' : npc.config.kind === 'spook' ? '#f0fdfa' : '#fffdf5';
-        el.style.color = '#111827';
+        el.style.maxWidth = opts.maxWidth;
+        el.style.border = `2.5px solid ${opts.borderColor}`;
+        el.style.backgroundColor = opts.bgColor;
+        el.style.color = opts.textColor;
         el.style.borderRadius = '10px';
         el.style.padding = '5px 8px';
         el.style.boxShadow = '3px 3px 0px #000000';
@@ -650,12 +692,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         el.style.willChange = 'transform';
 
         const nameBadge = document.createElement('div');
-        nameBadge.textContent = `${npc.config.name} · ${npc.config.role}`;
+        nameBadge.textContent = opts.label;
         nameBadge.style.fontSize = '9px';
         nameBadge.style.fontWeight = '800';
         nameBadge.style.textTransform = 'uppercase';
         nameBadge.style.letterSpacing = '0.04em';
-        nameBadge.style.color = npc.config.badgeColor;
+        nameBadge.style.color = opts.badgeColor;
         nameBadge.style.marginBottom = '1px';
 
         const textSpan = document.createElement('span');
@@ -670,80 +712,54 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         tail.style.bottom = '-7px';
         tail.style.width = '10px';
         tail.style.height = '10px';
-        tail.style.backgroundColor = el.style.backgroundColor;
-        tail.style.borderRight = `2.5px solid ${npc.config.popup ? '#991b1b' : '#111827'}`;
-        tail.style.borderBottom = `2.5px solid ${npc.config.popup ? '#991b1b' : '#111827'}`;
+        tail.style.backgroundColor = opts.bgColor;
+        tail.style.borderRight = `2.5px solid ${opts.borderColor}`;
+        tail.style.borderBottom = `2.5px solid ${opts.borderColor}`;
         tail.style.transform = 'translateX(-50%) rotate(45deg)';
 
         el.appendChild(nameBadge);
         el.appendChild(textSpan);
         el.appendChild(tail);
         bubbleLayer.appendChild(el);
-        bubbleEls.set(npc.config.id, {
+        bubbleEls.set(opts.id, {
           root: el,
           text: textSpan,
           tail,
           shown: false,
-          cachedHalfW: 123,
+          cachedHalfW: opts.initialHalfW,
           cachedH: 68,
           lastText: '',
+        });
+      };
+
+      world.npcs.forEach((npc) => {
+        createSpeechBubbleEl({
+          id: npc.config.id,
+          maxWidth: '230px',
+          borderColor: npc.config.popup ? '#991b1b' : '#111827',
+          bgColor:
+            npc.config.kind === 'beheerder'
+              ? '#fef2f2'
+              : npc.config.kind === 'spook'
+                ? '#f0fdfa'
+                : '#fffdf5',
+          textColor: '#111827',
+          label: `${npc.config.name} · ${npc.config.role}`,
+          badgeColor: npc.config.badgeColor,
+          initialHalfW: 123,
         });
       });
 
       world.streetLife.windowResidents.forEach((res) => {
-        const el = document.createElement('div');
-        el.style.position = 'absolute';
-        el.style.left = '0px';
-        el.style.top = '0px';
-        el.style.display = 'none';
-        el.style.maxWidth = '220px';
-        el.style.border = '2.5px solid #0f172a';
-        el.style.backgroundColor = '#eff6ff';
-        el.style.color = '#0f172a';
-        el.style.borderRadius = '10px';
-        el.style.padding = '5px 8px';
-        el.style.boxShadow = '3px 3px 0px #000000';
-        el.style.pointerEvents = 'none';
-        el.style.willChange = 'transform';
-
-        const nameBadge = document.createElement('div');
-        nameBadge.textContent = `${res.name}`;
-        nameBadge.style.fontSize = '9px';
-        nameBadge.style.fontWeight = '800';
-        nameBadge.style.textTransform = 'uppercase';
-        nameBadge.style.letterSpacing = '0.04em';
-        nameBadge.style.color = res.badgeColor;
-        nameBadge.style.marginBottom = '1px';
-
-        const textSpan = document.createElement('span');
-        textSpan.style.display = 'block';
-        textSpan.style.fontSize = '11px';
-        textSpan.style.fontWeight = '700';
-        textSpan.style.lineHeight = '1.22';
-
-        const tail = document.createElement('div');
-        tail.style.position = 'absolute';
-        tail.style.left = '50%';
-        tail.style.bottom = '-7px';
-        tail.style.width = '10px';
-        tail.style.height = '10px';
-        tail.style.backgroundColor = '#eff6ff';
-        tail.style.borderRight = '2.5px solid #0f172a';
-        tail.style.borderBottom = '2.5px solid #0f172a';
-        tail.style.transform = 'translateX(-50%) rotate(45deg)';
-
-        el.appendChild(nameBadge);
-        el.appendChild(textSpan);
-        el.appendChild(tail);
-        bubbleLayer.appendChild(el);
-        bubbleEls.set(res.id, {
-          root: el,
-          text: textSpan,
-          tail,
-          shown: false,
-          cachedHalfW: 118,
-          cachedH: 68,
-          lastText: '',
+        createSpeechBubbleEl({
+          id: res.id,
+          maxWidth: '220px',
+          borderColor: '#0f172a',
+          bgColor: '#eff6ff',
+          textColor: '#0f172a',
+          label: `${res.name}`,
+          badgeColor: res.badgeColor,
+          initialHalfW: 118,
         });
       });
     }
@@ -854,12 +870,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const applyQualityProfile = (force = false) => {
       const mode = qualityModeRef.current;
       const desiredLow = isSoftwareGl || mode === 'bespaar' || (mode === 'auto' && autoLowSpec);
-      const desiredShadowSize = mode === 'hoog' ? 2048 : 1024;
-      const sig = `${mode}:${desiredLow ? 1 : 0}:${desiredShadowSize}`;
+      const high =
+        !desiredLow &&
+        (mode === 'hoog' || (mode === 'auto' && !autoLowSpec)) &&
+        renderer.extensions.has('EXT_color_buffer_float');
+      const desiredShadowSize = high ? 2048 : 1024;
+      const sig = `${mode}:${desiredLow ? 1 : 0}:${desiredShadowSize}:${high ? 1 : 0}`;
       if (!force && sig === lastAppliedQualitySig) return;
       lastAppliedQualitySig = sig;
       effectiveLowSpec = desiredLow;
-      const high = mode === 'hoog' && !desiredLow && renderer.extensions.has('EXT_color_buffer_float');
       graphics.enable(!desiredLow || mode === 'hoog', high);
       setPostProcessing(high);
       renderer.shadowMap.enabled = !desiredLow;
@@ -884,18 +903,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const mode = qualityModeRef.current;
       if (mode === 'bespaar') return 'Bespaar';
       if (mode === 'hoog') return 'Hoog';
-      return effectiveLowSpec ? 'Auto (Bespaar)' : 'Auto';
+      return effectiveLowSpec ? 'Auto (Bespaar)' : 'Auto (Hoog)';
     };
 
     const heroCar = world.cars.find((car) => car.mode === 'hero') ?? null;
+    const drivableCars = world.cars.filter((car) => car.mode !== 'traffic');
     const trafficCars = world.cars.filter((car) => car.mode === 'traffic');
-    const heroCarStart = heroCar
-      ? {
-          x: heroCar.group.position.x,
-          z: heroCar.group.position.z,
-          yaw: heroCar.group.rotation.y,
-        }
-      : null;
+    const drivableStarts = drivableCars.map((car) => ({
+      car,
+      x: car.group.position.x,
+      z: car.group.position.z,
+      yaw: car.group.rotation.y,
+    }));
     let drivingCar: CarActor | null = null;
     let carSpeed = 0;
     let actualCarSpeed = 0;
@@ -903,12 +922,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let carBonusEarned = false;
     let carMissionWon = false;
     let endingId: EndingId | null = null;
-    const HERO_CAR_REACH = 3.3;
+    const HERO_CAR_REACH = 4.6;
 
     // Stair navigation hysteresis flags (prevents jitter around threshold boundaries)
     let roofNavLatched = true;
     let stairAscendLatched = false;
     let stairDescendLatched = false;
+
+    // Hyperrealistic Locomotion & Body Kinematics
+    world.player.root.rotation.order = 'YXZ';
+    let playerVx = 0;
+    let playerVz = 0;
+    let playerLeanRoll = 0;
+    let playerPitch = 0;
+    let playerSquashY = 1.0;
+    let playerSquashXz = 1.0;
+    let prevWalkSin = 0;
+    let idleBreathingTimer = 0;
+    let carSteerVisual = 0;
+    let carHeave = 0;
 
     // Restore savegame if available
     const savedRun = loadSavedGame();
@@ -1209,6 +1241,38 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const withinCarReach = (car: CarActor) =>
       car.group.position.distanceTo(world.player.root.position) < HERO_CAR_REACH;
 
+    const findNearestDrivableCar = (requireReach: boolean): CarActor | null => {
+      let best: CarActor | null = null;
+      let bestDist = Infinity;
+      for (const car of drivableCars) {
+        const d = car.group.position.distanceTo(world.player.root.position);
+        if (requireReach && d >= HERO_CAR_REACH) continue;
+        if (d < bestDist) {
+          bestDist = d;
+          best = car;
+        }
+      }
+      return best;
+    };
+
+    const findNearestEntrance = (px: number, py: number, pz: number) => {
+      if (py > 2.2) return null;
+      let best: (typeof LUCELLESTRAAT_PORTIEKEN)[number] | null = null;
+      let bestDist = 2.4;
+      for (const p of LUCELLESTRAAT_PORTIEKEN) {
+        const d = Math.hypot(p.doorPos[0] - px, p.doorPos[1] - py, p.doorPos[2] - pz);
+        if (d < bestDist) {
+          bestDist = d;
+          best = p;
+        }
+      }
+      return best;
+    };
+
+    const isNearHouse231Door = (px: number, py: number, pz: number) =>
+      Math.hypot(HOUSE_231_DOOR_POS[0] - px, HOUSE_231_DOOR_POS[1] - py, HOUSE_231_DOOR_POS[2] - pz) <
+      3.1;
+
     const emitSnapshot = (force = false) => {
       const now = performance.now();
       if (!force && now - lastSnapshotTime < 120) return;
@@ -1236,8 +1300,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
 
       const nearbyItem = drivingCar ? null : findNearbyItem();
-      const nearCar = !drivingCar && !nearbyItem && heroCar && withinCarReach(heroCar)
-        ? { name: heroCar.name, actionLabel: 'Stap in voor Auto-Cinema' }
+      const nearestCar = drivingCar ? null : findNearestDrivableCar(true);
+      const nearCar = !drivingCar && !nearbyItem && nearestCar
+        ? { name: nearestCar.name, actionLabel: 'Stap in & rij [E/V]' }
+        : null;
+      const nearestEntrance = drivingCar ? null : findNearestEntrance(px, py, pz);
+      const nearHouse231 =
+        !drivingCar && (nearestEntrance?.id === 'portiek-21-23' || isNearHouse231Door(px, py, pz));
+      const nearEntrance = nearestEntrance
+        ? {
+            id: nearestEntrance.id,
+            shortLabel: nearestEntrance.shortLabel,
+            title: `Portiek ${nearestEntrance.number} (${nearestEntrance.label})`,
+            accentHex: nearestEntrance.accentHex,
+          }
         : null;
 
       const distPodium = Math.hypot(
@@ -1271,6 +1347,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         bestTimeSeconds,
         isNewRecord,
         nearCar,
+        nearHouse231,
+        nearEntrance,
         drivingCar: drivingCar
           ? { name: drivingCar.name, speedKph: Math.round(actualCarSpeed * 3.6) }
           : null,
@@ -1473,8 +1551,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       gameAudio.startEngine();
       gameAudio.updateEngine(0.12, 1);
       lastEvent = carMissionWon
-        ? 'AUTO-CINEMA: De Rode Leasebak brult wakker! Rijden met W/A/S/D, claxon [F], uitstappen [E].'
-        : 'AUTO-CINEMA: Rijden [WASD] · Druk [M] om Operatie Spookvolmacht (90s) te starten!';
+        ? `Rijden in ${car.name}! [WASD] sturen · [Shift] Turbo · [F] claxon · [R] Race Geert · [E/V] uitstappen`
+        : `Rijden in ${car.name}! [Shift] Turbo · [M] Spookvolmacht · [R] Race Geert · [E/V] uitstappen`;
       emitSnapshot(true);
     };
 
@@ -1497,8 +1575,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const stopDrivingCar = () => {
       if (!drivingCar) return;
       const car = drivingCar;
+      car.group.position.y = 0;
       car.group.rotation.x = 0;
       car.group.rotation.z = 0;
+      car.wheels.forEach((wheel, wIdx) => {
+        if (wIdx >= 2) wheel.rotation.y = 0;
+      });
+      carHeave = 0;
+      carSteerVisual = 0;
       car.taillightMat.emissiveIntensity = 1.15;
       drivingCar = null;
       carSpeed = 0;
@@ -1732,6 +1816,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       finishCollectItem(id, bonus);
     };
 
+    bonusScoreHandlerRef.current = (points: number, label: string) => {
+      score += points;
+      lastEvent = `${label} (+${points} ptn)`;
+      popups.spawn(
+        world.player.root.position.x,
+        world.player.root.position.y + 2.3,
+        world.player.root.position.z,
+        `+${points} ${label}`,
+        '#34d399'
+      );
+      recordHighScore(false);
+      emitSnapshot(true);
+    };
+
     bossResultHandlerRef.current = (res: BossResultPayload) => {
       if (res.practice && res.outcome === 'defeat') {
         lastEvent = 'Bolsenbroek won het oefengevecht. Verzamel extra voordelen en probeer opnieuw!';
@@ -1845,8 +1943,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         return;
       }
 
-      if (heroCar && withinCarReach(heroCar)) {
-        startDrivingCar(heroCar);
+      const nearestEnt = findNearestEntrance(px, py, pz);
+      if (nearestEnt) {
+        if (onEnterBuildingRef.current) {
+          onEnterBuildingRef.current(nearestEnt.id);
+        } else if (nearestEnt.id === 'portiek-21-23' && onEnterHouse231Ref.current) {
+          onEnterHouse231Ref.current();
+        }
+        return;
+      }
+
+      if (isNearHouse231Door(px, py, pz) && onEnterHouse231Ref.current) {
+        onEnterHouse231Ref.current();
+        return;
+      }
+
+      const nearestCar = findNearestDrivableCar(true);
+      if (nearestCar && withinCarReach(nearestCar)) {
+        startDrivingCar(nearestCar);
         return;
       }
 
@@ -1923,10 +2037,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       stairAscendLatched = false;
       stairDescendLatched = false;
       streetEventTimer = 14 + Math.random() * 8;
-      if (heroCar && heroCarStart) {
-        heroCar.group.position.set(heroCarStart.x, 0, heroCarStart.z);
-        heroCar.group.rotation.set(0, heroCarStart.yaw, 0);
-      }
+      drivableStarts.forEach((entry) => {
+        entry.car.group.position.set(entry.x, 0, entry.z);
+        entry.car.group.rotation.set(0, entry.yaw, 0);
+      });
       health = 100;
       score = 0;
       elapsedSeconds = 0;
@@ -1948,6 +2062,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       velocityY = 0;
       knockbackVx = 0;
       knockbackVz = 0;
+      playerVx = 0;
+      playerVz = 0;
+      playerLeanRoll = 0;
+      playerPitch = 0;
+      playerSquashY = 1.0;
+      playerSquashXz = 1.0;
+      prevWalkSin = 0;
+      carSteerVisual = 0;
+      carHeave = 0;
+      world.player.root.scale.set(1, 1, 1);
+      world.player.root.rotation.x = 0;
+      world.player.root.rotation.z = 0;
       isGrounded = true;
       wasGrounded = true;
       coyoteTimer = 0;
@@ -2020,6 +2146,33 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (e.code === 'KeyC' && phaseRef.current === 'playing') {
         e.preventDefault();
         if (!e.repeat) toggleGtaPointerLock();
+      }
+      if (e.code === 'KeyV' && phaseRef.current === 'playing' && !e.repeat) {
+        e.preventDefault();
+        if (drivingCar) {
+          stopDrivingCar();
+        } else {
+          const targetCar = findNearestDrivableCar(false) ?? heroCar;
+          if (targetCar) startDrivingCar(targetCar);
+        }
+      }
+      if (e.code === 'KeyR' && phaseRef.current === 'playing' && drivingCar && !e.repeat) {
+        e.preventDefault();
+        onTriggerStuntRef.current?.('stunt-race-geert-bolsenbroek');
+      }
+      if (e.code === 'KeyB' && phaseRef.current === 'playing' && !drivingCar && !e.repeat) {
+        e.preventDefault();
+        const nearest = findNearestEntrance(
+          world.player.root.position.x,
+          world.player.root.position.y,
+          world.player.root.position.z
+        );
+        const targetId: BuildingEntranceId = nearest ? nearest.id : 'portiek-1-3';
+        if (onEnterBuildingRef.current) {
+          onEnterBuildingRef.current(targetId);
+        } else if (onEnterHouse231Ref.current) {
+          onEnterHouse231Ref.current();
+        }
       }
       if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
         tryInteract();
@@ -2337,7 +2490,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       targetKeyColor.setHex(activeMood.keyColor);
       targetRimColor.setHex(activeMood.rimColor);
       skyColor.lerp(targetSkyColor, lerpAmt);
-      graphics.update(moodRef.current, sunnyCinema, skyColor, lerpAmt);
+      graphics.update(moodRef.current, sunnyCinema, skyColor, lerpAmt, elapsed);
       fogObj.color.lerp(targetFogColor, lerpAmt);
       fogObj.density = THREE.MathUtils.lerp(fogObj.density, activeMood.fogDensity, lerpAmt);
       hemiLight.color.lerp(targetHemiSky, lerpAmt);
@@ -2347,7 +2500,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (moodRef.current === 'schemer') sunPosition.set(29, 11, 16);
       else sunPosition.set(18, 28, 18);
       keyLight.position.lerp(sunPosition, lerpAmt);
-      keyLight.shadow.radius = moodRef.current === 'regen' ? 3.8 : 1.6;
+      keyLight.shadow.radius = moodRef.current === 'regen' ? 4.0 : moodRef.current === 'schemer' ? 2.4 : 2.0;
       keyLight.color.lerp(targetKeyColor, lerpAmt);
       keyLight.intensity = THREE.MathUtils.lerp(keyLight.intensity, activeMood.keyIntensity, lerpAmt);
       rimLight.color.lerp(targetRimColor, lerpAmt);
@@ -2394,6 +2547,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         if (actionQueueRef.current.toggleGtaLock) {
           actionQueueRef.current.toggleGtaLock = false;
           toggleGtaPointerLock();
+        }
+        if (actionQueueRef.current.enterCar) {
+          actionQueueRef.current.enterCar = false;
+          if (drivingCar) {
+            stopDrivingCar();
+          } else {
+            const targetCar = findNearestDrivableCar(false) ?? heroCar;
+            if (targetCar) startDrivingCar(targetCar);
+          }
+        }
+        if (actionQueueRef.current.enterHouse231) {
+          actionQueueRef.current.enterHouse231 = false;
+          onEnterHouse231Ref.current?.();
         }
         if (actionQueueRef.current.focusGoal) {
           actionQueueRef.current.focusGoal = false;
@@ -2528,6 +2694,37 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             npc.rightLeg.rotation.x = -swing;
             npc.leftArm.rotation.x = -swing * 0.45;
             npc.rightArm.rotation.x = swing * 0.45;
+            npc.leftArm.rotation.z = -0.05;
+            npc.rightArm.rotation.z = 0.05;
+            npc.group.position.y =
+              groundHeightAt(npc.group.position.x, npc.group.position.z) +
+              Math.abs(Math.sin(npc.walkCycle)) * 0.026;
+            const distToPl = Math.sqrt(distSqToPlayer);
+            if (distToPl < 6.0 && npc.headGroup) {
+              const lookDx = plx - npc.group.position.x;
+              const lookDz = plz - npc.group.position.z;
+              const relAngle = Math.atan2(lookDx, lookDz) - npc.group.rotation.y;
+              const clamped = THREE.MathUtils.clamp(
+                Math.atan2(Math.sin(relAngle), Math.cos(relAngle)),
+                -0.68,
+                0.68
+              );
+              npc.headGroup.rotation.y = THREE.MathUtils.damp(
+                npc.headGroup.rotation.y,
+                clamped,
+                7,
+                delta
+              );
+              npc.headGroup.rotation.x = THREE.MathUtils.damp(
+                npc.headGroup.rotation.x,
+                Math.sin(elapsed * 2.2 + idx) * 0.035,
+                6,
+                delta
+              );
+            } else if (npc.headGroup) {
+              npc.headGroup.rotation.y = THREE.MathUtils.damp(npc.headGroup.rotation.y, 0, 5, delta);
+              npc.headGroup.rotation.x = THREE.MathUtils.damp(npc.headGroup.rotation.x, 0, 5, delta);
+            }
           }
 
           // Spontaneous funny chatter!
@@ -2580,12 +2777,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           isGrounded = false;
           coyoteTimer = 0;
           jumpBufferTimer = 0;
+          playerSquashY = 1.14;
+          playerSquashXz = 0.9;
           gameAudio.playJump();
           fx.spawnBurst(
             world.player.root.position.x,
             world.player.root.position.y + 0.08,
             world.player.root.position.z,
-            0xe5e7eb,
+            moodRef.current === 'regen' ? 0xbae6fd : 0xe5e7eb,
             6,
             2.2,
             1.4,
@@ -2611,12 +2810,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           );
           const braking =
             throttle !== 0 && carSpeed !== 0 && Math.sign(throttle) !== Math.sign(carSpeed);
+          const boosting = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || virtualInputRef.current.sprint);
+          const maxFwd = boosting ? 25.5 : 19.5;
+          const accel = braking ? 20 : boosting ? 14.5 : 10.5;
           carSpeed = THREE.MathUtils.clamp(
-            carSpeed + throttle * (braking ? 17 : 8.5) * delta,
-            -4.5,
-            15.5
+            carSpeed + throttle * accel * delta,
+            -6.5,
+            maxFwd
           );
-          if (throttle === 0) carSpeed = THREE.MathUtils.damp(carSpeed, 0, 0.9, delta);
+          if (throttle === 0) carSpeed = THREE.MathUtils.damp(carSpeed, 0, 1.05, delta);
           if (Math.abs(carSpeed) < 0.02) carSpeed = 0;
 
           const speedAmount = Math.abs(carSpeed);
@@ -2700,26 +2902,42 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             : 0;
           car.group.rotation.x = THREE.MathUtils.damp(car.group.rotation.x, targetRoll, 9, delta);
           car.group.rotation.z = THREE.MathUtils.damp(car.group.rotation.z, targetPitch, 9, delta);
-          car.taillightMat.emissiveIntensity = braking ? 3.2 : 1.15;
-          car.headlightMat.emissiveIntensity = moodRef.current === 'zon' ? 1.25 : 2.35;
+          const roadVib =
+            actualCarSpeed > 0.5
+              ? Math.sin(elapsed * (18 + actualCarSpeed * 1.4)) *
+                Math.min(0.014, actualCarSpeed * 0.0012)
+              : 0;
+          carHeave = THREE.MathUtils.damp(carHeave, roadVib, 16, delta);
+          car.group.position.y = carHeave;
+          car.taillightMat.emissiveIntensity = braking ? 3.4 : 1.15;
+          car.headlightMat.emissiveIntensity = moodRef.current === 'zon' ? 1.25 : 2.55;
 
-          if (!effectiveLowSpec && (braking || (Math.abs(steer) > 0.7 && actualCarSpeed > 9.5)) && Math.random() < delta * 18) {
+          const tireRainSpray = moodRef.current === 'regen' && actualCarSpeed > 3.5;
+          if (
+            !effectiveLowSpec &&
+            (tireRainSpray || braking || (Math.abs(steer) > 0.7 && actualCarSpeed > 9.5)) &&
+            Math.random() < delta * (tireRainSpray ? 28 : 18)
+          ) {
             fx.spawnBurst(
-              car.group.position.x - forwardX * 1.4,
+              car.group.position.x - forwardX * 1.45,
               0.16,
-              car.group.position.z - forwardZ * 1.4,
-              0xd6d3d1,
-              2,
-              1.6,
-              1.1,
+              car.group.position.z - forwardZ * 1.45,
+              tireRainSpray ? 0xbae6fd : 0xd6d3d1,
+              tireRainSpray ? 3 : 2,
+              tireRainSpray ? 2.4 : 1.6,
+              tireRainSpray ? 1.5 : 1.1,
               0.55
             );
           }
 
           world.player.root.position.copy(car.group.position);
           const wheelSpin = (Math.sign(carSpeed || throttle) * travelled) / 0.34;
-          car.wheels.forEach((wheel) => {
+          carSteerVisual = THREE.MathUtils.damp(carSteerVisual, -steer * 0.42, 12, delta);
+          car.wheels.forEach((wheel, wIdx) => {
             wheel.rotation.z -= wheelSpin;
+            if (wIdx >= 2) {
+              wheel.rotation.y = carSteerVisual;
+            }
           });
           if (car.underglowMat) {
             car.underglowMat.opacity = 0.28 + Math.min(1, actualCarSpeed / 15) * 0.32;
@@ -2832,18 +3050,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         _moveDir.addScaledVector(_forward, inputFwd);
         _moveDir.addScaledVector(_right, inputSide);
 
-        // Combine voluntary movement + hazard knockback + Coffee Dash burst
-        let vx = knockbackVx;
-        let vz = knockbackVz;
+        // Combine voluntary momentum (inertia + crisp turn braking) + knockback + Coffee Dash burst
         const isMoving = _moveDir.lengthSq() > 0.01;
+        let desiredVx = 0;
+        let desiredVz = 0;
         if (dashTimer > 0) {
-          vx += dashDirX * 16.2;
-          vz += dashDirZ * 16.2;
+          desiredVx = dashDirX * 16.2;
+          desiredVz = dashDirZ * 16.2;
         } else if (isMoving) {
           _moveDir.normalize();
-          vx += _moveDir.x * speed;
-          vz += _moveDir.z * speed;
+          desiredVx = _moveDir.x * speed;
+          desiredVz = _moveDir.z * speed;
         }
+        const accelLambda =
+          dashTimer > 0 ? 28 : !isGrounded ? 4.8 : isMoving ? 14.5 : 11.5;
+        playerVx = THREE.MathUtils.damp(playerVx, desiredVx, accelLambda, delta);
+        playerVz = THREE.MathUtils.damp(playerVz, desiredVz, accelLambda, delta);
+        if (!isMoving && dashTimer <= 0 && Math.hypot(playerVx, playerVz) < 0.05) {
+          playerVx = 0;
+          playerVz = 0;
+        }
+
+        const vx = playerVx + knockbackVx;
+        const vz = playerVz + knockbackVz;
 
         if (Math.abs(vx) > 0.01 || Math.abs(vz) > 0.01) {
           const prevX = world.player.root.position.x;
@@ -2914,39 +3143,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         knockbackVx = THREE.MathUtils.damp(knockbackVx, 0, 7.5, delta);
         knockbackVz = THREE.MathUtils.damp(knockbackVz, 0, 7.5, delta);
 
-        if (isMoving || dashTimer > 0) {
-          // Smooth character facing
-          const faceX = dashTimer > 0 ? dashDirX : _moveDir.x;
-          const faceZ = dashTimer > 0 ? dashDirZ : _moveDir.z;
+        const moveSpeed = Math.hypot(playerVx, playerVz);
+        const speedRatio = Math.min(1.25, moveSpeed / 6.4);
+        let turnLeanTarget = 0;
+
+        if (moveSpeed > 0.25 || dashTimer > 0) {
+          // Smooth character facing with proportional turn lean/bank
+          const faceX = dashTimer > 0 ? dashDirX : playerVx;
+          const faceZ = dashTimer > 0 ? dashDirZ : playerVz;
           const targetAngle = Math.atan2(faceX, faceZ);
           let diff = targetAngle - world.player.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          world.player.root.rotation.y += diff * Math.min(1, delta * 12);
-
-          // Limb gait animation
-          walkCycle += delta * (dashTimer > 0 ? 18 : isSprinting ? 13 : 9.5);
-          const swing = Math.sin(walkCycle) * 0.65;
-          world.player.leftLeg.rotation.x = swing;
-          world.player.rightLeg.rotation.x = -swing;
-          world.player.leftArm.rotation.x = -swing * 0.5;
-          world.player.rightArm.rotation.x = swing * 0.65;
-        } else {
-          // Relax limbs smoothly
-          world.player.leftLeg.rotation.x = THREE.MathUtils.damp(world.player.leftLeg.rotation.x, 0, 10, delta);
-          world.player.rightLeg.rotation.x = THREE.MathUtils.damp(world.player.rightLeg.rotation.x, 0, 10, delta);
-          world.player.leftArm.rotation.x = THREE.MathUtils.damp(world.player.leftArm.rotation.x, 0, 10, delta);
-          world.player.rightArm.rotation.x = THREE.MathUtils.damp(world.player.rightArm.rotation.x, 0, 10, delta);
+          world.player.root.rotation.y += diff * Math.min(1, delta * (dashTimer > 0 ? 18 : 13));
+          turnLeanTarget = THREE.MathUtils.clamp(-diff * speedRatio * 0.22, -0.18, 0.18);
         }
 
-        // Dramatic wobble while recovering from a hazard bump
-        if (invulnerableTimer > 0.7) {
-          world.player.root.rotation.z = Math.sin(elapsed * 38) * 0.22;
-        } else {
-          world.player.root.rotation.z = THREE.MathUtils.damp(world.player.root.rotation.z, 0, 10, delta);
-        }
-
-        // Vertical gravity & groundHeightAt clamping + landing juice
+        // Vertical gravity & groundHeightAt clamping + landing squash/juice
         const floorY = groundHeightAt(world.player.root.position.x, world.player.root.position.z);
         velocityY -= 24 * delta;
         world.player.root.position.y += velocityY * delta;
@@ -2956,11 +3169,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           velocityY = 0;
           isGrounded = true;
           if (!wasGrounded && impactVy > 4.5) {
+            playerSquashY = impactVy > 10 ? 0.8 : 0.88;
+            playerSquashXz = impactVy > 10 ? 1.14 : 1.07;
             fx.spawnBurst(
               world.player.root.position.x,
               floorY + 0.08,
               world.player.root.position.z,
-              0xd6d3d1,
+              moodRef.current === 'regen' ? 0xbae6fd : 0xd6d3d1,
               impactVy > 9 ? 12 : 6,
               3.0,
               1.6,
@@ -2974,6 +3189,111 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           isGrounded = false;
         }
         wasGrounded = isGrounded;
+
+        // Physically grounded body posture, gait, idle breathing & footstep particles
+        playerSquashY = THREE.MathUtils.damp(playerSquashY, 1.0, 12, delta);
+        playerSquashXz = THREE.MathUtils.damp(playerSquashXz, 1.0, 12, delta);
+        world.player.root.scale.set(playerSquashXz, playerSquashY, playerSquashXz);
+
+        const targetPitch = !isGrounded
+          ? THREE.MathUtils.clamp(-velocityY * 0.015, -0.14, 0.12)
+          : dashTimer > 0
+          ? 0.26
+          : moveSpeed > 0.4
+          ? 0.045 + Math.min(0.11, (moveSpeed / 9.4) * 0.11)
+          : 0;
+        playerPitch = THREE.MathUtils.damp(playerPitch, targetPitch, 10, delta);
+        playerLeanRoll = THREE.MathUtils.damp(playerLeanRoll, turnLeanTarget, 10, delta);
+        world.player.root.rotation.x = playerPitch;
+
+        if (!isGrounded) {
+          // Natural mid-air stride tuck & counter-arms
+          const jumpPose = THREE.MathUtils.clamp(velocityY / 10, -1, 1);
+          world.player.leftLeg.rotation.x = THREE.MathUtils.damp(world.player.leftLeg.rotation.x, -0.35 * jumpPose + 0.18, 10, delta);
+          world.player.rightLeg.rotation.x = THREE.MathUtils.damp(world.player.rightLeg.rotation.x, 0.32 * jumpPose - 0.18, 10, delta);
+          world.player.leftArm.rotation.x = THREE.MathUtils.damp(world.player.leftArm.rotation.x, -0.45, 10, delta);
+          world.player.rightArm.rotation.x = THREE.MathUtils.damp(world.player.rightArm.rotation.x, -0.65, 10, delta);
+          world.player.leftArm.rotation.z = THREE.MathUtils.damp(world.player.leftArm.rotation.z, -0.18, 10, delta);
+          world.player.rightArm.rotation.z = THREE.MathUtils.damp(world.player.rightArm.rotation.z, 0.24, 10, delta);
+          world.player.headGroup.rotation.x = THREE.MathUtils.damp(world.player.headGroup.rotation.x, -jumpPose * 0.08, 8, delta);
+        } else if (moveSpeed > 0.35 || dashTimer > 0) {
+          const cycleSpeed = dashTimer > 0 ? 18.5 : 5.2 + speedRatio * 5.6;
+          walkCycle += delta * cycleSpeed;
+          const sinW = Math.sin(walkCycle);
+          const swingAmp = Math.min(0.76, 0.28 + speedRatio * 0.42);
+          const swing = sinW * swingAmp;
+          world.player.leftLeg.rotation.x = swing;
+          world.player.rightLeg.rotation.x = -swing;
+          world.player.leftArm.rotation.x = -swing * 0.45 - 0.12;
+          world.player.rightArm.rotation.x = swing * 0.72;
+          world.player.leftArm.rotation.z = -0.08;
+          world.player.rightArm.rotation.z = 0.09 + Math.abs(sinW) * 0.04;
+          world.player.headGroup.rotation.x = THREE.MathUtils.damp(
+            world.player.headGroup.rotation.x,
+            -playerPitch * 0.55 + Math.abs(sinW) * 0.025,
+            10,
+            delta
+          );
+          world.player.headGroup.rotation.y = THREE.MathUtils.damp(
+            world.player.headGroup.rotation.y,
+            turnLeanTarget * 1.4,
+            10,
+            delta
+          );
+          // Subtle physical vertical stride bounce
+          const bob = Math.abs(sinW) * Math.min(0.055, speedRatio * 0.04);
+          world.player.root.position.y = floorY + bob;
+
+          // Footstep dust/water splash puff on each plant zero-crossing
+          if (
+            !effectiveLowSpec &&
+            prevWalkSin * sinW <= 0 &&
+            Math.abs(sinW) > 0.02 &&
+            speedRatio > 0.35
+          ) {
+            fx.spawnBurst(
+              world.player.root.position.x,
+              floorY + 0.06,
+              world.player.root.position.z,
+              moodRef.current === 'regen' ? 0xbae6fd : 0xd6d3d1,
+              moodRef.current === 'regen' ? 3 : 2,
+              1.4,
+              0.9,
+              0.45
+            );
+          }
+          prevWalkSin = sinW;
+        } else {
+          // Relax limbs & gentle calm idle breathing
+          idleBreathingTimer += delta;
+          const breath = Math.sin(idleBreathingTimer * 2.1);
+          world.player.leftLeg.rotation.x = THREE.MathUtils.damp(world.player.leftLeg.rotation.x, 0, 10, delta);
+          world.player.rightLeg.rotation.x = THREE.MathUtils.damp(world.player.rightLeg.rotation.x, 0, 10, delta);
+          world.player.leftArm.rotation.x = THREE.MathUtils.damp(world.player.leftArm.rotation.x, -0.06 + breath * 0.025, 8, delta);
+          world.player.rightArm.rotation.x = THREE.MathUtils.damp(world.player.rightArm.rotation.x, breath * 0.028, 8, delta);
+          world.player.leftArm.rotation.z = THREE.MathUtils.damp(world.player.leftArm.rotation.z, -0.05 - breath * 0.015, 8, delta);
+          world.player.rightArm.rotation.z = THREE.MathUtils.damp(world.player.rightArm.rotation.z, 0.05 + breath * 0.015, 8, delta);
+          world.player.headGroup.rotation.x = THREE.MathUtils.damp(world.player.headGroup.rotation.x, breath * 0.025, 6, delta);
+          world.player.headGroup.rotation.y = THREE.MathUtils.damp(
+            world.player.headGroup.rotation.y,
+            Math.sin(idleBreathingTimer * 0.72) * 0.14,
+            4,
+            delta
+          );
+          prevWalkSin = 0;
+        }
+
+        // Dramatic wobble while recovering from a hazard bump, otherwise banking lean
+        if (invulnerableTimer > 0.7) {
+          world.player.root.rotation.z = Math.sin(elapsed * 38) * 0.22;
+        } else {
+          world.player.root.rotation.z = THREE.MathUtils.damp(
+            world.player.root.rotation.z,
+            playerLeanRoll,
+            10,
+            delta
+          );
+        }
 
         if (bounceCooldown > 0) bounceCooldown = Math.max(0, bounceCooldown - delta);
         if (puddleSplashCooldown > 0) puddleSplashCooldown = Math.max(0, puddleSplashCooldown - delta);
@@ -3375,9 +3695,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         );
       }
 
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, _camDesiredPos.x, 7, delta);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, _camDesiredPos.y, 7, delta);
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, _camDesiredPos.z, 7, delta);
+      const camMoveRatio = drivingCar
+        ? Math.min(1, actualCarSpeed / 14)
+        : Math.min(1.2, Math.hypot(playerVx, playerVz) / 6.4);
+      const camDamp = drivingCar ? 6.5 : 7.5;
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, _camDesiredPos.x, camDamp, delta);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, _camDesiredPos.y, camDamp, delta);
+      camera.position.z = THREE.MathUtils.damp(camera.position.z, _camDesiredPos.z, camDamp, delta);
+
+      // Subtle grounded handheld breathing & stride micro-sway during active play
+      if (phaseRef.current === 'playing' && !overlayActiveRef.current) {
+        const swayAmp = drivingCar ? 0.014 * camMoveRatio : 0.008 + 0.016 * camMoveRatio;
+        camera.position.y += Math.sin(elapsed * (drivingCar ? 9.5 : 2.1 + camMoveRatio * 5.2)) * swayAmp;
+      }
 
       const baseFov = drivingCar
         ? 58 + Math.min(1, actualCarSpeed / 15) * 5
@@ -3513,14 +3843,59 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         b.root.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) translate(-50%, -100%)`;
       };
 
+      const hideBubble = (b: BubbleEntry) => {
+        if (b.shown) {
+          b.root.style.display = 'none';
+          b.shown = false;
+        }
+      };
+
+      const projectBubbleAt = (
+        b: BubbleEntry,
+        anchor: THREE.Vector3,
+        fallbackWidth: number,
+        quote?: string
+      ) => {
+        _cullSphere.set(anchor, 1.5);
+        if (!_frustum.intersectsSphere(_cullSphere)) {
+          hideBubble(b);
+          return;
+        }
+        if (quote !== undefined) {
+          const nextText = `“${quote}”`;
+          if (b.lastText !== nextText) {
+            b.text.textContent = nextText;
+            b.lastText = nextText;
+            b.cachedHalfW = 0;
+          }
+        }
+        _projPos.copy(anchor).project(camera);
+        if (_projPos.z > 1 || _projPos.z < -1) {
+          hideBubble(b);
+          return;
+        }
+        const headSx = (_projPos.x * 0.5 + 0.5) * vw;
+        const headSy = (-_projPos.y * 0.5 + 0.5) * vh;
+        if (headSy < -80 || headSy > vh + 80) {
+          hideBubble(b);
+          return;
+        }
+        if (!b.shown) {
+          b.root.style.display = 'block';
+          b.shown = true;
+        }
+        if (b.cachedHalfW === 0) {
+          b.cachedHalfW = (b.root.offsetWidth || fallbackWidth) * 0.5 + 8;
+          b.cachedH = (b.root.offsetHeight || 68) + 8;
+        }
+        placeSpeechBubble(b, headSx, headSy, true);
+      };
+
       world.npcs.forEach((npc) => {
         const b = bubbleEls.get(npc.config.id);
         if (!b) return;
         if (!npc.group.visible || !npc.activeQuote) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
+          hideBubble(b);
           return;
         }
         _npcHeadPos.set(
@@ -3528,92 +3903,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           npc.group.position.y + npc.config.headHeight * npc.popupScale,
           npc.group.position.z
         );
-        _cullSphere.set(_npcHeadPos, 1.5);
-        if (!_frustum.intersectsSphere(_cullSphere)) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
-          return;
-        }
-        _projPos.copy(_npcHeadPos).project(camera);
-        if (_projPos.z > 1 || _projPos.z < -1) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
-          return;
-        }
-        const headSx = (_projPos.x * 0.5 + 0.5) * vw;
-        const headSy = (-_projPos.y * 0.5 + 0.5) * vh;
-        if (headSy < -80 || headSy > vh + 80) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
-          return;
-        }
-        if (!b.shown) {
-          b.root.style.display = 'block';
-          b.shown = true;
-        }
-        if (b.cachedHalfW === 0) {
-          b.cachedHalfW = (b.root.offsetWidth || 230) * 0.5 + 8;
-          b.cachedH = (b.root.offsetHeight || 68) + 8;
-        }
-        placeSpeechBubble(b, headSx, headSy, true);
+        projectBubbleAt(b, _npcHeadPos, 230);
       });
 
       world.streetLife.windowResidents.forEach((res) => {
         const b = bubbleEls.get(res.id);
         if (!b) return;
         if (!res.activeQuote) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
+          hideBubble(b);
           return;
         }
-        _cullSphere.set(res.worldAnchor, 1.5);
-        if (!_frustum.intersectsSphere(_cullSphere)) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
-          return;
-        }
-        const nextText = `“${res.activeQuote}”`;
-        if (b.lastText !== nextText) {
-          b.text.textContent = nextText;
-          b.lastText = nextText;
-          b.cachedHalfW = 0;
-        }
-        _projPos.copy(res.worldAnchor).project(camera);
-        if (_projPos.z > 1 || _projPos.z < -1) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
-          return;
-        }
-        const headSx = (_projPos.x * 0.5 + 0.5) * vw;
-        const headSy = (-_projPos.y * 0.5 + 0.5) * vh;
-        if (headSy < -80 || headSy > vh + 80) {
-          if (b.shown) {
-            b.root.style.display = 'none';
-            b.shown = false;
-          }
-          return;
-        }
-        if (!b.shown) {
-          b.root.style.display = 'block';
-          b.shown = true;
-        }
-        if (b.cachedHalfW === 0) {
-          b.cachedHalfW = (b.root.offsetWidth || 220) * 0.5 + 8;
-          b.cachedH = (b.root.offsetHeight || 68) + 8;
-        }
-        placeSpeechBubble(b, headSx, headSy, true);
+        projectBubbleAt(b, res.worldAnchor, 220, res.activeQuote);
       });
 
       emitSnapshot(false);
@@ -3670,7 +3970,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       fx.dispose();
       rain.dispose();
       if (bubbleLayer) {
-        bubbleLayer.innerHTML = '';
+        bubbleLayer.replaceChildren();
       }
       syncCanvasSizeRef.current = null;
       applyQualityRef.current = null;

@@ -36,7 +36,7 @@ service cloud.firestore {
     function isValidSafeUrl(value) {
       return value is string
         && value.size() <= 240
-        && (value == '' || value.matches('^(/assets/|https://).*'));
+        && (value == '' || value.matches('^(/assets/|https://)[^\\s<>"]+$'));
     }
 
     function isValidPollVote(data, voteId) {
@@ -160,7 +160,7 @@ service cloud.firestore {
         && data.ownerUid is string && isValidId(data.ownerUid)
         && data.callsign is string && data.callsign.size() >= 1 && data.callsign.size() <= 28
         && data.score is int && data.score >= 0 && data.score <= 999999
-        && data.collectedCount is int && data.collectedCount >= 0 && data.collectedCount <= 31
+        && data.collectedCount is int && data.collectedCount >= 0 && data.collectedCount <= 32
         && data.diplomaScore is int && data.diplomaScore >= 0 && data.diplomaScore <= 26
         && data.bestTimeSeconds is int && data.bestTimeSeconds >= 0 && data.bestTimeSeconds <= 86400
         && data.endingId in ['playing', 'slecht', 'normaal', 'goed', 'geheim']

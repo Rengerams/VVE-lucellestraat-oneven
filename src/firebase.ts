@@ -1,11 +1,14 @@
 import {
+  connectFirestoreEmulator,
   doc,
   getDocFromServer,
   getFirestore,
+  initializeFirestore,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { app, auth } from './firebaseAuth';
+import './firebaseAppCheck';
 
 export enum OperationType {
   CREATE = 'create',
@@ -33,7 +36,34 @@ interface FirestoreErrorInfo {
   };
 }
 
-export const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+function createFirestoreDb(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalAutoDetectLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 15 },
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db: Firestore = createFirestoreDb();
+
+const useEmulator =
+  typeof window !== 'undefined' && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true';
+
+if (useEmulator) {
+  try {
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    console.info('Connected Firestore client to local emulator at 127.0.0.1:8080');
+  } catch {
+    // Already connected during HMR
+  }
+}
 
 export function handleFirestoreError(
   error: unknown,
@@ -64,13 +94,23 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    console.warn('Firestore operating in offline mode (device is offline).');
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration (Firestore offline).');
+    const msg = error instanceof Error ? error.message : String(error);
+    if (msg.includes('permission-denied') || msg.includes('Missing or insufficient permissions')) {
+      // Backend responded and enforced security rules — connection is healthy.
+      return;
+    }
+    if (msg.includes('the client is offline') || msg.includes('unavailable')) {
+      console.warn(
+        'Cloud Firestore is temporarily unreachable; operating in offline mode until connection resumes.'
+      );
     }
   }
 }

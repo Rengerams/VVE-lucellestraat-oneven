@@ -7,7 +7,7 @@ export type QualityMode = 'auto' | 'hoog' | 'bespaar';
 export type RenderScale = 0.5 | 0.75 | 1 | 1.25;
 export const RENDER_SCALE_OPTIONS: RenderScale[] = [0.5, 0.75, 1, 1.25];
 
-export const SAVEGAME_STORAGE_KEY = 'vve-lucellestraat-savegame-v1';
+const SAVEGAME_STORAGE_KEY = 'vve-lucellestraat-savegame-v1';
 
 export interface SavedGameState {
   version: 1;

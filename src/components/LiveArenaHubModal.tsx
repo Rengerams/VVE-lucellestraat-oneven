@@ -53,8 +53,8 @@ export interface LiveGameScore {
   updatedAtIso: string;
 }
 
-export type ShoutCategory = 'quorum' | 'dak' | 'justen' | 'incasso' | 'stunt';
-export type ShoutMood = 'furieus' | 'sarcastisch' | 'forensisch' | 'victorie';
+type ShoutCategory = 'quorum' | 'dak' | 'justen' | 'incasso' | 'stunt';
+type ShoutMood = 'furieus' | 'sarcastisch' | 'forensisch' | 'victorie';
 
 export interface LiveAlvShout {
   shoutId: string;

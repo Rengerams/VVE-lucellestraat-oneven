@@ -13,9 +13,11 @@ import {
   ExternalLink,
   FileText,
   Film,
+  Flag,
   Flame,
   Gamepad2,
   Gauge,
+  Home,
   Lock,
   MapPin,
   Megaphone,
@@ -104,6 +106,11 @@ interface GameHudProps {
   liveShoutsCount?: number;
   activeTickerShout?: { callsign: string; message: string; isLive: boolean } | null;
   onOpenMiniGamePicker: () => void;
+  onEnterHouse231?: () => void;
+  onEnterBuilding?: (entranceId: import('../game/buildingInteriors').BuildingEntranceId) => void;
+  buildingProgress?: { done: number; total: number };
+  onOpenNpcTalk?: (npcId?: string, portiekLabel?: string) => void;
+  onStartGeertRace?: () => void;
   onSummonManager: () => void;
   onTriggerJustenComeback: () => void;
   onStartBossPractice: () => void;
@@ -167,6 +174,11 @@ export const GameHud: React.FC<GameHudProps> = ({
   liveShoutsCount = 0,
   activeTickerShout = null,
   onOpenMiniGamePicker,
+  onEnterHouse231,
+  onEnterBuilding,
+  buildingProgress,
+  onOpenNpcTalk,
+  onStartGeertRace,
   onSummonManager,
   onTriggerJustenComeback,
   onStartBossPractice,
@@ -610,17 +622,65 @@ export const GameHud: React.FC<GameHudProps> = ({
             )}
 
             {snapshot.phase === 'playing' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenMiniGamePicker();
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#0b1019]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
-              >
-                <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-                <span>Mini-games (11)</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    actionQueueRef.current.enterCar = true;
+                  }}
+                  title={en ? 'Enter/exit nearest car [V]' : 'Stap direct in/uit dichtstbijzijnde auto [V]'}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 backdrop-blur-md transition-colors sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
+                    driving
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-100 hover:bg-amber-500/35'
+                      : 'border-red-400/45 bg-red-950/55 text-red-100 hover:bg-red-900/65'
+                  }`}
+                >
+                  <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  <span>{driving ? (en ? 'Exit [V]' : 'Uit [V]') : en ? 'Car [V]' : 'Auto [V]'}</span>
+                </button>
+                {onEnterBuilding && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onEnterBuilding(snapshot.nearEntrance?.id ?? 'portiek-1-3');
+                    }}
+                    title={en ? 'Enter basement or neighbor homes [B]' : 'Ga kelder/souterrain of burenwoning binnen [B]'}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/45 bg-emerald-950/65 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-emerald-900/75 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
+                  >
+                    <Home className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                    <span>
+                      {en ? 'Inside [B]' : 'Binnen [B]'}
+                      {buildingProgress ? ` (${buildingProgress.done}/${buildingProgress.total})` : ''}
+                    </span>
+                  </button>
+                )}
+                {onOpenNpcTalk && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenNpcTalk(undefined, snapshot.nearEntrance?.title);
+                    }}
+                    title={en ? 'Talk to residents & JVB' : 'Praat live met bewoners & JVB'}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-950/55 px-2.5 py-1.5 text-[11px] font-semibold text-amber-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-amber-900/65 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
+                  >
+                    <MessageSquareQuote className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    <span>{en ? 'Chat' : 'Praat'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenMiniGamePicker();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#0b1019]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
+                >
+                  <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                  <span>Mini-games (12)</span>
+                </button>
+              </>
             )}
 
             <button
@@ -1012,6 +1072,22 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <span>Open PDF</span>
                 </a>
               )}
+              {(onEnterBuilding || onEnterHouse231) &&
+                (activeCard.id === 'dak-gevolgschade' ||
+                  activeCard.id === 'story-gebreken-23-1' ||
+                  activeCard.id === 'stunt-standleiding-baksteen' ||
+                  activeCard.id === 'stunt-gordijnrail-23-1') && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onEnterBuilding ? onEnterBuilding('house-23-1') : onEnterHouse231?.()
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/30"
+                  >
+                    <Home className="h-3 w-3" aria-hidden="true" />
+                    <span>{en ? 'Enter House 23-1 (Photos)' : 'Ga 23-1 binnen (Foto’s)'}</span>
+                  </button>
+                )}
             </div>
             {detailExpanded && (
               <p className="mt-2 border-t border-white/10 pt-2 text-xs leading-relaxed text-slate-200">
@@ -1939,6 +2015,16 @@ export const GameHud: React.FC<GameHudProps> = ({
                   : '[M] Start Operatie Spookvolmacht (90s)'}
               </button>
             ) : null}
+            {driving && onStartGeertRace && (
+              <button
+                type="button"
+                onClick={onStartGeertRace}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-400/70 bg-red-600/30 px-3.5 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-600/45"
+              >
+                <Flag className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>{en ? '[R] Race Geert Bolsenbroek!' : '[R] Race Geert Bolsenbroek!'}</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -1946,12 +2032,26 @@ export const GameHud: React.FC<GameHudProps> = ({
         {snapshot.phase === 'playing' &&
           (snapshot.drivingCar ||
             snapshot.nearCar ||
+            snapshot.nearEntrance ||
+            snapshot.nearHouse231 ||
             snapshot.nearbyItem ||
             snapshot.nearAlvPodium) && (
           <button
             type="button"
             onClick={() => {
-              actionQueueRef.current.interact = true;
+              if (
+                (snapshot.nearEntrance || snapshot.nearHouse231) &&
+                !snapshot.nearbyItem &&
+                !snapshot.drivingCar
+              ) {
+                if (onEnterBuilding) {
+                  onEnterBuilding(snapshot.nearEntrance?.id ?? 'house-23-1');
+                } else if (onEnterHouse231) {
+                  onEnterHouse231();
+                }
+              } else {
+                actionQueueRef.current.interact = true;
+              }
             }}
             className="pointer-events-auto rounded-lg border border-sky-400/40 bg-[#12161e]/95 px-4 py-2 text-xs font-medium text-white hover:bg-[#1b2435]"
           >
@@ -1959,9 +2059,9 @@ export const GameHud: React.FC<GameHudProps> = ({
               <span className="inline-flex items-center gap-2">
                 <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                 <span>
-                  [E] {en ? 'Exit car' : 'Uitstappen'} —{' '}
+                  [E/V] {en ? 'Exit car' : 'Uitstappen'} —{' '}
                   <span className="text-amber-300">{snapshot.drivingCar.name}</span> ·{' '}
-                  {snapshot.drivingCar.speedKph} km/h
+                  {snapshot.drivingCar.speedKph} km/h · [Shift] Turbo
                 </span>
               </span>
             ) : snapshot.nearCar ? (
@@ -1970,6 +2070,27 @@ export const GameHud: React.FC<GameHudProps> = ({
                 <span>
                   [E] {snapshot.nearCar.actionLabel} —{' '}
                   <span className="text-amber-300">{snapshot.nearCar.name}</span>
+                </span>
+              </span>
+            ) : snapshot.nearEntrance && !snapshot.nearbyItem ? (
+              <span className="inline-flex items-center gap-2">
+                <Home
+                  className="h-3.5 w-3.5"
+                  style={{ color: snapshot.nearEntrance.accentHex }}
+                  aria-hidden="true"
+                />
+                <span>
+                  [E] {en ? 'Enter' : 'Ga binnen'}:{' '}
+                  <strong style={{ color: snapshot.nearEntrance.accentHex }}>
+                    {snapshot.nearEntrance.title}
+                  </strong>
+                </span>
+              </span>
+            ) : snapshot.nearHouse231 && !snapshot.nearbyItem ? (
+              <span className="inline-flex items-center gap-2">
+                <Home className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>
+                  [E] {en ? 'Enter House 23-1 (Take damage photos)' : 'Ga woning 23-1 binnen (Schadefoto’s maken)'}
                 </span>
               </span>
             ) : snapshot.nearbyItem ? (

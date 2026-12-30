@@ -87,6 +87,13 @@ const MINI_GAMES: MiniGameEntry[] = [
     bonus: '+240 ptn',
     accent: 'border-teal-400/50 hover:border-teal-300',
   },
+  {
+    id: 'stunt-race-geert-bolsenbroek',
+    title: 'Straatrace vs. Geert Bolsenbroek',
+    subtitle: 'Hij speelt keihard vals met spookvolmachten & lege pagina 4!',
+    bonus: '+280 ptn',
+    accent: 'border-red-400/60 hover:border-red-300',
+  },
 ];
 
 interface MiniGamePickerModalProps {

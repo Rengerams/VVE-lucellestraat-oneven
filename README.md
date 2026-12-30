@@ -1,6 +1,6 @@
 # VvE-OS™ — Lucellestraat 1–35 Enterprise Edition
 
-**Versie:** `1.8.0` · **Datum:** 29 december 2026 · **Standaardtaal:** Nederlands (`NL | EN`) · **Status:** *Sneller dan een extra ALV.*
+**Versie:** `1.9.0` · **Datum:** 30 december 2026 · **Standaardtaal:** Nederlands (`NL | EN`) · **Status:** *Sneller dan een extra ALV.*
 
 > **Eindelijk een platform dat sneller beweegt dan de VvE-beheerder.**
 > Het enige *full-stack, nul-excuses, 100%-niet-op-de-website* dossier-, feitenonderzoek- en 3D-simulatieplatform voor **VvE Lucellestraat 1–35 (oneven nummers), Amsterdam**.
@@ -27,7 +27,7 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 | :--- | :--- | :--- |
 | **Starter — “Zie de Website”** | € 0,00 / mnd | 1 blanco pagina 4, 0 Excel-overzichten, onbeperkt *“wij hebben geen stem”* |
 | **Bestuur — “Komt Wel Goed”** | € 75.000 / dak | 5 jaar schoorsteenlekkage negeren, unanieme deurdranger zonder schroeven |
-| **Eigenaren — “Volledig Dossier”** | € 4.906,36 *(naar verluidt)* | Alles hieronder: 3D-wereld, **11 mini-games**, **0–26 Diplomering**, **Live Firebase Hall of Fame & Spandoekenticker**, in-game **Google Formulier & Eigenarenpeiling**, UBO-rapport, GTA-camera, mobiele touch-besturing & 4 ALV-eindes |
+| **Eigenaren — “Volledig Dossier”** | € 4.906,36 *(naar verluidt)* | Alles hieronder: hyperrealistisch 3D, **12 mini-games**, **woning 23-1 van binnen**, **4 bestuurbare auto’s**, **0–26 Diplomering**, **Live Firebase Hall of Fame & Spandoekenticker**, in-game **Google Formulier & Eigenarenpeiling**, UBO-rapport, GTA-camera, mobiele touch-besturing & 4 ALV-eindes |
 
 ---
 
@@ -35,6 +35,8 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 
 ### 1. Realistische Amsterdamse 3D-Wereld & Strakke HUD
 - **Echt Amsterdams straatbeeld**: rode klinkers, stoeptegels, gevels, daktrimmen, schoorstenen, fietsen, containers, bankjes, klassieke straatlantaarns, tegenoverliggende rijtjeshuizen en meerlagige groene bomen.
+- **Hyperrealistische graphics & beweging**: physically based materialen (clearcoat autolak & glas, stof/leer/helm-shading), zachte schaduwen, subtiele bloom, geanimeerde regendruppelkringen in natte plassen, én fysieke bewegingsdynamiek (inertie, hangen in bochten, squash-and-stretch bij springen/landen, voetstap-stof/regen, sturende voorwielen en veringstrillingen).
+- **Woning 23-1 van binnen bezoeken**: stap op de begane grond door de verlichte entree (`E`) — of via de schadefoto-kaarten — en loop door **3 ruimtes** (*Hal & CV-kast*, *Woonkamer & Kozijn*, *Standleiding-schacht*) om alle **7 echte bewijsfoto’s** met camera-zoeker en flits vast te leggen.
 - **Drie sferen**: schakel live tussen **Zon**, **Schemer** en **Amsterdamse Regen** (inclusief echte daklekkages en schaduwdekking over de hele straat).
 - **Cohesieve donkere glas-HUD**: alle panelen, knoppen, het onderpaneel en de actieve bewijs-/schadekaarten delen dezelfde strakke `#0b1019`-stijl met kleurgecodeerde tellers (`Dak`, `5:126 BW`, `Kroniek`, `Acties`, `Geduld`), een **voortgangsbalk**, een subtiele **rode randwaarschuwing** bij laag geduld en **geclamped tekstballonnen** die niet meer achter het scorebord verdwijnen.
 - **Grotere, cartografische live-minikaart**: toont stoepen, klinkerweg, *LUCELLESTRAAT*-markering, bomen, heggen, schoorstenen, oosttrap, ALV-tafel, noordpijl en een meedraaiende spelerspijl met kijkkegel (inclusief laagonderscheid *Dak* vs. *Straat*).
@@ -51,7 +53,7 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 - **Coen (35-3)** & **Buurman 31-1** — *Technische Commissie & Kampioen goedkeuring achteraf*
 - **Legendarische 3D-props**: het lege bureau van `(medewerker kantoor)` naast hek 1, duct-tape naast de pion op het dak (*2024: “Dak in goede staat”*) en het uitpuilende **JVB Noodarchief (Doos #1)**.
 
-### 3. 11 Speelbare Buurtstunts & Mini-games *(met 5,5s cooldown)*
+### 3. 12 Speelbare Buurtstunts & Mini-games *(met 5,5s cooldown)*
 1. **Zet de deurdranger vast!** — Unaniem aangenomen in nov 2025, nog steeds los in dec 2026.
 2. **Laad je eigen AA-batterijlamp op!** — Draai voor precies **0,00 Watt** VvE-stroom.
 3. **Jaag de slagerij-meeuwen weg!** — Red de schotel uit het verbodsjaar 2022.
@@ -63,6 +65,7 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 9. **Audit-check: Dubbele € 392,48** — Ontmasker de 3 spookposten op de aanmaning van 21 dec 2026.
 10. **Wie verstuurde dit? (Dossier-Sprint)** — Vind 4 echte tegenstrijdigheden tussen notulen, brieven en e-mails.
 11. **Hageman-scheuren & Zwaan-meting** — Plaats de scheurmeters op 23-I, foto 8 en lasreparatie foto 10.
+12. **Straatrace vs. Geert Bolsenbroek** — Race over de Lucellestraat tegen Geert terwijl hij valsspeelt met spookvolmachten, lege pagina 4-mist, “staat op de website”-drempels en dubbele € 392,48-boetes; counter met `[B]` / `[F]` voor turbo!
 
 ### 3b. Live Firebase Hall of Fame, Spandoeken & 0–26 Diplomering
 - **Diplomering (0–26)**: klim tijdens het spelen én in de peiling van **0–5 Medewerker kantoor** → **6–10 VvE-manager** → **11–15 Regiomanager** → **16–20 Technische commissie** → **21–25 Forensisch VvE-onderzoeker** tot **26/26 Renger Vegting** (31/31 vondsten).
@@ -70,8 +73,8 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 - **Live ALV-Spandoekenbord & Straat-Ticker (`alvShouts`)**: hang je eigen live protestspandoek op in de categorieën *Quorum 5:126*, *Dak €75k*, *Justen Gate*, *Incasso Speed* of *Straatstunt* — en zie alle buren-kreten realtime onderin de 3D-HUD voorbijkomen.
 - **In-Game Eigenarenpeiling & Google Formulier**: opent als interactief oppoppend kaartje tijdens het spelen (of via HUD, Menu, Intro en Eindscherm) zonder het 3D-spel te verlaten.
 
-### 4. Auto-Cinema & Operatie Spookvolmacht (`M`)
-- Stap in **De Rode Leasebak** (`E`), verdien eenmalig **+250 punten** na 60 meter en start met `M` **Operatie Spookvolmacht**: verzamel 3 ontbrekende volmachten binnen **90 seconden** tussen bakfietsen, meeuwen en dubbelgeparkeerde auto’s.
+### 4. Auto-Cinema, 4 Bestuurbare Auto’s & Operatie Spookvolmacht (`M` / `R`)
+- Stap direct in/uit een van de **4 straatauto’s** (*De Rode Leasebak* én de 3 geparkeerde buurauto’s) via `E`, `V` of de knop **Auto [V]** in de HUD. Houd `Shift` ingedrukt voor **Turbo**, verdien eenmalig **+250 punten** na 60 meter en start met `M` **Operatie Spookvolmacht** (90s) of met `R` de **Straatrace vs. Geert Bolsenbroek**.
 - Gebruik de **claxon (`F`)** om meeuwen en bakfietsen opzij te blazen (**+25 bonuspunten**) en reacties uit de ramen los te maken.
 
 ### 5. Het ALV-Eindbaasgevecht: 5 Perks, 10 Aanvallen & 4 Eindes
@@ -93,16 +96,14 @@ Neem het op tegen **Geert Bolsenbroek** en **T. Soomers** (of oefen via het menu
 
 ---
 
-## Zakelijke & Juridische Dossier-Suite *(strikt gescheiden van de satire)*
+## Compact Juridisch Overzicht *(4 overzichtelijke tabs, zonder conceptbrieven)*
 
-- **Vloeiende tab-overgangen (`motion/react`)**: geanimeerde schuivende `layoutId`-onderlijning en soepele `AnimatePresence`-crossfade tussen alle dossieronderdelen (desktop én mobiel).
-- **Forensisch UBO-rapport (`ForensicAuditView`)**: **volledig in het Nederlands** (én omschakelbaar naar Engels), bijgewerkt tot **20 augustus 2026** *(oorspr. opzet 24 mei 2024)* — met dubbele concernstructuur, schriftelijke ontkenning van 30–31 okt 2022, chronologische tijdlijn, aanbevolen ALV-actieplan en printbare handout.
-- **Live Eigenarenpeiling (`OwnerFeedbackSurvey`)**: Firebase Firestore + Google Sign-In (1 stem per lid) mét offline `localStorage`- en `[VVESURVEY]`-code-terugval.
-- **Verificatieregister (`VerificationRegistryPanel`)**: gedeelde & lokale controle van **9 kernstukken**, gesynchroniseerd met de **Stukkentracker**.
-- **Ingebrekestelling-werkruimte (`NoticeWorkspace`)**: concept ex **art. 5:126 BW** met één-klikverbeteringen, kopieerknop en JSON-back-up.
-- **Termijnkalender (`TimelineCalendar`) & Quorum-calculator (`QuorumCalculator`)**: wettelijke termijnen en exacte stemtelling op **721 stemmen**.
-- **Kroniek (2016–2027) & Bron-PDF’s**: **31 PDF’s** en **7 unieke zoombare schadefoto’s**.
-- **Kaart (`LucellestraatMap`) & Offline PWA**: live Google Maps-weergave en installeerbaar op telefoon of desktop (`manifest.json` + service worker).
+1. **Overzicht (2016–2027)** — Volledige chronologische kroniek van wat er gebeurd is en de **7 unieke zoombare schadefoto’s** van 23-1.
+2. **Stukken & quorum** — Gecombineerd overzicht van de **quorum-calculator (721 stemmen)**, **stukkentracker (5:126 BW)** en **wettelijke termijnen**.
+3. **UBO-onderzoek** — Het feitelijke forensische rapport (`ForensicAuditView`, NL/EN, t/m **20 augustus 2026**) met directe koppeling naar de live **Eigenarenpeiling**.
+4. **Bronnen & kaart** — Alle **31 doorzoekbare bron-PDF’s** én de Google Maps-locatiekaart van Lucellestraat 1–35.
+
+- **Offline PWA & beveiliging**: `manifest.json` + service worker (`vve-dossier-v5`), `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS, strikte URL-validatie, veilige JSON-back-upimport (max. 1 MB + key-allowlist) en geharde Firestore-beveiligingsregels.
 
 ---
 
@@ -114,8 +115,10 @@ Neem het op tegen **Geert Bolsenbroek** en **T. Soomers** (of oefen via het menu
 | Springen | `Spatie` |
 | Sprinten | `Shift` |
 | Koffie-Dash te voet / Claxon in auto | `F` |
-| Actie, mini-game of auto in-/uitstappen | `E` |
-| Operatie Spookvolmacht starten | `M` |
+| Actie, mini-game, woning 23-1 of auto in-/uitstappen | `E` |
+| Direct in/uit dichtstbijzijnde auto stappen | `V` |
+| Operatie Spookvolmacht starten (in auto) | `M` |
+| Straatrace vs. Geert Bolsenbroek (in auto) | `R` |
 | 360° GTA-muiscamera aan/uit | `C` of middelklik (`Esc` geeft vrij) |
 | Camera op huidige doel richten | `G` |
 | Camera draaien / zoomen | Slepen / scrollen (mobiel: **twee vingers pinchen**) |
@@ -161,7 +164,7 @@ A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul lokaal `VITE_GOOGL
 │   ├── _headers                 # Cloudflare/Netlify security & cacheheaders
 │   ├── assets/aistudio/         # 31 bron-PDF's, tekeningen en 7 unieke schadefoto's
 │   ├── manifest.json            # Web App Manifest (PWA)
-│   └── sw.js                    # Service worker (`vve-dossier-v4`) voor offline & verse chunks
+│   └── sw.js                    # Service worker (`vve-dossier-v5`) voor offline & verse chunks
 ├── scripts/
 │   └── smoke-test.mjs           # Automatische checks op assets, mini-games & campagne
 └── src/
@@ -201,6 +204,14 @@ De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart*
 ---
 
 ## Changelog
+
+### v1.9.0 — 30 december 2026
+- **Hyperrealistische 3D-graphics & beweging**: clearcoated PBR autolak & glas, verfijnde karakter-materialen, zachte schaduwen, subtiele bloom, geanimeerde regendruppelkringen in natte plassen, inertie/bochtenwerk, squash-and-stretch sprongen, voetstap-effecten en sturende voorwielen met veringstrillingen.
+- **12e Mini-game — Straatrace vs. Geert Bolsenbroek**: sarcastische straatrace waarbij Geert valsspeelt met spookvolmachten, lege pagina 4-mist, “staat op de website”-drempels en dubbele € 392,48-boetes; counter met `[B]`/`[F]` voor turbo!
+- **Meer autotoegang**: alle 4 straatauto’s zijn bestuurbaar met hogere topsnelheid, `Shift`-turbo, ruimere instapafstand, een directe HUD-knop **`Auto [V]`** en **`[R]`** om Geert vanuit de auto uit te dagen.
+- **Woning 23-1 betreden (Foto-inspectie)**: loop op de begane grond via de verlichte entree (`E`) naar binnen en fotografeer alle **7 echte schadefoto’s** verdeeld over 3 kamers (*Hal & CV-kast*, *Woonkamer & Kozijn*, *Standleiding-schacht*).
+- **Compacter Juridisch Dossier (4 tabs)**: conceptbrieven verwijderd en teruggebracht van 9 naar 4 overzichtelijke tabs (*Overzicht*, *Stukken & quorum*, *UBO-onderzoek*, *Bronnen & kaart*).
+- **Beveiligingsupgrade**: aangescherpte Firestore-regels (`collectedCount <= 32`, striktere URL-check), `toSafeHref`-validatie op dynamische bronlinks, veilige JSON-back-upimport (1 MB limiet + key-allowlist), `replaceChildren()` i.p.v. `innerHTML`, extra HTTP-securityheaders (`Permissions-Policy`, COOP, HSTS) en service worker `vve-dossier-v5`.
 
 ### v1.8.0 — 29 december 2026
 - **Firebase Live Hall of Fame & ALV-Spandoekenbord (`gameScores` & `alvShouts`)**: deel je topscore, eind-badge, *Spookvolmacht*-ster, diplomering (0–26) en persoonlijke ALV-roast realtime met andere eigenaren, plus een live doorlopende **straat-ticker** in het 3D-spel.

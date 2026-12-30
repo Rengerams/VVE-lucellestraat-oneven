@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, signInWithGoogle, signOutFirebase } from '../firebaseAuth';
+import { executeRecaptchaEnterprise } from '../firebaseAppCheck';
 
 interface FirebaseAuthContextValue {
   user: User | null;
@@ -39,6 +40,18 @@ export const FirebaseAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setSigningIn(true);
     setAuthError(null);
     try {
+      const loginToken = await executeRecaptchaEnterprise('LOGIN');
+      if (loginToken) {
+        const verifyRes = await fetch('/api/security/verify-recaptcha', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: loginToken, action: 'LOGIN' }),
+        });
+        if (!verifyRes.ok && verifyRes.status === 403) {
+          setAuthError('Beveiligingscontrole (reCAPTCHA Enterprise) geweigerd. Vernieuw de pagina en probeer opnieuw.');
+          return;
+        }
+      }
       await signInWithGoogle();
     } catch (err) {
       const code =

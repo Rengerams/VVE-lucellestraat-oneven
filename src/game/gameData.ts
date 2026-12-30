@@ -60,6 +60,9 @@ export const STAIR_RAMP = {
   bridgeMaxZ: 0.5,
 };
 
+// Front doorway portal underneath Lucellestraat 23-1 window for interior photo inspection
+export const HOUSE_231_DOOR_POS: [number, number, number] = [3.0, 0, 6.75];
+
 export const WORLD_ITEMS: WorldItemConfig[] = [
   // 5 Dakinspectie items (Total Top Care 2022 & 2026 + 23-1 € 4.906,36)
   {
@@ -559,6 +562,19 @@ export const WORLD_ITEMS: WorldItemConfig[] = [
     position: [1.5, 0, 14.2],
     actionLabel: 'Open Scheurwijzer & KB-Lab (mini-game)',
     pdfPath: assetUrl('/assets/aistudio/7020_-_Rapport_bevindingen_en_advies_Hageman_10079_25-01-2019_822bac50.pdf'),
+  },
+  {
+    id: 'stunt-race-geert-bolsenbroek',
+    code: 'STUNT · VVE-RACE',
+    category: 'verhaal',
+    year: '2026',
+    title: 'Straatrace vs. Geert Bolsenbroek',
+    subtitle: 'Hij speelt vals met spookvolmachten & Excel-trucs (mini-game)',
+    detail:
+      'Stap in de Rode Leasebak en race over de Lucellestraat tegen Geert Bolsenbroek (JVB-00-1). Natuurlijk begint hij 2,5% voor en gooit hij er spookvolmachten, lege pagina 4-mist en dubbele € 392,48-boetes tegenaan. Ontmasker zijn trucs met [B]/[F]!',
+    points: 280,
+    position: [12.4, 0, 14.0],
+    actionLabel: 'Daag Geert uit voor een race!',
   },
 ];
 

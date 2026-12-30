@@ -154,24 +154,3 @@ export const INITIAL_QUORUM_CALC: QuorumCalculation = {
   votesAbstainWithout: 10,
   largeOwnerVoteChoice: 'voor',
 };
-
-export const LEGAL_REFERENCES = [
-  {
-    article: 'Art. 5:126 BW',
-    title: 'Inzagerecht & bestuurstaak',
-    summary:
-      'Het bestuur bewaart de boeken, bescheiden en gegevensdragers en geeft appartementseigenaren desgevraagd inzage en afschrift. Weigering levert verzuim op.',
-  },
-  {
-    article: 'Art. 2:14 BW',
-    title: 'Nietigheid van besluiten',
-    summary:
-      'Een besluit van een orgaan van een rechtspersoon in strijd met de wet of de statuten (waaronder de splitsingsakte/reglement) is van rechtswege nietig, tenzij uit de wet anders voortvloeit.',
-  },
-  {
-    article: 'Art. 5:130 BW jo. 2:15 BW',
-    title: 'Vernietigbaarheid & 1-maandstermijn',
-    summary:
-      'Verzoek tot vernietiging moet worden ingediend bij de kantonrechter binnen één maand na de dag waarop de verzoeker van het besluit kennis heeft genomen of heeft kunnen nemen.',
-  },
-];

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Check, Copy, Download, ExternalLink, Link2, MessageSquareQuote, Search, Upload, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Link2, MessageSquareQuote, Search, Shield, Upload, X } from 'lucide-react';
+import { useFirebaseAuth } from './contexts/FirebaseContext';
 import { CinematicOverlay } from './components/CinematicOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameHud } from './components/GameHud';
@@ -49,9 +50,6 @@ const AlvBossFight = lazy(() =>
 const BuurtStuntModal = lazy(() =>
   import('./components/BuurtStuntModal').then((m) => ({ default: m.BuurtStuntModal }))
 );
-const NoticeWorkspace = lazy(() =>
-  import('./components/NoticeWorkspace').then((m) => ({ default: m.NoticeWorkspace }))
-);
 const DocumentsTracker = lazy(() =>
   import('./components/DocumentsTracker').then((m) => ({ default: m.DocumentsTracker }))
 );
@@ -79,6 +77,25 @@ const JustenReentranceOverlay = lazy(() =>
 const MiniGamePickerModal = lazy(() =>
   import('./components/MiniGamePickerModal').then((m) => ({ default: m.MiniGamePickerModal }))
 );
+const BuildingInteriorExplorer = lazy(() =>
+  import('./components/BuildingInteriorExplorer').then((m) => ({
+    default: m.BuildingInteriorExplorer,
+  }))
+);
+const NpcAiDialog = lazy(() =>
+  import('./components/NpcAiDialog').then((m) => ({
+    default: m.NpcAiDialog,
+  }))
+);
+const SecurityAuditModal = lazy(() =>
+  import('./components/SecurityAuditModal').then((m) => ({
+    default: m.SecurityAuditModal,
+  }))
+);
+import {
+  ALL_INTERIOR_CLUE_IDS,
+  type BuildingEntranceId,
+} from './game/buildingInteriors';
 import {
   CorrespondenceLogEntry,
   NoticeFields,
@@ -415,6 +432,31 @@ export default function App() {
   });
   const [savedGame, setSavedGame] = useState(() => loadSavedGame());
   const [miniGamePickerOpen, setMiniGamePickerOpen] = useState(false);
+  const [activeEntranceId, setActiveEntranceId] = useState<BuildingEntranceId | null>(null);
+  const [npcDialogContext, setNpcDialogContext] = useState<{
+    npcId?: string;
+    portiekLabel?: string;
+  } | null>(null);
+  const [capturedHouse231Photos, setCapturedHouse231Photos] = useState<number[]>([]);
+  const [inspectedClueIds, setInspectedClueIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('vve-building-clues-v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 60)
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bonusScorePulse, setBonusScorePulse] = useState<{
+    points: number;
+    label: string;
+    token: number;
+  } | null>(null);
+  const house231Open = activeEntranceId !== null;
+  const setHouse231Open = (open: boolean) => setActiveEntranceId(open ? 'house-23-1' : null);
   const pickerLaunchTimerRef = useRef<number | null>(null);
   const [justenReentranceOpen, setJustenReentranceOpen] = useState(false);
   const justenAutoShownRef = useRef(false);
@@ -564,6 +606,8 @@ export default function App() {
       !!activeStuntId ||
       bossState.open ||
       miniGamePickerOpen ||
+      house231Open ||
+      !!npcDialogContext ||
       bingoOpen ||
       pollModalOpen ||
       !!arenaModalTab ||
@@ -583,6 +627,8 @@ export default function App() {
     bingoOpen,
     bossState.open,
     dossierOpen,
+    house231Open,
+    npcDialogContext,
     hudPhotoOpen,
     lightboxPhoto,
     miniGamePickerOpen,
@@ -616,6 +662,8 @@ export default function App() {
       setActiveStuntId(null);
       setBossState({ open: false, practice: false });
       setSavedGame(null);
+      setCapturedHouse231Photos([]);
+      setHouse231Open(false);
       setResetToken((t) => t + 1);
       setPhase('playing');
       setConfirmRestartMode(null);
@@ -731,33 +779,29 @@ export default function App() {
     }));
   }, [bossState.practice, restoreTrackAfterBoss]);
 
-  // Legal Dossier State (persisted in localStorage, supports ?tab=ubo / ?tab=poll deep links)
-  const [activeTab, setActiveTab] = useState<
-    ViewTab | 'kroniek' | 'ubo' | 'poll' | 'kaart' | 'bronnen'
-  >(() => {
+  // Streamlined Legal Dossier State (4 concise overview tabs; supports ?tab= deep links)
+  type DossierTabId = 'kroniek' | 'stukken' | 'ubo' | 'bronnen';
+  const [activeTab, setActiveTab] = useState<DossierTabId>(() => {
     try {
       const tab = new URLSearchParams(window.location.search).get('tab');
-      if (
-        tab === 'brief' ||
-        tab === 'stukken' ||
-        tab === 'termijnen' ||
-        tab === 'quorum' ||
-        tab === 'kroniek' ||
-        tab === 'ubo' ||
-        tab === 'poll' ||
-        tab === 'kaart' ||
-        tab === 'bronnen'
-      ) {
+      if (tab === 'kroniek' || tab === 'stukken' || tab === 'ubo' || tab === 'bronnen') {
         return tab;
       }
+      if (tab === 'termijnen' || tab === 'quorum') return 'stukken';
+      if (tab === 'kaart') return 'bronnen';
       if (new URLSearchParams(window.location.search).get('mode') === 'dossier') {
         return 'ubo';
       }
-      return 'brief';
+      return 'kroniek';
     } catch {
-      return 'brief';
+      return 'kroniek';
     }
   });
+  const { user: authUser } = useFirebaseAuth();
+  const isSecurityAdmin =
+    Boolean(authUser?.emailVerified) &&
+    authUser?.email?.toLowerCase() === 'renger.vegting@gmail.com';
+  const [securityLogOpen, setSecurityLogOpen] = useState(false);
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
   const [gtaLocked, setGtaLocked] = useState(false);
   const [dossierLang, setDossierLang] = useState<'en' | 'nl'>(() => {
@@ -855,6 +899,21 @@ export default function App() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setBackupNotice(en ? 'Backup file is too large (max 1 MB).' : 'Back-upbestand is te groot (max 1 MB).');
+      window.setTimeout(() => setBackupNotice(null), 3500);
+      return;
+    }
+    const stripUnsafeKeys = <T extends Record<string, unknown>>(obj: T, allowedKeys: string[]): Partial<T> => {
+      const out: Partial<T> = {};
+      for (const key of allowedKeys) {
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+          (out as Record<string, unknown>)[key] = obj[key];
+        }
+      }
+      return out;
+    };
     const reader = new FileReader();
     reader.onload = () => {
       try {
@@ -865,24 +924,45 @@ export default function App() {
           return;
         }
         const data = parsed as Partial<PersistedState>;
-        if (
-          !data.fields ||
-          typeof data.fields !== 'object' ||
-          Array.isArray(data.fields) ||
-          !Array.isArray(data.documents)
-        ) {
+        if (!Array.isArray(data.documents)) {
           setBackupNotice(en ? 'Invalid backup file.' : 'Ongeldig back-upbestand.');
           window.setTimeout(() => setBackupNotice(null), 3500);
           return;
         }
-        setFields({ ...ORIGINAL_NOTICE_FIELDS, ...data.fields });
-        if (Array.isArray(data.appliedFixIds)) {
-          setAppliedFixIds(data.appliedFixIds.filter((id): id is string => typeof id === 'string'));
+        if (data.fields && typeof data.fields === 'object' && !Array.isArray(data.fields)) {
+          const safeFields = stripUnsafeKeys(
+            data.fields as unknown as Record<string, unknown>,
+            Object.keys(ORIGINAL_NOTICE_FIELDS)
+          );
+          setFields({ ...ORIGINAL_NOTICE_FIELDS, ...safeFields });
         }
-        setDocuments(data.documents);
-        if (Array.isArray(data.logs)) setLogs(data.logs);
+        if (Array.isArray(data.appliedFixIds)) {
+          setAppliedFixIds(
+            data.appliedFixIds.filter((id): id is string => typeof id === 'string').slice(0, 50)
+          );
+        }
+        const safeDocs = data.documents
+          .slice(0, 50)
+          .filter(
+            (d): d is RequestedDocument =>
+              Boolean(d) && typeof d === 'object' && !Array.isArray(d) && typeof d.id === 'string'
+          );
+        setDocuments(safeDocs);
+        if (Array.isArray(data.logs)) {
+          const safeLogs = data.logs
+            .slice(0, 200)
+            .filter(
+              (l): l is CorrespondenceLogEntry =>
+                Boolean(l) && typeof l === 'object' && !Array.isArray(l) && typeof l.id === 'string'
+            );
+          setLogs(safeLogs);
+        }
         if (data.quorumCalc && typeof data.quorumCalc === 'object' && !Array.isArray(data.quorumCalc)) {
-          setQuorumCalc({ ...INITIAL_QUORUM_CALC, ...data.quorumCalc });
+          const safeQuorum = stripUnsafeKeys(
+            data.quorumCalc as unknown as Record<string, unknown>,
+            Object.keys(INITIAL_QUORUM_CALC)
+          );
+          setQuorumCalc({ ...INITIAL_QUORUM_CALC, ...safeQuorum });
         }
         setBackupNotice(
           en ? 'Dossier successfully restored from JSON.' : 'Dossier succesvol hersteld vanuit JSON.'
@@ -999,30 +1079,20 @@ export default function App() {
   };
 
   const navItems: {
-    id: ViewTab | 'kroniek' | 'ubo' | 'poll' | 'kaart' | 'bronnen';
+    id: DossierTabId;
     label: string;
   }[] = en
     ? [
-        { id: 'brief', label: 'Notice & Text' },
-        { id: 'stukken', label: 'Records (5:126 BW)' },
-        { id: 'termijnen', label: 'Deadlines' },
-        { id: 'quorum', label: 'Voting & Quorum' },
-        { id: 'kroniek', label: 'Chronicle (2016–2027)' },
-        { id: 'ubo', label: 'UBO & Conflict Audit' },
-        { id: 'poll', label: 'Owner Poll' },
-        { id: 'kaart', label: 'Map' },
-        { id: 'bronnen', label: 'Source PDFs' },
+        { id: 'kroniek', label: 'Overview (2016–2027)' },
+        { id: 'stukken', label: 'Records & Quorum' },
+        { id: 'ubo', label: 'UBO Audit' },
+        { id: 'bronnen', label: 'Sources & Map' },
       ]
     : [
-        { id: 'brief', label: 'Brief & tekst' },
-        { id: 'stukken', label: 'Stukken (5:126 BW)' },
-        { id: 'termijnen', label: 'Termijnen' },
-        { id: 'quorum', label: 'Stemming & quorum' },
-        { id: 'kroniek', label: 'Kroniek (2016–2027)' },
-        { id: 'ubo', label: 'UBO- & belangenonderzoek' },
-        { id: 'poll', label: 'Eigenarenpeiling' },
-        { id: 'kaart', label: 'Kaart' },
-        { id: 'bronnen', label: 'Bronstukken' },
+        { id: 'kroniek', label: 'Overzicht (2016–2027)' },
+        { id: 'stukken', label: 'Stukken & quorum' },
+        { id: 'ubo', label: 'UBO-onderzoek' },
+        { id: 'bronnen', label: 'Bronnen & kaart' },
       ];
 
   const storyItems = useMemo(
@@ -1095,7 +1165,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#7bb2e8]">
-      {gmpQuotaExceeded && dossierOpen && activeTab === 'kaart' && (
+      {gmpQuotaExceeded && dossierOpen && activeTab === 'bronnen' && (
         <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
@@ -1153,6 +1223,8 @@ export default function App() {
                 dossierOpen ||
                 showEpicIntro ||
                 miniGamePickerOpen ||
+                house231Open ||
+                !!npcDialogContext ||
                 bingoOpen ||
                 pollModalOpen ||
                 !!arenaModalTab ||
@@ -1162,8 +1234,11 @@ export default function App() {
               }
               completeStuntItem={completeStuntItem}
               bossResult={bossResult}
+              bonusScorePulse={bonusScorePulse}
               onTriggerStunt={handleTriggerStunt}
               onTriggerBoss={handleTriggerBoss}
+              onEnterHouse231={() => setActiveEntranceId('house-23-1')}
+              onEnterBuilding={(id) => setActiveEntranceId(id)}
               onRestoreMood={setMood}
               virtualInputRef={virtualInputRef}
               actionQueueRef={actionQueueRef}
@@ -1256,7 +1331,7 @@ export default function App() {
             setDossierOpen(true);
           }}
           onOpenMap={() => {
-            setActiveTab('kaart');
+            setActiveTab('bronnen');
             setDossierOpen(true);
           }}
           onOpenPoll={() => setPollModalOpen(true)}
@@ -1265,6 +1340,14 @@ export default function App() {
           liveShoutsCount={liveArena.shouts.length}
           activeTickerShout={activeTickerShout}
           onOpenMiniGamePicker={() => setMiniGamePickerOpen(true)}
+          onEnterHouse231={() => setActiveEntranceId('house-23-1')}
+          onEnterBuilding={(id) => setActiveEntranceId(id)}
+          buildingProgress={{
+            done: inspectedClueIds.length + capturedHouse231Photos.length,
+            total: ALL_INTERIOR_CLUE_IDS.length + DAMAGE_PHOTOS.length,
+          }}
+          onOpenNpcTalk={(npcId, portiekLabel) => setNpcDialogContext({ npcId, portiekLabel })}
+          onStartGeertRace={() => setActiveStuntId('stunt-race-geert-bolsenbroek')}
           onSummonManager={() => setSummonNpcToken((t) => t + 1)}
           onTriggerJustenComeback={() => setJustenReentranceOpen(true)}
           onStartBossPractice={() => {
@@ -1321,6 +1404,83 @@ export default function App() {
                 />
               </Suspense>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Interactive Building Explorer: Souterrain/Kelder, House 23-1 & Neighbor Homes */}
+      <AnimatePresence>
+        {activeEntranceId && !dossierOpen && !activeStuntId && !bossState.open && (
+          <motion.div
+            key="building-interior-explorer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="pointer-events-auto fixed inset-0 z-50"
+          >
+            <Suspense fallback={null}>
+              <BuildingInteriorExplorer
+                initialEntranceId={activeEntranceId}
+                capturedHouse231Photos={capturedHouse231Photos}
+                inspectedClueIds={inspectedClueIds}
+                onCaptureHouse231Photo={(photoIndex, allCaptured) => {
+                  setCapturedHouse231Photos((prev) =>
+                    prev.includes(photoIndex) ? prev : [...prev, photoIndex]
+                  );
+                  if (allCaptured) {
+                    setCompleteStuntItem((prev) => ({
+                      id: 'story-gebreken-23-1',
+                      bonusPoints: 180,
+                      token: (prev?.token ?? 0) + 1,
+                    }));
+                  }
+                }}
+                onInspectClue={(clueId, points, unitId, unitCompleted) => {
+                  setInspectedClueIds((prev) => {
+                    if (prev.includes(clueId)) return prev;
+                    const next = [...prev, clueId];
+                    try {
+                      localStorage.setItem('vve-building-clues-v1', JSON.stringify(next));
+                    } catch {
+                      // ignore storage quota errors
+                    }
+                    return next;
+                  });
+                  setBonusScorePulse((prev) => ({
+                    points: unitCompleted ? points + 80 : points,
+                    label: unitCompleted ? `${unitId.toUpperCase()} verkend` : 'Gebouw-aanwijzing',
+                    token: (prev?.token ?? 0) + 1,
+                  }));
+                }}
+                onClose={() => setActiveEntranceId(null)}
+              />
+            </Suspense>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Live AI NPC & Resident Dialogue */}
+      <AnimatePresence>
+        {npcDialogContext && !dossierOpen && (
+          <motion.div
+            key="npc-ai-dialog"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="pointer-events-auto fixed inset-0 z-[60]"
+          >
+            <Suspense fallback={null}>
+              <NpcAiDialog
+                initialNpcId={npcDialogContext.npcId}
+                portiekLabel={npcDialogContext.portiekLabel}
+                playerScore={snapshot.score}
+                collectedCount={snapshot.collectedIds.length}
+                lang={en ? 'en' : 'nl'}
+                onClose={() => setNpcDialogContext(null)}
+              />
+            </Suspense>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1489,14 +1649,14 @@ export default function App() {
                     onClick={() => {
                       setPollModalOpen(false);
                       setShowEpicIntro(false);
-                      setActiveTab('poll');
+                      setActiveTab('ubo');
                       setDossierOpen(true);
                     }}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">
-                      {en ? 'Open in Dossier' : 'Open in Dossier'}
+                      {en ? 'Open UBO Dossier' : 'Open UBO-dossier'}
                     </span>
                   </button>
                   <button
@@ -1786,44 +1946,27 @@ export default function App() {
                   </div>
                 }
               >
-                {activeTab === 'brief' && (
-                  <NoticeWorkspace
-                    fields={effectiveFields}
-                    appliedFixIds={appliedFixIds}
-                    onToggleFix={handleToggleFix}
-                    onApplyAllFixes={handleApplyAllFixes}
-                    onUpdateField={handleUpdateField}
-                    onResetDefaults={handleResetDefaults}
-                    composedText={composedText}
-                    lang={dossierLang}
-                  />
-                )}
-
                 {activeTab === 'stukken' && (
-                  <DocumentsTracker
-                    documents={documents}
-                    onUpdateDocument={handleUpdateDocument}
-                    logs={logs}
-                    onAddLog={handleAddLog}
-                    onDeleteLog={handleDeleteLog}
-                    lang={dossierLang}
-                  />
-                )}
-
-                {activeTab === 'termijnen' && (
-                  <TimelineCalendar
-                    fields={effectiveFields}
-                    onUpdateField={handleUpdateField}
-                    lang={dossierLang}
-                  />
-                )}
-
-                {activeTab === 'quorum' && (
-                  <QuorumCalculator
-                    calc={quorumCalc}
-                    onChange={setQuorumCalc}
-                    lang={dossierLang}
-                  />
+                  <div className="space-y-8">
+                    <QuorumCalculator
+                      calc={quorumCalc}
+                      onChange={setQuorumCalc}
+                      lang={dossierLang}
+                    />
+                    <DocumentsTracker
+                      documents={documents}
+                      onUpdateDocument={handleUpdateDocument}
+                      logs={logs}
+                      onAddLog={handleAddLog}
+                      onDeleteLog={handleDeleteLog}
+                      lang={dossierLang}
+                    />
+                    <TimelineCalendar
+                      fields={effectiveFields}
+                      onUpdateField={handleUpdateField}
+                      lang={dossierLang}
+                    />
+                  </div>
                 )}
               </Suspense>
             </ErrorBoundary>
@@ -2180,45 +2323,30 @@ export default function App() {
                   </div>
                 }
               >
-                <ForensicAuditView onOpenSurvey={() => setActiveTab('poll')} lang={dossierLang} />
+                <ForensicAuditView onOpenSurvey={() => setPollModalOpen(true)} lang={dossierLang} />
               </Suspense>
-            )}
-
-            {activeTab === 'poll' && (
-              <Suspense
-                fallback={
-                  <div className="flex h-64 items-center justify-center rounded-lg border border-stone-200 bg-white text-sm text-stone-500">
-                    {en ? 'Loading owner poll…' : 'Ledenpeiling laden…'}
-                  </div>
-                }
-              >
-                <OwnerFeedbackSurvey lang={dossierLang} />
-              </Suspense>
-            )}
-
-            {activeTab === 'kaart' && (
-              <ErrorBoundary
-                title={en ? 'Google Maps failed to load' : 'Google Maps kon niet worden geladen'}
-                description={
-                  en
-                    ? 'Check whether VITE_GOOGLE_MAPS_API_KEY and quota are active.'
-                    : 'Controleer of VITE_GOOGLE_MAPS_API_KEY en het quotum actief zijn.'
-                }
-              >
-                <Suspense
-                  fallback={
-                    <div className="flex h-[520px] items-center justify-center rounded-lg border border-stone-200 bg-white text-sm text-stone-500">
-                      {en ? 'Loading map…' : 'Kaart laden…'}
-                    </div>
-                  }
-                >
-                  <LucellestraatMap onQuotaExceeded={() => setGmpQuotaExceeded(true)} />
-                </Suspense>
-              </ErrorBoundary>
             )}
 
             {activeTab === 'bronnen' && (
-              <div className="space-y-6">
+              <div className="space-y-8">
+                <ErrorBoundary
+                  title={en ? 'Google Maps failed to load' : 'Google Maps kon niet worden geladen'}
+                  description={
+                    en
+                      ? 'Check whether VITE_GOOGLE_MAPS_API_KEY and quota are active.'
+                      : 'Controleer of VITE_GOOGLE_MAPS_API_KEY en het quotum actief zijn.'
+                  }
+                >
+                  <Suspense
+                    fallback={
+                      <div className="flex h-[360px] items-center justify-center rounded-lg border border-stone-200 bg-white text-sm text-stone-500">
+                        {en ? 'Loading map…' : 'Kaart laden…'}
+                      </div>
+                    }
+                  >
+                    <LucellestraatMap onQuotaExceeded={() => setGmpQuotaExceeded(true)} />
+                  </Suspense>
+                </ErrorBoundary>
                 <div>
                   <h2 className="font-[var(--font-display)] text-2xl font-medium text-stone-900">
                     {en ? 'Attached VvE Source Records (2016–2027)' : 'Bijgevoegde VvE-bronstukken (2016–2027)'}
@@ -2251,8 +2379,8 @@ export default function App() {
                     </h3>
                     <p className="text-sm leading-relaxed text-stone-600">
                       {en
-                        ? 'Reference photo used to model the 3D apartment block, basement piers, four porticos, and cobblestone street.'
-                        : 'Referentiefoto gebruikt voor de 3D-modellering van het complex, het souterrain, de vier portieken en de klinkerweg.'}
+                        ? 'Reference photo used to model the 3D apartment block, basement piers, nine porticos (1/3–33/35), and cobblestone street.'
+                        : 'Referentiefoto gebruikt voor de 3D-modellering van het complex, het souterrain, de negen portieken (1/3 t/m 33/35) en de klinkerweg.'}
                     </p>
                   </div>
                 </div>
@@ -2440,7 +2568,7 @@ export default function App() {
                         <a
                           href={assetUrl(pdf.path)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
                         >
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2454,19 +2582,38 @@ export default function App() {
             )}
               </motion.div>
             </AnimatePresence>
-            <footer className="mt-12 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500">
-              {en ? (
-                <>
-                  <strong>Privacy / GDPR:</strong> Dossier edits are stored locally on this device
-                  (export a JSON backup to transfer). Do not publish source PDFs containing owner
-                  names or signatures to public repositories without permission.
-                </>
-              ) : (
-                <>
-                  <strong>Privacy / AVG:</strong> Dossierstatus wordt lokaal op dit apparaat opgeslagen
-                  (exporteer een JSON-back-up om over te zetten). Deel archief-PDF&rsquo;s met namen of
-                  handtekeningen niet zonder toestemming in openbare repositories.
-                </>
+            <footer className="mt-12 flex flex-col gap-3 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500 sm:flex-row sm:items-start sm:justify-between">
+              <div className="max-w-3xl">
+                {en ? (
+                  <>
+                    <strong>Privacy / GDPR:</strong> Dossier edits are stored locally on this device
+                    (export a JSON backup to transfer). For security and abuse prevention, the server
+                    keeps short-lived, admin-only access logs (IP address, timestamp, coarse proxy
+                    region, request path, browser info, and blocked script/CSP reports). Do not
+                    publish source PDFs containing owner names or signatures to public repositories
+                    without permission.
+                  </>
+                ) : (
+                  <>
+                    <strong>Privacy / AVG:</strong> Dossierstatus wordt lokaal op dit apparaat
+                    opgeslagen (exporteer een JSON-back-up om over te zetten). Voor beveiliging en
+                    misbruikpreventie houdt de server een tijdelijk, alleen voor de beheerder
+                    toegankelijk toegangslogboek bij (IP-adres, datum/tijd, grove proxy-regio,
+                    aangeroepen pad, browsertype en geblokkeerde script-/CSP-meldingen). Deel
+                    archief-PDF&rsquo;s met namen of handtekeningen niet zonder toestemming in
+                    openbare repositories.
+                  </>
+                )}
+              </div>
+              {isSecurityAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setSecurityLogOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
+                >
+                  <Shield className="h-3.5 w-3.5 text-stone-700" aria-hidden="true" />
+                  <span>{en ? 'Security Log' : 'Beveiligingslog'}</span>
+                </button>
               )}
             </footer>
           </main>
@@ -2576,6 +2723,14 @@ export default function App() {
         </motion.div>
       )}
       </AnimatePresence>
+
+      <Suspense fallback={null}>
+        <SecurityAuditModal
+          open={securityLogOpen}
+          onClose={() => setSecurityLogOpen(false)}
+          lang={dossierLang}
+        />
+      </Suspense>
     </div>
     </MotionConfig>
   );

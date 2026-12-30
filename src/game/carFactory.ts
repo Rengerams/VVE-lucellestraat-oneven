@@ -157,18 +157,22 @@ function createUnderglowTexture(disposables: Disposables): THREE.CanvasTexture {
 }
 
 export function createCarPalette(disposables: Disposables): CarPalette {
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x162231,
-    roughness: 0.08,
-    metalness: 0.82,
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x101c2b,
+    roughness: 0.05,
+    metalness: 0.15,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.04,
+    reflectivity: 1.0,
+    ior: 1.52,
     transparent: true,
-    opacity: 0.93,
+    opacity: 0.82,
   });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.62, metalness: 0.32 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd7dee8, roughness: 0.18, metalness: 0.95 });
-  const tireMat = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.92 });
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.9 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.25 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.58, metalness: 0.38 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.12, metalness: 0.98 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.88, metalness: 0.05 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ef, roughness: 0.18, metalness: 0.94 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.3 });
   const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   const eyePupilMat = new THREE.MeshBasicMaterial({ color: 0x05070b, side: THREE.DoubleSide });
   const eyeBrowMat = new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide });
@@ -382,10 +386,13 @@ export function createCinematicCar(options: CarOptions, disposables: Disposables
   group.name = options.name;
   group.rotation.order = 'YXZ';
 
-  const paintMat = new THREE.MeshStandardMaterial({
+  const paintMat = new THREE.MeshPhysicalMaterial({
     color: options.color,
-    roughness: 0.24,
-    metalness: 0.55,
+    roughness: 0.22,
+    metalness: 0.68,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.07,
+    reflectivity: 0.95,
   });
   const headlightMat = new THREE.MeshStandardMaterial({
     color: 0xfff4d6,
@@ -433,11 +440,12 @@ export function createCinematicCar(options: CarOptions, disposables: Disposables
   disposables.push(plateMat);
   addMesh(palette.mergedPlatesGeo, plateMat);
 
-  // Wheels roll around the car's local Z axis (2 meshes per wheel instead of 3).
+  // Wheels steer around local Y (outer) and roll around local Z (inner) via YXZ order.
   const wheels: THREE.Group[] = [];
   for (const x of [-1.05, 1.05]) {
     for (const z of [-0.79, 0.79]) {
       const wheel = new THREE.Group();
+      wheel.rotation.order = 'YXZ';
       wheel.position.set(x, 0.34, z);
       const tire = new THREE.Mesh(palette.wheelTireGeo, palette.tireMat);
       const alloy = new THREE.Mesh(palette.wheelAlloyGeo, palette.rimMat);

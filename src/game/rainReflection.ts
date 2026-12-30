@@ -11,6 +11,7 @@ export function createRainReflection(scene: THREE.Scene, street: THREE.Mesh, nor
       uniforms: {
         color: { value: null }, textureMatrix: { value: null }, tDiffuse: { value: null },
         paving: { value: null }, tiles: { value: null }, wetness: { value: 0 },
+        time: { value: 0 },
       },
       vertexShader: `
         uniform mat4 textureMatrix;
@@ -29,15 +30,32 @@ export function createRainReflection(scene: THREE.Scene, street: THREE.Mesh, nor
         uniform sampler2D tDiffuse;
         uniform sampler2D paving;
         uniform float wetness;
+        uniform float time;
         varying vec4 projected;
         varying vec2 pavingUv;
         varying float grazing;
+
+        vec2 raindropRipple(vec2 p, float t) {
+          vec2 cell = floor(p);
+          vec2 f = fract(p) - 0.5;
+          float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+          float cycle = fract(t * 0.85 + h);
+          vec2 center = (vec2(fract(h * 17.3), fract(h * 31.7)) - 0.5) * 0.45;
+          vec2 d = f - center;
+          float dist = length(d);
+          float ring = sin((dist - cycle * 0.46) * 48.0) * exp(-abs(dist - cycle * 0.46) * 18.0);
+          float fade = (1.0 - cycle) * smoothstep(0.0, 0.08, cycle);
+          return normalize(d + 1e-4) * ring * fade * 0.014;
+        }
+
         void main() {
           vec2 ripple = texture2D(paving, pavingUv).rg - 0.5;
-          vec2 st = projected.xy / projected.w + ripple * vec2(0.048, 0.13);
-          vec3 reflected = texture2D(tDiffuse, st).rgb;
-          float water = smoothstep(0.20, 0.65, texture2D(paving, pavingUv * 0.075).g);
-          float alpha = wetness * (0.12 + 0.45 * grazing * grazing) * (0.28 + water);
+          float water = smoothstep(0.18, 0.62, texture2D(paving, pavingUv * 0.075).g);
+          vec2 drop = (raindropRipple(pavingUv * 1.4, time) + raindropRipple(pavingUv * 2.1 + 7.3, time * 1.18)) * (0.35 + water);
+          vec2 st = projected.xy / projected.w + ripple * vec2(0.044, 0.115) + drop;
+          vec3 reflected = texture2D(tDiffuse, clamp(st, 0.002, 0.998)).rgb;
+          float fresnel = 0.10 + 0.56 * pow(grazing, 2.2);
+          float alpha = wetness * fresnel * (0.28 + water * 0.85);
           gl_FragColor = vec4(reflected, alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -54,8 +72,9 @@ export function createRainReflection(scene: THREE.Scene, street: THREE.Mesh, nor
   surface.position.y += 0.003;
   scene.add(surface);
   return {
-    update(wetness: number) {
+    update(wetness: number, time = 0) {
       shader.uniforms.wetness.value = wetness;
+      shader.uniforms.time.value = time;
     },
     dispose() {
       scene.remove(surface);

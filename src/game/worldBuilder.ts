@@ -4,12 +4,14 @@ import { addCityBackdrop, apartmentWindows, buildingBox, createCanopy } from './
 import {
   ALV_PODIUM_POS,
   BUILDING_BOUNDS,
+  HOUSE_231_DOOR_POS,
   HazardConfig,
   STAIR_RAMP,
   WORLD_HAZARDS,
   WORLD_ITEMS,
   WorldItemConfig,
 } from './gameData';
+import { LUCELLESTRAAT_PORTIEKEN } from './buildingInteriors';
 import { createNpcRig, createNpcSharedAssets, NpcActor } from './npcBuilder';
 import { WORLD_NPCS } from './npcData';
 import { assetUrl } from '../utils/assetUrl';
@@ -196,26 +198,58 @@ export function groundHeightAt(x: number, z: number): number {
 function createPlayerRig(shadowTex: THREE.CanvasTexture, disposables: Array<{ dispose: () => void }>): PlayerRig {
   const root = new THREE.Group();
 
-  const navyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.05 });
-  const vestMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.08 });
+  const navyMat = new THREE.MeshPhysicalMaterial({
+    color: 0x1e293b,
+    roughness: 0.76,
+    metalness: 0.04,
+    sheen: 0.35,
+    sheenRoughness: 0.85,
+  });
+  const vestMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf59e0b,
+    roughness: 0.48,
+    metalness: 0.06,
+    sheen: 0.55,
+    sheenColor: new THREE.Color(0xfde68a),
+    sheenRoughness: 0.72,
+  });
   const stripeMat = new THREE.MeshStandardMaterial({
     color: 0xe2e8f0,
-    roughness: 0.25,
-    metalness: 0.7,
+    roughness: 0.2,
+    metalness: 0.78,
     emissive: 0x334155,
-    emissiveIntensity: 0.25,
+    emissiveIntensity: 0.28,
   });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe8be9e, roughness: 0.65, metalness: 0.0 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8, metalness: 0.1 });
-  const helmetMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.15 });
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe8be9e,
+    roughness: 0.58,
+    metalness: 0.0,
+    sheen: 0.2,
+    sheenColor: new THREE.Color(0xffd7c2),
+    sheenRoughness: 0.85,
+  });
+  const bootMat = new THREE.MeshPhysicalMaterial({
+    color: 0x111827,
+    roughness: 0.42,
+    metalness: 0.14,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.45,
+  });
+  const helmetMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf8fafc,
+    roughness: 0.22,
+    metalness: 0.08,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.1,
+  });
   const lampMat = new THREE.MeshStandardMaterial({
     color: 0xfef08a,
     emissive: 0xfde047,
-    emissiveIntensity: 1.5,
-    roughness: 0.2,
+    emissiveIntensity: 1.65,
+    roughness: 0.16,
   });
-  const clipboardMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.65, metalness: 0.1 });
-  const paperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+  const clipboardMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.62, metalness: 0.1 });
+  const paperMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.86 });
   disposables.push(navyMat, vestMat, stripeMat, skinMat, bootMat, helmetMat, lampMat, clipboardMat, paperMat);
 
   // Contact shadow disc
@@ -1143,6 +1177,43 @@ function createCollectibleMesh(
     anode.position.set(0.22, 0.18, 0.06);
     anode.castShadow = true;
     holder.add(card, crack, anode);
+  } else if (item.id === 'stunt-race-geert-bolsenbroek') {
+    // Checkered race flag & racing cone marker for Geert Bolsenbroek street race
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.8 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+    const blackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+    const coneMat = new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0xef4444,
+      emissiveIntensity: 0.35,
+      roughness: 0.4,
+    });
+    const poleGeo = new THREE.CylinderGeometry(0.032, 0.038, 1.35, 10);
+    const tileGeo = new THREE.BoxGeometry(0.24, 0.24, 0.05);
+    const coneGeo = new THREE.ConeGeometry(0.22, 0.52, 12);
+    const baseGeo = new THREE.BoxGeometry(0.46, 0.07, 0.46);
+    disposables.push(poleMat, whiteMat, blackMat, coneMat, poleGeo, tileGeo, coneGeo, baseGeo);
+
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.position.set(-0.24, 0.16, 0);
+    pole.rotation.z = -0.14;
+    pole.castShadow = true;
+    holder.add(pole);
+
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < 3; col += 1) {
+        const sq = new THREE.Mesh(tileGeo, (row + col) % 2 === 0 ? whiteMat : blackMat);
+        sq.position.set(0.04 + col * 0.22, 0.68 - row * 0.22, 0);
+        sq.rotation.z = -0.14;
+        holder.add(sq);
+      }
+    }
+    const coneBase = new THREE.Mesh(baseGeo, blackMat);
+    coneBase.position.set(0.28, -0.34, 0.2);
+    const cone = new THREE.Mesh(coneGeo, coneMat);
+    cone.position.set(0.28, -0.06, 0.2);
+    cone.castShadow = true;
+    holder.add(coneBase, cone);
   } else if (item.category === 'verhaal') {
     // Archival Open Chronicle Book + Gold Spine + Halo
     const cover = new THREE.Mesh(assets.bookCoverGeo, coreMat);
@@ -1763,14 +1834,73 @@ function createStorySceneryProps(
   disposables.push(homeFrameMat, homeSignTex, homeSignMat, homeBorderGeo, homeSignGeo, homePinGeo);
 
   const homeGroup = new THREE.Group();
+  // Window bay beside Portiek 6 (21 & 23, x = 3.0) represents apartment 23-1 (1st floor)
   const hBorder = new THREE.Mesh(homeBorderGeo, homeFrameMat);
-  hBorder.position.set(-0.5, 2.6, 6.01);
+  hBorder.position.set(4.5, 2.6, 6.01);
   const hSign = new THREE.Mesh(homeSignGeo, homeSignMat);
-  hSign.position.set(-0.5, 1.88, 6.14);
+  hSign.position.set(4.5, 1.88, 6.14);
   const hPin = new THREE.Mesh(homePinGeo, homeFrameMat);
   hPin.rotation.x = Math.PI;
-  hPin.position.set(-0.5, 3.45, 6.2);
+  hPin.position.set(4.5, 3.45, 6.2);
   homeGroup.add(hBorder, hSign, hPin);
+
+  // Authentic address plaques & interactive glowing mats on all 9 portieken (1/3 t/m 33/35)
+  const portiekSignGeo = new THREE.BoxGeometry(2.05, 0.42, 0.08);
+  const portiekMatGeo = new THREE.PlaneGeometry(1.42, 0.88);
+  const portiekRingGeo = new THREE.RingGeometry(0.86, 1.08, 24);
+  disposables.push(portiekSignGeo, portiekMatGeo, portiekRingGeo);
+
+  LUCELLESTRAAT_PORTIEKEN.forEach((p) => {
+    const isMainDossier = p.id === 'portiek-21-23';
+    const isCellar = Boolean(p.hasCellarAccess);
+    const frameM = new THREE.MeshStandardMaterial({
+      color: p.accentInt,
+      emissive: p.accentInt,
+      emissiveIntensity: isMainDossier ? 0.65 : isCellar ? 0.58 : p.number % 2 === 0 ? 0.34 : 0.22,
+      roughness: 0.32,
+    });
+    const line1 = `PORTIEK ${p.number} · ${p.label}`;
+    const line2 = isMainDossier
+      ? `${p.leftHouse}HS–${p.rightHouse}-3 · 23-1 [E]`
+      : isCellar
+      ? `${p.leftHouse}HS–${p.rightHouse}-3 · KELDER [E]`
+      : `${p.leftHouse}HS–${p.leftHouse}-3 · ${p.rightHouse}HS–${p.rightHouse}-3`;
+    const signTex = createSignTexture(line1, line2, p.accentHex);
+    const signM = new THREE.MeshStandardMaterial({
+      map: signTex,
+      emissive: p.accentInt,
+      emissiveIntensity: isMainDossier || isCellar ? 0.28 : 0.14,
+      roughness: 0.35,
+    });
+    const glowM = new THREE.MeshBasicMaterial({
+      color: p.accentInt,
+      transparent: true,
+      opacity: isMainDossier || isCellar ? 0.56 : 0.34,
+      side: THREE.DoubleSide,
+    });
+    disposables.push(frameM, signTex, signM, glowM);
+
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.16, 2.02, 0.08),
+      frameM
+    );
+    disposables.push(frame.geometry);
+    frame.position.set(p.doorX, 1.01, 6.02);
+
+    const sign = new THREE.Mesh(portiekSignGeo, signM);
+    sign.position.set(p.doorX, 2.38, 6.24);
+
+    const mat = new THREE.Mesh(portiekMatGeo, frameM);
+    mat.rotation.x = -Math.PI / 2;
+    mat.position.set(p.doorX, 0.032, p.doorPos[2]);
+
+    const ring = new THREE.Mesh(portiekRingGeo, glowM);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(p.doorX, 0.038, p.doorPos[2]);
+
+    homeGroup.add(frame, sign, mat, ring);
+  });
+
   freezeStatic(homeGroup);
   scene.add(homeGroup);
 }
@@ -2155,8 +2285,9 @@ export function buildLucellestraatWorld(
   buildingGroup.add(seams);
 
   // 2b. Authentic White Kunststof Kozijnen Windows (4 residential storeys above souterrain)
-  const portiekXs = [-10.5, -4.5, 1.5, 6.8];
-  const windowCols = [-12.6, -7.8, -6.2, -2.4, -0.5, 3.6, 5.1, 9.2, 11.4];
+  // 9 real portieken (1/3 through 33/35), each with 2 house numbers (HS, -1, -2, -3)
+  const portiekXs = LUCELLESTRAAT_PORTIEKEN.map((p) => p.doorX);
+  const windowCols = [-13.5, -10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5, 13.5];
   const floorYs = [1.42, 2.6, 3.78, 4.96];
 
   const winFrameGeo = new THREE.BoxGeometry(1.44, 0.94, 0.1);
@@ -2207,7 +2338,7 @@ export function buildLucellestraatWorld(
     buildingGroup.add(inst);
   });
 
-  // 2c. Four Vertical Trappenhuis Stairwell Shafts, Horizontal Floor Bars & Portiek Canopies/Steps
+  // 2c. Nine Vertical Trappenhuis Stairwell Shafts (1/3–33/35), Horizontal Floor Bars & Portiek Canopies/Steps
   const shaftFrameGeo = new THREE.BoxGeometry(0.95, 4.75, 0.14);
   const shaftGlassGeo = new THREE.BoxGeometry(0.76, 4.58, 0.16);
   const shaftBarGeo = new THREE.BoxGeometry(0.92, 0.1, 0.18);
@@ -2841,9 +2972,6 @@ export function buildLucellestraatWorld(
     const car = createCinematicCar({ ...options, palette: carPalette }, disposables);
     car.group.position.set(x, 0, z);
     car.group.rotation.y = yaw;
-    if (options.mode === 'parked') {
-      freezeStatic(car.group);
-    }
     scene.add(car.group);
     cars.push(car);
     return car;

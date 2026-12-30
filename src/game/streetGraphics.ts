@@ -88,7 +88,7 @@ export function createStreetGraphics(scene: THREE.Scene, world: WorldContext, ma
     }
   }
 
-  function update(mood: GameMood, sunnyCinema: boolean, fallback: THREE.Color, blend: number) {
+  function update(mood: GameMood, sunnyCinema: boolean, fallback: THREE.Color, blend: number, time = 0) {
     const batch = assets;
     if (batch && requestedSky !== mood) {
       requestedSky = mood;
@@ -131,7 +131,7 @@ export function createStreetGraphics(scene: THREE.Scene, world: WorldContext, ma
     windows.emissiveIntensity = lights;
     if (reflectRain && road.normalMap && wet > 0.04) {
       reflection ??= createRainReflection(scene, street, road.normalMap);
-      reflection.update(wet);
+      reflection.update(wet, time);
     } else if (reflection) {
       reflection.dispose();
       reflection = undefined;
