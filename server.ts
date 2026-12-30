@@ -106,14 +106,19 @@ async function createServer() {
     res.status(204).end();
   });
 
-  // Admin-only: read security audit log with filters & summary KPIs
-  app.get('/api/security/audit-logs', async (req: Request, res: Response) => {
+  const requireAdmin = async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const authResult = await verifyAdminRequest(req);
     if (!authResult.ok) {
       res.status(authResult.status).json({ error: authResult.error });
-      return;
+      return null;
     }
+    return authResult;
+  };
+
+  // Admin-only: read security audit log with filters & summary KPIs
+  app.get('/api/security/audit-logs', async (req: Request, res: Response) => {
+    if (!(await requireAdmin(req, res))) return;
 
     const ip = extractClientIp(req);
     if (!checkRateLimit('audit-read', ip, 60, 60_000)) {
@@ -131,12 +136,8 @@ async function createServer() {
 
   // Admin-only: export audit log as JSON download
   app.get('/api/security/audit-logs/export', async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const authResult = await verifyAdminRequest(req);
-    if (!authResult.ok) {
-      res.status(authResult.status).json({ error: authResult.error });
-      return;
-    }
+    const authResult = await requireAdmin(req, res);
+    if (!authResult) return;
 
     recordSecurityEvent(req, {
       eventType: 'admin_access',
@@ -154,12 +155,8 @@ async function createServer() {
 
   // Admin-only: clear current audit log (writes a fresh logs_cleared audit entry)
   app.delete('/api/security/audit-logs', async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const authResult = await verifyAdminRequest(req);
-    if (!authResult.ok) {
-      res.status(authResult.status).json({ error: authResult.error });
-      return;
-    }
+    const authResult = await requireAdmin(req, res);
+    if (!authResult) return;
 
     await clearSecurityLogs(req, authResult.email);
     res.json({ ok: true, ...querySecurityLogs({ limit: 200 }) });
@@ -167,12 +164,8 @@ async function createServer() {
 
   // Admin-only: verify local code SHA-256 baseline and scan for suspicious exploit JS
   app.get('/api/security/integrity', async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const authResult = await verifyAdminRequest(req);
-    if (!authResult.ok) {
-      res.status(authResult.status).json({ error: authResult.error });
-      return;
-    }
+    const authResult = await requireAdmin(req, res);
+    if (!authResult) return;
 
     const report = checkCodeIntegrity();
     if (report.status === 'suspicious' || report.status === 'changed') {
@@ -189,12 +182,8 @@ async function createServer() {
 
   // Admin-only: save approved SHA-256 baseline of local source files
   app.post('/api/security/integrity/baseline', async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const authResult = await verifyAdminRequest(req);
-    if (!authResult.ok) {
-      res.status(authResult.status).json({ error: authResult.error });
-      return;
-    }
+    const authResult = await requireAdmin(req, res);
+    if (!authResult) return;
 
     const baseline = saveCodeBaseline();
     recordSecurityEvent(req, {
@@ -213,12 +202,8 @@ async function createServer() {
 
   // Admin-only: SSRF-safe external integrity check strictly limited to autosolid.nl
   app.post('/api/security/domain-check', async (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const authResult = await verifyAdminRequest(req);
-    if (!authResult.ok) {
-      res.status(authResult.status).json({ error: authResult.error });
-      return;
-    }
+    const authResult = await requireAdmin(req, res);
+    if (!authResult) return;
 
     const ip = extractClientIp(req);
     if (!checkRateLimit('domain-check', ip, 10, 60_000)) {

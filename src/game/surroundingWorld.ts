@@ -688,9 +688,9 @@ export function buildAmsterdamSurrounding(
   const dummy = new THREE.Object3D();
   const watersInst = new THREE.InstancedMesh(boxGeo, waterMat, waterParts.length);
   waterParts.forEach(([x, z, w, d], i) => {
-    dummy.position.set(x, -0.45, z);
+    dummy.position.set(x, -0.08, z);
     dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(w, 0.2, d);
+    dummy.scale.set(w, 0.06, d);
     dummy.updateMatrix();
     watersInst.setMatrixAt(i, dummy.matrix);
   });
@@ -801,7 +801,7 @@ export function buildAmsterdamSurrounding(
         b.deckLift * 0.5 * (Math.cos(Math.PI * prevT) - Math.cos(Math.PI * nextT)),
         segLen
       );
-      const sign = offset >= 0 ? -1 : 1;
+      const sign = offset >= 0 ? 1 : -1;
       if (b.axis === 'ns') {
         dummy.position.set(b.cx, lift - 0.14, b.cz + offset);
         dummy.rotation.set(sign * slope, 0, 0);
@@ -935,6 +935,21 @@ export function buildAmsterdamSurrounding(
         { minX: lm.x - lm.width * 0.5, maxX: lm.x - 7, minZ: lm.z - lm.depth * 0.5, maxZ: lm.z + lm.depth * 0.5, maxY: lm.height },
         { minX: lm.x + 7, maxX: lm.x + lm.width * 0.5, minZ: lm.z - lm.depth * 0.5, maxZ: lm.z + lm.depth * 0.5, maxY: lm.height }
       );
+    } else if (lm.kind === 'station') {
+      // Amsterdam Centraal with walkable central Cuyperspassage tunnel toward Het IJ bridge
+      const wingW = (lm.width - 16) * 0.5;
+      parts.push(new THREE.BoxGeometry(wingW, lm.height, lm.depth).translate(-(wingW * 0.5 + 8), lm.height * 0.5, 0));
+      parts.push(new THREE.BoxGeometry(wingW, lm.height, lm.depth).translate(wingW * 0.5 + 8, lm.height * 0.5, 0));
+      parts.push(new THREE.BoxGeometry(18, lm.height - 8, lm.depth).translate(0, (lm.height - 8) * 0.5 + 8, 0));
+      if (lm.spireHeight) {
+        parts.push(new THREE.ConeGeometry(7, lm.spireHeight, 4).rotateY(Math.PI / 4).translate(-24, lm.height + lm.spireHeight * 0.5, 0));
+        parts.push(new THREE.ConeGeometry(7, lm.spireHeight, 4).rotateY(Math.PI / 4).translate(24, lm.height + lm.spireHeight * 0.5, 0));
+      }
+      mat = canalBrickMat;
+      landmarkColliders.push(
+        { minX: lm.x - lm.width * 0.5, maxX: lm.x - 8, minZ: lm.z - lm.depth * 0.5, maxZ: lm.z + lm.depth * 0.5, maxY: lm.height },
+        { minX: lm.x + 8, maxX: lm.x + lm.width * 0.5, minZ: lm.z - lm.depth * 0.5, maxZ: lm.z + lm.depth * 0.5, maxY: lm.height }
+      );
     } else if (lm.kind === 'mercator') {
       parts.push(new THREE.BoxGeometry(10, lm.height, 12).translate(-12, lm.height * 0.5, 0));
       parts.push(new THREE.BoxGeometry(10, lm.height, 12).translate(12, lm.height * 0.5, 0));
@@ -950,7 +965,7 @@ export function buildAmsterdamSurrounding(
           new THREE.CylinderGeometry(0.45, 1.8, lm.spireHeight, 6).translate(0, lm.height + lm.spireHeight * 0.5, 0)
         );
       }
-      mat = lm.copper ? copperMat : lm.kind === 'palace' ? concreteMat : lm.kind === 'station' ? canalBrickMat : glassTowerMat;
+      mat = lm.copper ? copperMat : lm.kind === 'palace' ? concreteMat : glassTowerMat;
       if (lm.height >= 60) {
         beaconPositions.push([lm.x, lm.height + (lm.spireHeight ?? 0) + 1.2, lm.z]);
       }
@@ -968,7 +983,7 @@ export function buildAmsterdamSurrounding(
     freezeObject(mesh);
     root.add(mesh);
 
-    if (lm.kind !== 'museum') {
+    if (lm.kind !== 'museum' && lm.kind !== 'station') {
       landmarkColliders.push({
         minX: lm.x - lm.width * 0.5,
         maxX: lm.x + lm.width * 0.5,
@@ -1056,10 +1071,10 @@ export function buildAmsterdamSurrounding(
   const activeLod0 = new Map<string, THREE.Group>();
   const loadedLod0Keys = new Set<string>();
 
-  const MAX_LOD1_BUILDINGS = 3200;
-  const MAX_LOD1_ROOFS = 2200;
-  const MAX_LOD1_CANOPIES = 2600;
-  const MAX_LOD2_BLOCKS = 9000;
+  const MAX_LOD1_BUILDINGS = 3600;
+  const MAX_LOD1_ROOFS = 2600;
+  const MAX_LOD1_CANOPIES = 3000;
+  const MAX_LOD2_BLOCKS = 18000;
 
   const lod1BrickInst = new THREE.InstancedMesh(boxGeo, brickMat, MAX_LOD1_BUILDINGS);
   const lod1RoofInst = new THREE.InstancedMesh(roofGeo, slateRoofMat, MAX_LOD1_ROOFS);
@@ -1070,7 +1085,25 @@ export function buildAmsterdamSurrounding(
     inst.count = 0;
   });
   root.add(lod1BrickInst, lod1RoofInst, lod1CanopyInst, lod2BlockInst);
-  disposables.push(lod1BrickInst, lod1RoofInst, lod1CanopyInst, lod2BlockInst);
+  const disposeChunkGroup = (grp: THREE.Group) => {
+    grp.traverse((child) => {
+      if ((child as THREE.InstancedMesh).isInstancedMesh) {
+        (child as THREE.InstancedMesh).dispose();
+      }
+    });
+  };
+  disposables.push(
+    lod1BrickInst,
+    lod1RoofInst,
+    lod1CanopyInst,
+    lod2BlockInst,
+    {
+      dispose: () => {
+        activeLod0.forEach(disposeChunkGroup);
+        activeLod0.clear();
+      },
+    }
+  );
 
   const greenTint = new THREE.Color();
 
@@ -1226,7 +1259,7 @@ export function buildAmsterdamSurrounding(
           const tr = ch.trees[j];
           dummy.position.set(tr.x, 4.9 * tr.s, tr.z);
           dummy.rotation.set(0, j, 0);
-          dummy.scale.set(tr.s, tr.s, tr.s);
+          dummy.scale.set(tr.s, 0.88 * tr.s, tr.s);
           dummy.updateMatrix();
           lod1CanopyInst.setMatrixAt(c1Idx, dummy.matrix);
           lod1CanopyInst.setColorAt(c1Idx, greenTint.setHSL(tr.hue, 0.34, 0.42));
@@ -1269,6 +1302,7 @@ export function buildAmsterdamSurrounding(
       const ch = chunkMap.get(key);
       if (!ch || Math.hypot(ch.centerX - px, ch.centerZ - pz) > LOD0_UNLOAD_RADIUS) {
         root.remove(grp);
+        disposeChunkGroup(grp);
         activeLod0.delete(key);
         loadedLod0Keys.delete(key);
         dirtyRings = true;

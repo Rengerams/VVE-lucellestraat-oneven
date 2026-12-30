@@ -305,47 +305,23 @@ function rayBoxHitT(
   minZ: number,
   maxZ: number
 ): number | null {
+  const axes: Array<[number, number, number, number]> = [
+    [ox, dx, minX, maxX],
+    [oy, dy, minY, maxY],
+    [oz, dz, minZ, maxZ],
+  ];
   let tmin = 0;
   let tmax = 1;
 
-  if (Math.abs(dx) < 1e-6) {
-    if (ox < minX || ox > maxX) return null;
-  } else {
-    const inv = 1 / dx;
-    let t1 = (minX - ox) * inv;
-    let t2 = (maxX - ox) * inv;
-    if (t1 > t2) {
-      const tmp = t1;
-      t1 = t2;
-      t2 = tmp;
+  for (let i = 0; i < axes.length; i++) {
+    const [o, d, bMin, bMax] = axes[i];
+    if (Math.abs(d) < 1e-6) {
+      if (o < bMin || o > bMax) return null;
+      continue;
     }
-    tmin = Math.max(tmin, t1);
-    tmax = Math.min(tmax, t2);
-    if (tmin > tmax) return null;
-  }
-
-  if (Math.abs(dy) < 1e-6) {
-    if (oy < minY || oy > maxY) return null;
-  } else {
-    const inv = 1 / dy;
-    let t1 = (minY - oy) * inv;
-    let t2 = (maxY - oy) * inv;
-    if (t1 > t2) {
-      const tmp = t1;
-      t1 = t2;
-      t2 = tmp;
-    }
-    tmin = Math.max(tmin, t1);
-    tmax = Math.min(tmax, t2);
-    if (tmin > tmax) return null;
-  }
-
-  if (Math.abs(dz) < 1e-6) {
-    if (oz < minZ || oz > maxZ) return null;
-  } else {
-    const inv = 1 / dz;
-    let t1 = (minZ - oz) * inv;
-    let t2 = (maxZ - oz) * inv;
+    const inv = 1 / d;
+    let t1 = (bMin - o) * inv;
+    let t2 = (bMax - o) * inv;
     if (t1 > t2) {
       const tmp = t1;
       t1 = t2;

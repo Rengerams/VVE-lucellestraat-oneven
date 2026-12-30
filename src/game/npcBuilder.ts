@@ -118,45 +118,7 @@ export function createNpcSharedAssets(
   const boardMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
   const boardGeo = new THREE.BoxGeometry(0.26, 0.04, 0.34);
 
-  disposables.push(
-    shoeMat,
-    shadowMat,
-    proxyMat,
-    shadowGeo,
-    ringGeo,
-    legGeo,
-    shoeGeo,
-    torsoGeo,
-    tieGeo,
-    scarfGeo,
-    armGeo,
-    headGeo,
-    hairGeo,
-    features,
-    hand,
-    glassGeo,
-    capDomeGeo,
-    brimGeo,
-    beretGeo,
-    proxyGeo,
-    stampMat,
-    stampHandleGeo,
-    stampBaseGeo,
-    bulbMat,
-    packMat,
-    bulbGeo,
-    packGeo,
-    breadMat,
-    breadGeo,
-    boilerMat,
-    boilerGeo,
-    caseMat,
-    caseGeo,
-    boardMat,
-    boardGeo
-  );
-
-  return {
+  const shared: NpcSharedAssets = {
     shoeMat,
     shadowMat,
     proxyMat,
@@ -193,6 +155,8 @@ export function createNpcSharedAssets(
     boardMat,
     boardGeo,
   };
+  disposables.push(...Object.values(shared));
+  return shared;
 }
 
 export function createNpcRig(

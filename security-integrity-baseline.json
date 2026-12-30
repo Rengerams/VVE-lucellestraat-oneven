@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "createdAt": "2026-12-30T22:16:12.203Z",
+  "createdAt": "2026-12-30T22:21:11.079Z",
   "fileCount": 74,
   "files": {
     "firebase.json": {
@@ -24,8 +24,8 @@
       "size": 2302
     },
     "server.ts": {
-      "sha256": "f60226666fcf41d0e624f1a98c68ba4211affdaa071b3cc1c5b04d7e0c7127b0",
-      "size": 16972
+      "sha256": "63c37c78e260d4a746831fd88968abd5bc7e0367d09265bee8089736c4bf2127",
+      "size": 16434
     },
     "server/domainMonitor.ts": {
       "sha256": "817eb7b52cb2395d338a06bd2f4731c17ae0dff2b98cc512159ff31e19b6beae",
@@ -224,16 +224,16 @@
       "size": 9237
     },
     "src/game/GameCanvas.tsx": {
-      "sha256": "c2b7c1cb1d127f651783193c676a834b242eda301304bb61ca3f68c308909d0c",
-      "size": 154315
+      "sha256": "36ab9ba2b69a6580e18cc1345fc1793357294ceb6e56a460798ef4091d79e6b0",
+      "size": 153843
     },
     "src/game/gameData.ts": {
       "sha256": "e617a19f76edd4f5771ff9c1e5bef55f4b924c3db64eb5f6afbfa2c27da4a9ea",
       "size": 26083
     },
     "src/game/npcBuilder.ts": {
-      "sha256": "9057aa885bee1a20c2acf9b2a02083c6a56187436134e0af8a1b65c42f7c3883",
-      "size": 11365
+      "sha256": "295c53cf5de6817c58800610e2485124bb3a39a776406bca00375bdaa788efa1",
+      "size": 10944
     },
     "src/game/npcData.ts": {
       "sha256": "d84c38c861eacd06aeda8f812e76150e56ccc8da52a995b82f7660562040fab4",
@@ -252,8 +252,8 @@
       "size": 48440
     },
     "src/game/surroundingWorld.ts": {
-      "sha256": "af0aef8b6750b345ea6001df8710770c693f31dcfd9cdd90643c69a32e689859",
-      "size": 53886
+      "sha256": "91da06ba73b2e6c35ce921fd068d1a38bf83abf04aaeb3417522c6401eaccd7b",
+      "size": 55431
     },
     "src/game/textures.ts": {
       "sha256": "85976aecd3a0126ba81fabb2a3ff0f041934cfc017ec44f5b5e1d7a60efa0c83",

@@ -33,13 +33,16 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 
 ## Wat zit er allemaal in?
 
-### 1. Realistische Amsterdamse 3D-Wereld & Strakke HUD
-- **Echt Amsterdams straatbeeld**: rode klinkers, stoeptegels, gevels, daktrimmen, schoorstenen, fietsen, containers, bankjes, klassieke straatlantaarns, tegenoverliggende rijtjeshuizen en meerlagige groene bomen.
-- **Hyperrealistische graphics & beweging**: physically based materialen (clearcoat autolak & glas, stof/leer/helm-shading), zachte schaduwen, subtiele bloom, geanimeerde regendruppelkringen in natte plassen, én fysieke bewegingsdynamiek (inertie, hangen in bochten, squash-and-stretch bij springen/landen, voetstap-stof/regen, sturende voorwielen en veringstrillingen).
-- **Woning 23-1 van binnen bezoeken**: stap op de begane grond door de verlichte entree (`E`) — of via de schadefoto-kaarten — en loop door **3 ruimtes** (*Hal & CV-kast*, *Woonkamer & Kozijn*, *Standleiding-schacht*) om alle **7 echte bewijsfoto’s** met camera-zoeker en flits vast te leggen.
-- **Drie sferen**: schakel live tussen **Zon**, **Schemer** en **Amsterdamse Regen** (inclusief echte daklekkages en schaduwdekking over de hele straat).
-- **Cohesieve donkere glas-HUD**: alle panelen, knoppen, het onderpaneel en de actieve bewijs-/schadekaarten delen dezelfde strakke `#0b1019`-stijl met kleurgecodeerde tellers (`Dak`, `5:126 BW`, `Kroniek`, `Acties`, `Geduld`), een **voortgangsbalk**, een subtiele **rode randwaarschuwing** bij laag geduld en **geclamped tekstballonnen** die niet meer achter het scorebord verdwijnen.
-- **Grotere, cartografische live-minikaart**: toont stoepen, klinkerweg, *LUCELLESTRAAT*-markering, bomen, heggen, schoorstenen, oosttrap, ALV-tafel, noordpijl en een meedraaiende spelerspijl met kijkkegel (inclusief laagonderscheid *Dak* vs. *Straat*).
+### 1. 5 km Verkenbare Amsterdamse 3D-Wereld & Strakke HUD
+- **Hyperrealistisch 5 km Groot-Amsterdam (`1 eenheid = 1 meter`)**: vertrek zonder laadscherm of onzichtbare muren vanuit Lucellestraat 1–35 (WGS84-anker `52.3806° N, 4.8535° E`) rechtstreeks heel Amsterdam in — van Bos en Lommer en Oud-West tot het Centrum, de Grachtengordel, Zuid en Noord.
+- **Naadloze world streaming & schaalbare GPU-prestaties**: 120 m-chunks met drie detailniveaus (**LOD0** volledig detail + botsingen, **LOD1** gedetailleerde gebouwen/bomen, **LOD2** verre skyline), gecombineerd met `InstancedMesh`-pooling en automatische GPU-bufferopruiming.
+- **Echte geografie, grachten, parken & 12 landmarks**: geprojecteerde grachten (*Erasmusgracht*, *Kostverlorenvaart*, *Singelgracht*, *Heren-/Keizers-/Prinsengracht*, *Amstel*), plassen & *Het IJ*, beloop- en berijdbare **boogbruggen**, **7 grote parken** (*Rembrandtpark*, *Erasmuspark*, *Vondelpark*, *Westerpark*, *Sloterpark*, *Flevopark*, *Beatrixpark*), *Ring A10 West* en **12 herkenbare landmarks** (o.a. *Westertoren*, *Anne Frank Huis*, *Dam Paleis*, *Rijksmuseum* mét fietspassage, *Amsterdam Centraal* mét doorgang richting de *A'DAM Toren*, *Concertgebouw* en *Zuidas* — met **+25 bonuspunten** per ontdekte hotspot).
+- **Echt Lucellestraat-straatbeeld & motion**: rode klinkers, stoeptegels, gevels, daktrimmen, schoorstenen, fietsen, containers, bankjes, straatlantaarns, fysieke bewegingsdynamiek (clearcoat autolak, schaduwen, bloom, regendruppelkringen, sturende voorwielen, bochthangen en squash-and-stretch sprongen).
+- **Woning 23-1 én alle 9 portieken van binnen (`E` / `B`)**: loop op de begane grond woning **23-1** binnen langs *Hal & CV-kast*, *Woonkamer & Kozijn* en *Standleiding-schacht* om de **7 echte schadefoto’s** te schieten, of open via **`B`** de **Gebouw- & Woningverkenner** voor alle adressen **1–35 oneven**.
+- **Live AI-gesprekken (`Praat`)**: spreek rechtstreeks met bewoners, bestuurders en Jansen VvE Beheer via **Gemini (`@google/genai`)** voor contextuele reacties op het dossier.
+- **Drie sferen**: schakel live tussen **Zon**, **Schemer** en **Amsterdamse Regen** (inclusief echte daklekkages en schaduwdekking over straat en omgeving).
+- **Cohesieve donkere glas-HUD**: alle panelen, knoppen, het onderpaneel en de actieve bewijs-/schadekaarten delen dezelfde `#0b1019`-stijl met kleurgecodeerde tellers (`Dak`, `5:126 BW`, `Kroniek`, `Acties`, `Geduld`), een **voortgangsbalk**, een subtiele **rode randwaarschuwing** bij laag geduld en **geclamped tekstballonnen**.
+- **Dual-Mode Live-Minikaart**: toont in de straat elk detail (*LUCELLESTRAAT*-klinkers, stoepen, bomen, schoorstenen, ALV-tafel en *Dak* vs. *Straat*) en schakelt automatisch om naar een **5 km Amsterdam-radar** zodra je de wijk intrekt — inclusief actuele **wijknaam** en live **GPS-coördinaten**.
 - **Director’s Eye & Akte-titels**: letterbox-balken, filmkorrel en eenmalige akte-titels die zichzelf netjes pauzeren/verbergen zodra je direct op `E` drukt voor een schadedossierkaart.
 - **Volledig responsief voor iPhone, Android & tablets**: `viewport-fit=cover` met safe-area-padding voor notch/Dynamic Island/home-indicator, standalone PWA-meta-tags, scrollbare intro op smalle schermen, geen rubber-band scroll of input-zoom op iOS Safari, **tweevinger-pinch-to-zoom** op het 3D-canvas en pointer-capture op de touch-D-pad.
 
@@ -103,7 +106,7 @@ Neem het op tegen **Geert Bolsenbroek** en **T. Soomers** (of oefen via het menu
 3. **UBO-onderzoek** — Het feitelijke forensische rapport (`ForensicAuditView`, NL/EN, t/m **20 augustus 2026**) met directe koppeling naar de live **Eigenarenpeiling**.
 4. **Bronnen & kaart** — Alle **31 doorzoekbare bron-PDF’s** én de Google Maps-locatiekaart van Lucellestraat 1–35.
 
-- **Offline PWA & beveiliging**: `manifest.json` + service worker (`vve-dossier-v5`), `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS, strikte URL-validatie, veilige JSON-back-upimport (max. 1 MB + key-allowlist) en geharde Firestore-beveiligingsregels.
+- **Offline PWA, Fraud Defense & Full-Stack Beveiliging**: `manifest.json` + service worker (`vve-dossier-v5`), Express-server (`server.ts`) met **reCAPTCHA Enterprise** (`/api/security/recaptcha`), **Firebase App Check**, CSP-rapportage, **SHA-256 bestand- & `autosolid.nl`-integriteitsmonitor**, `Permissions-Policy`, COOP, HSTS, veilige URL-/JSON-back-upvalidatie (max. 1 MB + allowlist), Admin Security Audit-dashboard en geharde Firestore-regels.
 
 ---
 
@@ -117,6 +120,7 @@ Neem het op tegen **Geert Bolsenbroek** en **T. Soomers** (of oefen via het menu
 | Koffie-Dash te voet / Claxon in auto | `F` |
 | Actie, mini-game, woning 23-1 of auto in-/uitstappen | `E` |
 | Direct in/uit dichtstbijzijnde auto stappen | `V` |
+| Alle 9 portieken & buurwoningen (1–35) openen | `B` (buiten ALV) |
 | Operatie Spookvolmacht starten (in auto) | `M` |
 | Straatrace vs. Geert Bolsenbroek (in auto) | `R` |
 | 360° GTA-muiscamera aan/uit | `C` of middelklik (`Esc` geeft vrij) |
@@ -143,7 +147,7 @@ A: Zeker! Neem alleen wel je eigen AA-batterij, fietsdynamo of kaars mee.
 A: Ja — met safe-area-ondersteuning voor notch en Dynamic Island, scrollbare intro, touch-D-pad met pointer capture en pinch-to-zoom op de 3D-wereld.
 
 **V: Waar staan de API-sleutels?**
-A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul lokaal `VITE_GOOGLE_MAPS_API_KEY` in.
+A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul daar lokaal je waarden in (zoals `VITE_GOOGLE_MAPS_API_KEY`, `GEMINI_API_KEY`, `VITE_RECAPTCHA_SITE_KEY` en `RECAPTCHA_ENTERPRISE_API_KEY`).
 
 ---
 
@@ -154,6 +158,7 @@ A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul lokaal `VITE_GOOGL
 ├── index.html                   # HTML-entry, viewport-fit=cover & iOS/PWA-metatags
 ├── metadata.json                # Appnaam en capabilities
 ├── package.json                 # Dependencies en npm-scripts
+├── server.ts                    # Express-server (Vite middleware, AI-proxy, CSP & beveiligings-API)
 ├── firebase-blueprint.json      # Firestore-schema (pollVotes, dossierVerifications, gameScores & alvShouts)
 ├── firestore.rules              # Geharde Firestore- en Auth-beveiligingsregels (Eight Pillars)
 ├── firestore.rules.test.ts      # Automatische validatie van security rules (Dirty Dozen)
@@ -166,44 +171,65 @@ A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul lokaal `VITE_GOOGL
 │   ├── manifest.json            # Web App Manifest (PWA)
 │   └── sw.js                    # Service worker (`vve-dossier-v5`) voor offline & verse chunks
 ├── scripts/
+│   ├── graphics-test.mjs        # Verificatie van 3D-materialen, schaal, HUD & GPU-cleanup
+│   ├── integrity-check.ts       # CLI-controle op bestand- & domeinintegriteit (SHA-256)
 │   └── smoke-test.mjs           # Automatische checks op assets, mini-games & campagne
+├── server/
+│   ├── domainMonitor.ts         # Controle op hosting-/domeinintegriteit (autosolid.nl)
+│   ├── integrityMonitor.ts      # Runtime SHA-256 integriteitsbewaking van kritieke bestanden
+│   ├── recaptchaEnterprise.ts   # Server-side reCAPTCHA Enterprise token- & risicobeoordeling
+│   └── securityAudit.ts         # Admin-auditoverzicht, CSP-incidenten & App Check-status
 └── src/
     ├── App.tsx                  # Hoofd-app (NL standaard, EN/NL-toggle, in-game peiling & arena)
     ├── index.css                # Tailwind v4, cinematische CSS & iOS-touchbeveiligingen
+    ├── firebaseAppCheck.ts      # Firebase App Check (reCAPTCHA Enterprise / debug-token)
     ├── firebaseAuth.ts          # Firebase App & Google Sign-In
     ├── firebase.ts              # Firestore-instantie & gestructureerde foutafhandeling
     ├── main.tsx                 # React-bootstrap met AuthProvider, ErrorBoundary & preload-herstel
+    ├── ai/                      # Client voor live AI NPC-gesprekken (`npcTalkClient.ts`)
     ├── contexts/                # Auth-context (`FirebaseContext.tsx`, incl. unauthorized-domain hulp)
-    ├── components/              # Intro, HUD, Audit, Peiling, Live Arena, Boss Fight, Bingo & PWA-UI
+    ├── components/              # Intro, HUD, Woning-/Portiekverkenner, AI-dialogen, Peiling, Live Arena, Boss Fight & Security Audit
     ├── data/                    # Archiefverhalen, diplomering (0–26), UBO-dossier (NL/EN) & bingo
-    ├── game/                    # Three.js-engine, textures, worldBuilder, streetLife & audio
+    ├── game/                    # Three.js-engine, 5 km Amsterdam-geo & streaming (`amsterdamGeo`, `surroundingWorld`), textures, worldBuilder & audio
+    ├── hooks/                   # Safe-timer hooks (`useSafeTimers.ts`)
     ├── types/                   # TypeScript-definities
-    └── utils/                   # Subpath `assetUrl`-helper
+    └── utils/                   # Subpath `assetUrl`, wettelijke termijnen & veilige URL-helpers
 ```
 
 ## Lokaal draaien *(echt binnen 30 seconden, zonder ALV)*
 
-Vereist **Node.js 22.12+** en **npm**. De 3D-game werkt volledig zonder API-sleutel.
+Vereist **Node.js 22.12+** en **npm**. De 3D-game (inclusief de volledige 5 km Amsterdamse open wereld) werkt volledig zonder API-sleutel.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart** lokaal activeren? Kopieer `.env.example` naar `.env` en vul `VITE_GOOGLE_MAPS_API_KEY` in vóór het starten.
+De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart**, AI-gesprekken (`Praat`) of Fraud Defense / App Check lokaal activeren? Kopieer `.env.example` naar `.env` en vul de gewenste sleutels in vóór het starten.
 
 ### Scripts
 
-- `npm run dev` of `npm start` — start de Vite dev-server op poort `3000`
+- `npm run dev` — start de volledige Express + Vite dev-server op poort `3000`
+- `npm start` — start de productieserver (`node server.ts`)
 - `npm run build` — maak de productiebuild in `dist/`
 - `npm run preview` — bekijk de productiebuild lokaal
 - `npm run lint` — draai TypeScript-typecontrole (`tsc --noEmit`)
 - `npm test` — draai de automatische smoke-tests (`node scripts/smoke-test.mjs`)
+- `node scripts/graphics-test.mjs` — controleer 3D-graphics, HUD-invariants en GPU-opschoning
+- `npm run test:rules` — valideer `firestore.rules`
+- `npm run security:baseline` / `npm run security:check` — beheer en verifieer de SHA-256 integriteitsbaseline
+- `npx knip` — controleer op dode code of ongebruikte dependencies
 - `npm run clean` — verwijder `dist/` en tijdelijke buildbestanden
 
 ---
 
 ## Changelog
+
+### v1.9.1 — 30 december 2026 (5 km Amsterdam Open Wereld, AI & Code-audit)
+- **5 km Verkenbare Amsterdamse Open Wereld (`amsterdamGeo.ts` & `surroundingWorld.ts`)**: consistente `1 Three.js-eenheid = 1 meter`-schaal vanaf Lucellestraat 1–35 (`52.3806° N, 4.8535° E`), naadloze LOD0/LOD1/LOD2-chunkstreaming zonder laadschermen of onzichtbare muren, beloop- & berijdbare boogbruggen over de Amsterdamse grachten, 7 parken, Ring A10 West, Het IJ / Sloterplas / Nieuwe Meer, 12 landmarks met doorgangen bij het Rijksmuseum & Amsterdam Centraal (+25 ontdekkingsbonus) en een Dual-Mode Live-Minikaart met live wijknaam en GPS-coördinaten.
+- **Portiek- & Woningverkenner (`B`) + AI Bewonersgesprekken**: verken naast **23-1** alle 9 portieken/buurwoningen (`BuildingInteriorExplorer`) en praat live met VvE-personages via `/api/npc-talk`.
+- **Fraud Defense & Integriteitsbeveiliging**: server-side **reCAPTCHA Enterprise**, **Firebase App Check**, CSP-rapportage, SHA-256 integriteitscontrole voor codebase en `autosolid.nl`, plus het Admin Security Audit-overzicht.
+- **Bugfixes & Ongekopieerde Code**: grachtenwater zichtbaar boven het terreinvlak gezet, boogbrughellingen omgekeerd naar vloeiende oplopende bogen, centrale looppassage onder Amsterdam Centraal toegevoegd, GPU-geheugenopruiming bij LOD0-chunkontlading hersteld, LOD1/LOD2-instancinglimieten verhoogd voor oostelijke wijken, en dubbele code in `server.ts`, `npcBuilder.ts`, `GameCanvas.tsx` en `knip.json` opgeruimd.
 
 ### v1.9.0 — 30 december 2026
 - **Hyperrealistische 3D-graphics & beweging**: clearcoated PBR autolak & glas, verfijnde karakter-materialen, zachte schaduwen, subtiele bloom, geanimeerde regendruppelkringen in natte plassen, inertie/bochtenwerk, squash-and-stretch sprongen, voetstap-effecten en sturende voorwielen met veringstrillingen.
