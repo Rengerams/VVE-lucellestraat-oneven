@@ -1,3 +1,4 @@
+import { EXPLORE_RADIUS_METERS } from './amsterdamGeo';
 import { WORLD_ITEMS } from './gameData';
 import type { QuestCategory } from './gameData';
 import type { GameMood, GamePhase } from './GameCanvas';
@@ -8,6 +9,13 @@ export type RenderScale = 0.5 | 0.75 | 1 | 1.25;
 export const RENDER_SCALE_OPTIONS: RenderScale[] = [0.5, 0.75, 1, 1.25];
 
 const SAVEGAME_STORAGE_KEY = 'vve-lucellestraat-savegame-v1';
+const VALID_COLLECTIBLE_IDS = new Set(WORLD_ITEMS.map((item) => item.id));
+const MAX_SCORE = 10_000_000;
+const MAX_ELAPSED_SECONDS = 31_536_000; // 1 year
+const MAX_COMBO = 10_000;
+const PLAYER_MIN_Y = -2;
+const PLAYER_MAX_Y = 25;
+const MIN_VALID_SAVE_TIMESTAMP_MS = Date.UTC(2020, 0, 1);
 
 export interface SavedGameState {
   version: 1;
@@ -24,63 +32,179 @@ export interface SavedGameState {
   savedAt: string;
 }
 
+function normalizeYaw(yaw: unknown): number {
+  if (typeof yaw !== 'number' || !Number.isFinite(yaw)) return 0.8;
+  return Math.atan2(Math.sin(yaw), Math.cos(yaw));
+}
+
+function sanitizeCollectedIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const validUnique = new Set<string>();
+  for (const id of ids) {
+    if (typeof id === 'string' && VALID_COLLECTIBLE_IDS.has(id)) {
+      validUnique.add(id);
+    }
+  }
+  return Array.from(validUnique);
+}
+
+function sanitizeResidentIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const unique = new Set<string>();
+  for (const id of ids) {
+    if (typeof id === 'string' && id.length > 0 && id.length <= 64) {
+      unique.add(id);
+      if (unique.size >= 64) break;
+    }
+  }
+  return Array.from(unique);
+}
+
+function parseValidSavedAt(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsedMs = Date.parse(trimmed);
+  if (
+    !Number.isFinite(parsedMs) ||
+    parsedMs < MIN_VALID_SAVE_TIMESTAMP_MS ||
+    parsedMs > Date.now() + 86_400_000
+  ) {
+    return null;
+  }
+  return new Date(parsedMs).toISOString();
+}
+
+function isWithinWorldBounds(x: number, y: number, z: number): boolean {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
+  if (y < PLAYER_MIN_Y || y > PLAYER_MAX_Y) return false;
+  return Math.hypot(x, z) <= EXPLORE_RADIUS_METERS;
+}
+
 export function loadSavedGame(): SavedGameState | null {
   try {
     const raw = window.localStorage.getItem(SAVEGAME_STORAGE_KEY);
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<SavedGameState>;
     if (
+      !p ||
+      typeof p !== 'object' ||
       p.version !== 1 ||
       !Array.isArray(p.collectedIds) ||
       typeof p.score !== 'number' ||
+      !Number.isFinite(p.score) ||
+      p.score < 0 ||
       typeof p.health !== 'number' ||
+      !Number.isFinite(p.health) ||
       p.health <= 0 ||
       !p.playerPos ||
+      typeof p.playerPos !== 'object' ||
       typeof p.playerPos.x !== 'number' ||
       typeof p.playerPos.y !== 'number' ||
-      typeof p.playerPos.z !== 'number'
+      typeof p.playerPos.z !== 'number' ||
+      !isWithinWorldBounds(p.playerPos.x, p.playerPos.y, p.playerPos.z)
     ) {
+      console.warn('[campaign] Ongeldige of beschadigde savegame genegeerd.');
       return null;
     }
+
+    const validSavedAt = parseValidSavedAt(p.savedAt);
+    if (p.savedAt !== undefined && validSavedAt === null) {
+      console.warn('[campaign] Ongeldige savedAt-datum in savegame vervangen door huidige tijd.');
+    }
+
     return {
       version: 1,
-      collectedIds: p.collectedIds.filter((id): id is string => typeof id === 'string'),
-      score: Math.max(0, Math.round(p.score)),
+      collectedIds: sanitizeCollectedIds(p.collectedIds),
+      score: Math.min(MAX_SCORE, Math.max(0, Math.round(p.score))),
       health: Math.max(1, Math.min(125, Math.round(p.health))),
-      elapsedSeconds: typeof p.elapsedSeconds === 'number' && Number.isFinite(p.elapsedSeconds) ? Math.max(0, p.elapsedSeconds) : 0,
-      maxCombo: typeof p.maxCombo === 'number' && Number.isFinite(p.maxCombo) ? Math.max(0, p.maxCombo) : 0,
-      carMissionWon: !!p.carMissionWon,
-      carBonusEarned: !!p.carBonusEarned,
-      greetedResidents: Array.isArray(p.greetedResidents)
-        ? p.greetedResidents.filter((id): id is string => typeof id === 'string')
-        : [],
+      elapsedSeconds:
+        typeof p.elapsedSeconds === 'number' && Number.isFinite(p.elapsedSeconds)
+          ? Math.min(MAX_ELAPSED_SECONDS, Math.max(0, p.elapsedSeconds))
+          : 0,
+      maxCombo:
+        typeof p.maxCombo === 'number' && Number.isFinite(p.maxCombo)
+          ? Math.min(MAX_COMBO, Math.max(0, Math.round(p.maxCombo)))
+          : 0,
+      carMissionWon: Boolean(p.carMissionWon),
+      carBonusEarned: Boolean(p.carBonusEarned),
+      greetedResidents: sanitizeResidentIds(p.greetedResidents),
       mood: p.mood === 'schemer' || p.mood === 'regen' ? p.mood : 'zon',
       playerPos: {
         x: p.playerPos.x,
         y: p.playerPos.y,
         z: p.playerPos.z,
-        yaw: typeof p.playerPos.yaw === 'number' ? p.playerPos.yaw : 0.8,
+        yaw: normalizeYaw(p.playerPos.yaw),
       },
-      savedAt: typeof p.savedAt === 'string' ? p.savedAt : new Date().toISOString(),
+      savedAt: validSavedAt ?? new Date().toISOString(),
     };
-  } catch {
+  } catch (err) {
+    console.warn('[campaign] Kon opgeslagen spel niet laden uit localStorage:', err);
     return null;
   }
 }
 
-export function saveSavedGame(data: SavedGameState): void {
+export function saveSavedGame(data: SavedGameState): boolean {
+  if (
+    !Number.isFinite(data.score) ||
+    !Number.isFinite(data.health) ||
+    !Number.isFinite(data.playerPos.x) ||
+    !Number.isFinite(data.playerPos.y) ||
+    !Number.isFinite(data.playerPos.z)
+  ) {
+    console.warn('[campaign] Savegame bevat ongeldige numerieke waarden en is niet opgeslagen.');
+    return false;
+  }
+
+  let clampedX = data.playerPos.x;
+  let clampedZ = data.playerPos.z;
+  const dist = Math.hypot(clampedX, clampedZ);
+  if (dist > EXPLORE_RADIUS_METERS && dist > 1e-4) {
+    const scale = EXPLORE_RADIUS_METERS / dist;
+    clampedX = Number((clampedX * scale).toFixed(2));
+    clampedZ = Number((clampedZ * scale).toFixed(2));
+  }
+
+  const sanitized: SavedGameState = {
+    version: 1,
+    collectedIds: sanitizeCollectedIds(data.collectedIds),
+    score: Math.min(MAX_SCORE, Math.max(0, Math.round(data.score))),
+    health: Math.max(1, Math.min(125, Math.round(data.health))),
+    elapsedSeconds: Number.isFinite(data.elapsedSeconds)
+      ? Math.min(MAX_ELAPSED_SECONDS, Math.max(0, data.elapsedSeconds))
+      : 0,
+    maxCombo: Number.isFinite(data.maxCombo)
+      ? Math.min(MAX_COMBO, Math.max(0, Math.round(data.maxCombo)))
+      : 0,
+    carMissionWon: Boolean(data.carMissionWon),
+    carBonusEarned: Boolean(data.carBonusEarned),
+    greetedResidents: sanitizeResidentIds(data.greetedResidents),
+    mood: data.mood === 'schemer' || data.mood === 'regen' ? data.mood : 'zon',
+    playerPos: {
+      x: clampedX,
+      y: Math.min(PLAYER_MAX_Y, Math.max(PLAYER_MIN_Y, data.playerPos.y)),
+      z: clampedZ,
+      yaw: normalizeYaw(data.playerPos.yaw),
+    },
+    savedAt: parseValidSavedAt(data.savedAt) ?? new Date().toISOString(),
+  };
+
   try {
-    window.localStorage.setItem(SAVEGAME_STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // Ignore storage quota / private mode errors
+    window.localStorage.setItem(SAVEGAME_STORAGE_KEY, JSON.stringify(sanitized));
+    return true;
+  } catch (err) {
+    console.warn('[campaign] Kon voortgang niet opslaan in localStorage:', err);
+    return false;
   }
 }
 
-export function clearSavedGame(): void {
+export function clearSavedGame(): boolean {
   try {
     window.localStorage.removeItem(SAVEGAME_STORAGE_KEY);
-  } catch {
-    // Ignore storage restrictions
+    return true;
+  } catch (err) {
+    console.warn('[campaign] Kon opgeslagen spel niet wissen uit localStorage:', err);
+    return false;
   }
 }
 

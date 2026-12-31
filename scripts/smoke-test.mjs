@@ -192,6 +192,18 @@ for (const name of [...maps, 'zon', 'schemer', 'regen']) {
   );
 }
 
+// 10. Verify savegame hardening invariants in campaign.ts
+assert(
+  campaignText.includes('Number.isFinite(p.score)') &&
+    campaignText.includes('Number.isFinite(p.health)') &&
+    campaignText.includes('isWithinWorldBounds') &&
+    campaignText.includes('EXPLORE_RADIUS_METERS') &&
+    campaignText.includes('VALID_COLLECTIBLE_IDS') &&
+    campaignText.includes('parseValidSavedAt') &&
+    campaignText.includes('console.warn('),
+  'campaign.ts validates finite numbers, world bounds, unique valid collectible IDs, savedAt dates, and logs storage errors'
+);
+
 if (failed > 0) {
   console.error(`\nSmoke test failed with ${failed} error(s).`);
   process.exit(1);

@@ -9,12 +9,12 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { app } from './firebaseAuth';
 
 const siteKey = (
-  import.meta.env.VITE_RECAPTCHA_SITE_KEY ||
+  import.meta.env?.VITE_RECAPTCHA_SITE_KEY ||
   firebaseConfig.recaptchaSiteKey ||
   ''
 ).trim();
 
-const providerMode = (import.meta.env.VITE_APP_CHECK_PROVIDER || 'enterprise').trim().toLowerCase();
+const providerMode = (import.meta.env?.VITE_APP_CHECK_PROVIDER || 'enterprise').trim().toLowerCase();
 
 let appCheckInstance: AppCheck | null = null;
 let enterpriseScriptPromise: Promise<boolean> | null = null;
@@ -57,10 +57,10 @@ function loadEnterpriseScript(): Promise<boolean> {
 
 function initClientAppCheck(): AppCheck | null {
   if (typeof window === 'undefined' || !siteKey) return null;
-  if (import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') return null;
+  if (import.meta.env?.VITE_USE_FIREBASE_EMULATOR === 'true') return null;
 
-  if (import.meta.env.DEV) {
-    const debugFlag = (import.meta.env.VITE_APP_CHECK_DEBUG_TOKEN || '').trim();
+  if (import.meta.env?.DEV) {
+    const debugFlag = (import.meta.env?.VITE_APP_CHECK_DEBUG_TOKEN || '').trim();
     if (debugFlag) {
       (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
         debugFlag === 'true' ? true : debugFlag;

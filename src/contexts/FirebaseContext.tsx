@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, signInWithGoogle, signOutFirebase } from '../firebaseAuth';
 import { executeRecaptchaEnterprise } from '../firebaseAppCheck';
+import { apiUrl } from '../utils/apiBase';
 
 interface FirebaseAuthContextValue {
   user: User | null;
@@ -42,14 +43,18 @@ export const FirebaseAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     try {
       const loginToken = await executeRecaptchaEnterprise('LOGIN');
       if (loginToken) {
-        const verifyRes = await fetch('/api/security/verify-recaptcha', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: loginToken, action: 'LOGIN' }),
-        });
-        if (!verifyRes.ok && verifyRes.status === 403) {
-          setAuthError('Beveiligingscontrole (reCAPTCHA Enterprise) geweigerd. Vernieuw de pagina en probeer opnieuw.');
-          return;
+        try {
+          const verifyRes = await fetch(apiUrl('/api/security/verify-recaptcha'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: loginToken, action: 'LOGIN' }),
+          });
+          if (verifyRes.status === 403) {
+            setAuthError('Beveiligingscontrole (reCAPTCHA Enterprise) geweigerd. Vernieuw de pagina en probeer opnieuw.');
+            return;
+          }
+        } catch {
+          // Ignore unreachable backend on static hosting (e.g. autosolid.nl)
         }
       }
       await signInWithGoogle();

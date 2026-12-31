@@ -12,6 +12,25 @@ import {
   X,
 } from 'lucide-react';
 import { useFirebaseAuth } from '../contexts/FirebaseContext';
+import { apiUrl } from '../utils/apiBase';
+
+async function readApiJson<T>(res: Response, en: boolean): Promise<{ ok: boolean; data: T | null; error?: string }> {
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) {
+    return {
+      ok: false,
+      data: null,
+      error: en
+        ? 'Static hosting (e.g. autosolid.nl) does not run the Node security API.'
+        : 'Statische hosting (bijv. autosolid.nl) draait geen Node-beveiligingsserver.',
+    };
+  }
+  const parsed = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!res.ok || !parsed) {
+    return { ok: false, data: parsed, error: parsed?.error };
+  }
+  return { ok: true, data: parsed };
+}
 
 interface CoarseLocation {
   country: string | null;
@@ -200,20 +219,16 @@ export const SecurityAuditModal: React.FC<Props> = ({ open, onClose, lang }) => 
       if (query.trim()) params.set('q', query.trim());
       params.set('limit', '200');
 
-      const res = await fetch(`/api/security/audit-logs?${params.toString()}`, {
+      const res = await fetch(apiUrl(`/api/security/audit-logs?${params.toString()}`), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = (await res.json()) as {
-        entries?: SecurityAuditEntry[];
-        summary?: SecurityLogSummary;
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(data.error || (en ? 'Could not load audit logs.' : 'Kon beveiligingslogboek niet laden.'));
+      const parsed = await readApiJson<{ entries?: SecurityAuditEntry[]; summary?: SecurityLogSummary }>(res, en);
+      if (!parsed.ok || !parsed.data) {
+        setError(parsed.error || (en ? 'Could not load audit logs.' : 'Kon beveiligingslogboek niet laden.'));
         return;
       }
-      setEntries(Array.isArray(data.entries) ? data.entries : []);
-      setSummary(data.summary ?? null);
+      setEntries(Array.isArray(parsed.data.entries) ? parsed.data.entries : []);
+      setSummary(parsed.data.summary ?? null);
     } catch {
       setError(en ? 'Server unavailable for security logs.' : 'Server niet bereikbaar voor beveiligingslogboek.');
     } finally {
@@ -229,20 +244,20 @@ export const SecurityAuditModal: React.FC<Props> = ({ open, onClose, lang }) => 
       try {
         const token = await user.getIdToken();
         const res = await fetch(
-          saveBaseline ? '/api/security/integrity/baseline' : '/api/security/integrity',
+          apiUrl(saveBaseline ? '/api/security/integrity/baseline' : '/api/security/integrity'),
           {
             method: saveBaseline ? 'POST' : 'GET',
             headers: { Authorization: `Bearer ${token}` },
           }
         );
-        const data = (await res.json()) as CodeIntegrityReport & { error?: string };
-        if (!res.ok) {
+        const parsed = await readApiJson<CodeIntegrityReport>(res, en);
+        if (!parsed.ok || !parsed.data) {
           setIntegrityError(
-            data.error || (en ? 'Could not check code integrity.' : 'Kon code-integriteit niet controleren.')
+            parsed.error || (en ? 'Could not check code integrity.' : 'Kon code-integriteit niet controleren.')
           );
           return;
         }
-        setCodeReport(data);
+        setCodeReport(parsed.data);
       } catch {
         setIntegrityError(
           en ? 'Server unavailable for code integrity check.' : 'Server niet bereikbaar voor codecontrole.'
@@ -261,7 +276,7 @@ export const SecurityAuditModal: React.FC<Props> = ({ open, onClose, lang }) => 
       setIntegrityError(null);
       try {
         const token = await user.getIdToken();
-        const res = await fetch('/api/security/domain-check', {
+        const res = await fetch(apiUrl('/api/security/domain-check'), {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -269,14 +284,14 @@ export const SecurityAuditModal: React.FC<Props> = ({ open, onClose, lang }) => 
           },
           body: JSON.stringify({ saveBaseline }),
         });
-        const data = (await res.json()) as DomainIntegrityReport & { error?: string };
-        if (!res.ok) {
+        const parsed = await readApiJson<DomainIntegrityReport>(res, en);
+        if (!parsed.ok || !parsed.data) {
           setIntegrityError(
-            data.error || (en ? 'Could not check autosolid.nl.' : 'Kon autosolid.nl niet controleren.')
+            parsed.error || (en ? 'Could not check autosolid.nl.' : 'Kon autosolid.nl niet controleren.')
           );
           return;
         }
-        setDomainReport(data);
+        setDomainReport(parsed.data);
       } catch {
         setIntegrityError(
           en ? 'Server unavailable for domain check.' : 'Server niet bereikbaar voor domeincontrole.'
@@ -309,11 +324,11 @@ export const SecurityAuditModal: React.FC<Props> = ({ open, onClose, lang }) => 
     setError(null);
     try {
       const token = await user.getIdToken();
-      const res = await fetch('/api/security/audit-logs/export', {
+      const res = await fetch(apiUrl('/api/security/audit-logs/export'), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) {
-        setError(en ? 'Export denied or failed.' : 'Exporteren geweigerd of mislukt.');
+      if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) {
+        setError(en ? 'Export denied or API unavailable.' : 'Exporteren geweigerd of server-API niet actief.');
         return;
       }
       const blob = await res.blob();
@@ -338,21 +353,17 @@ export const SecurityAuditModal: React.FC<Props> = ({ open, onClose, lang }) => 
     setError(null);
     try {
       const token = await user.getIdToken();
-      const res = await fetch('/api/security/audit-logs', {
+      const res = await fetch(apiUrl('/api/security/audit-logs'), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = (await res.json()) as {
-        entries?: SecurityAuditEntry[];
-        summary?: SecurityLogSummary;
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(data.error || (en ? 'Could not clear logs.' : 'Kon logboek niet wissen.'));
+      const parsed = await readApiJson<{ entries?: SecurityAuditEntry[]; summary?: SecurityLogSummary }>(res, en);
+      if (!parsed.ok || !parsed.data) {
+        setError(parsed.error || (en ? 'Could not clear logs.' : 'Kon logboek niet wissen.'));
         return;
       }
-      setEntries(Array.isArray(data.entries) ? data.entries : []);
-      setSummary(data.summary ?? null);
+      setEntries(Array.isArray(parsed.data.entries) ? parsed.data.entries : []);
+      setSummary(parsed.data.summary ?? null);
       setConfirmClear(false);
     } catch {
       setError(en ? 'Failed to clear log.' : 'Kon logboek niet wissen.');
