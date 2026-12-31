@@ -68,6 +68,28 @@ async function createServer() {
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  const ALLOWED_CORS_ORIGINS = new Set([
+    'https://www.autosolid.nl',
+    'https://autosolid.nl',
+  ]);
+  app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Firebase-AppCheck'
+      );
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  });
+
   app.use(securityHeadersMiddleware(isProd));
   app.use(requestAuditMiddleware);
   app.use(

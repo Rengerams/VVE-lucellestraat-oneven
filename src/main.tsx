@@ -3,6 +3,7 @@ import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary';
 import {FirebaseAuthProvider} from './contexts/FirebaseContext';
 import './index.css';
+import { apiUrl } from './utils/apiBase';
 
 // Tier 1 Demo Key quota & auth failure defense (must register before React render)
 (window as unknown as {gm_authFailure?: () => void}).gm_authFailure = () => {
@@ -65,11 +66,12 @@ window.addEventListener('securitypolicyviolation', (event) => {
     },
   });
   try {
+    const cspEndpoint = apiUrl('/api/security/csp-report');
     if (navigator.sendBeacon) {
       const blob = new Blob([payload], { type: 'application/csp-report' });
-      navigator.sendBeacon('/api/security/csp-report', blob);
+      navigator.sendBeacon(cspEndpoint, blob);
     } else {
-      fetch('/api/security/csp-report', {
+      fetch(cspEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/csp-report' },
         body: payload,

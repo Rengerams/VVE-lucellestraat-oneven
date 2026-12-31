@@ -1,7 +1,12 @@
 {
   "version": 1,
+<<<<<<< HEAD
   "createdAt": "2026-12-30T22:25:02.975Z",
   "fileCount": 74,
+=======
+  "createdAt": "2026-12-30T23:06:57.737Z",
+  "fileCount": 77,
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
   "files": {
     "firebase.json": {
       "sha256": "a9e351a0641405146360c90e594b6769cf3cafc57999b330446fea51faa8b28a",
@@ -16,16 +21,26 @@
       "size": 1923
     },
     "package.json": {
+<<<<<<< HEAD
       "sha256": "2af5ddfa4ec9a12c138690301b1d39f8889085577a854698b64a7a3929977150",
       "size": 1895
+=======
+      "sha256": "d3b647c345a9a4b644ce919f244f004a0a88210e36acd0d2b13c5557eb7742f4",
+      "size": 1943
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "public/sw.js": {
       "sha256": "d531a1e7571ca6f8d494645c30114c7f718a622ee736ac86c7f36c0bad8e80da",
       "size": 2377
     },
     "server.ts": {
+<<<<<<< HEAD
       "sha256": "5fce4fae420e0cb2eea6ea85a951af73ff43e81a90d39d62b83ac416b7c754de",
       "size": 16889
+=======
+      "sha256": "92bc93dc7405b5f58550d624b5ef182c65b081240a5ae91c97c2aa21b8522f98",
+      "size": 17103
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "server/domainMonitor.ts": {
       "sha256": "9ed695269190aa8977673504c8821a7a2f06304e9fe63ca9808b2d64285ad13b",
@@ -43,9 +58,18 @@
       "sha256": "e569f0d70c9752579e3f31871f71b0c8f0f53a4ebacd446bcef4907ecbf25808",
       "size": 22118
     },
+    "src/ai/npcTalkClient.test.ts": {
+      "sha256": "84a1f8ab3103e98f0f08316b869fe44ba60c8fce3b4bd04100c6b0cfb699a429",
+      "size": 4101
+    },
     "src/ai/npcTalkClient.ts": {
+<<<<<<< HEAD
       "sha256": "88b92907e3b3b6aa2895d37295beecc364594fc05f5bb22016b0e55067ff317d",
       "size": 5587
+=======
+      "sha256": "3827def52a90863466a7fb5106e28479ab35fb62bacfcc7c0e012c26afd98b09",
+      "size": 18848
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/App.tsx": {
       "sha256": "d0218cfb79c34ce9e54c6dbe3cdb7df04e58502fe15dd4f0e5eb1f7045d37b6c",
@@ -116,8 +140,13 @@
       "size": 7249
     },
     "src/components/NpcAiDialog.tsx": {
+<<<<<<< HEAD
       "sha256": "6673744c803423507b22289876365262cc840f4bfd2dd5f8bcb03e4924062336",
       "size": 10533
+=======
+      "sha256": "0e00705e1cfa32fabad35f3b183ad195bd70315e603a015d3414dd11d3113d96",
+      "size": 10562
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/components/OwnerFeedbackSurvey.tsx": {
       "sha256": "964eeab54d02d366db2fd1e96943eb30831e61dff8f9b5d82ea0094132ad6661",
@@ -132,8 +161,13 @@
       "size": 19444
     },
     "src/components/SecurityAuditModal.tsx": {
+<<<<<<< HEAD
       "sha256": "e1ca322b71ff31ad4451f19324eb71fdc108c7ce98f638f46f63eb3fda488257",
       "size": 41622
+=======
+      "sha256": "0ae3a3404db92969a8b7d5467d5b891b3899176d8b4c5f439b7c7a1ba6284959",
+      "size": 41648
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/components/TimelineCalendar.tsx": {
       "sha256": "5d612f99a7deee540ae0784aa8b0839f417b467215f013463336cd71de428c7f",
@@ -144,8 +178,13 @@
       "size": 24409
     },
     "src/contexts/FirebaseContext.tsx": {
+<<<<<<< HEAD
       "sha256": "c27bef6f6009b25b19490544c964626253ae1e874c7bc072564432eea4e4e05e",
       "size": 3582
+=======
+      "sha256": "6e8feb8cff535b38ebc547d97355a752e7ebf5f969474b534a90fbee53fc1897",
+      "size": 3647
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/data/archiveStories.ts": {
       "sha256": "6bbd5751d17338c875bc89882feeecb4db61adb1468ea8fb8078b6f7441b3c52",
@@ -180,8 +219,13 @@
       "size": 3405
     },
     "src/firebaseAppCheck.ts": {
+<<<<<<< HEAD
       "sha256": "203ea3b48e70197e021259944411cf221a4c156f5116fa3848831d61ac40015d",
       "size": 4178
+=======
+      "sha256": "5bcad194a7d30a9ec4da7aa63fc845bcd488992a49bca23ea4dc4336e376c3c3",
+      "size": 4060
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/firebaseAuth.ts": {
       "sha256": "bfd43a9eef911063a98cdb34c3b63275ff310fc52c7d4726dac236110e82387d",
@@ -203,9 +247,18 @@
       "sha256": "fec5289768a39af63deee4d7598655abea2ba69819e1a0f39464f62f5c854811",
       "size": 28650
     },
+    "src/game/campaign.test.ts": {
+      "sha256": "31991798c94da8ee8e289186890ced652e989302b2169be12ca37f76670fac6b",
+      "size": 14320
+    },
     "src/game/campaign.ts": {
+<<<<<<< HEAD
       "sha256": "71e41d8a89653bc189460ebf532f9bedb3b9243d3073d31676925103f626f8d1",
       "size": 10849
+=======
+      "sha256": "fced4d76db7b3b8841d0fbb3d8648fc8dcc2ebf95ec4c304f30d726689f6f3c2",
+      "size": 14819
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/game/carFactory.ts": {
       "sha256": "3c948ac8f952a08552fa3ce5a0a62b8e90303b1100cad7541ff6a1a556e5cc24",
@@ -224,8 +277,13 @@
       "size": 9566
     },
     "src/game/GameCanvas.tsx": {
+<<<<<<< HEAD
       "sha256": "8cb4506265d08bbf86a3473ce890c5957c447959dd1b91d10b7cd92b3ca5a15b",
       "size": 157964
+=======
+      "sha256": "3ede7466e59cf51fb4a769b2103fee99c4922d9abd6d203a27f80203a68217e1",
+      "size": 154314
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/game/gameData.ts": {
       "sha256": "92a373fc677af8597ce3525cf22342e6867844437b8d6277bb03d18b90a98f57",
@@ -272,16 +330,30 @@
       "size": 4041
     },
     "src/main.tsx": {
+<<<<<<< HEAD
       "sha256": "8c5271744fdcb45c5914b520736e1dd8133283a612fb8833bcf66709afddad73",
       "size": 2848
+=======
+      "sha256": "3ba44e13c4a0ccd0a944075ef8222c5b8969fbc72fe5dd64de27c6caf9962179",
+      "size": 2838
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/types/dossier.ts": {
       "sha256": "6b164e75ba67b7ce7e4320cb0ad2d2ee2ead50f016a9c9e51aac99af68d18953",
       "size": 1737
     },
+    "src/utils/apiBase.ts": {
+      "sha256": "374fb5c04f064896e9300bb4110b2589e057996a74ed5e74de5e57c5f0bfb406",
+      "size": 777
+    },
     "src/utils/assetUrl.ts": {
+<<<<<<< HEAD
       "sha256": "ffd8cf85ad928e06e1234d28bd20005cc23dbea2d8b1e5ce898f39ca0cb6aaa6",
       "size": 705
+=======
+      "sha256": "aa1004b958aadc71bc4dd891c53a44725820ba0b7d542fa1adf7ba0db1b0468d",
+      "size": 691
+>>>>>>> 45e4b828c4d9ec16b04015e6a6afc414ce39b288
     },
     "src/utils/deadlines.ts": {
       "sha256": "bdbbae770facf7046c121f868506c8191307a0691b485852f2bfa3fa9b20aa25",

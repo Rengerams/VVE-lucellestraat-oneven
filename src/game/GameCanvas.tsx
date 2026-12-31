@@ -57,13 +57,19 @@ function loadRecords(): GameRecords {
     if (!raw) return { bestScore: 0, bestTimeSeconds: null };
     const p = JSON.parse(raw) as Partial<GameRecords>;
     return {
-      bestScore: typeof p.bestScore === 'number' && Number.isFinite(p.bestScore) ? p.bestScore : 0,
+      bestScore:
+        typeof p.bestScore === 'number' && Number.isFinite(p.bestScore) && p.bestScore >= 0
+          ? Math.round(p.bestScore)
+          : 0,
       bestTimeSeconds:
-        typeof p.bestTimeSeconds === 'number' && Number.isFinite(p.bestTimeSeconds)
+        typeof p.bestTimeSeconds === 'number' &&
+        Number.isFinite(p.bestTimeSeconds) &&
+        p.bestTimeSeconds >= 0
           ? p.bestTimeSeconds
           : null,
     };
-  } catch {
+  } catch (err) {
+    console.warn('[records] Kon records niet laden uit localStorage:', err);
     return { bestScore: 0, bestTimeSeconds: null };
   }
 }
@@ -71,8 +77,8 @@ function loadRecords(): GameRecords {
 function saveRecords(records: GameRecords): void {
   try {
     window.localStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
-  } catch {
-    // Ignore storage errors
+  } catch (err) {
+    console.warn('[records] Kon records niet opslaan in localStorage:', err);
   }
 }
 
@@ -990,12 +996,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       lastEvent = `Opgeslagen voortgang geladen (${collectedSet.size}/${world.collectibles.length} stukken · ${score} ptn).`;
     }
 
+    let storageSaveWarned = false;
     const persistSavegame = (force = false) => {
       if (phaseRef.current !== 'playing') return;
       const now = performance.now();
       if (!force && now - lastSaveTime < 3500) return;
       lastSaveTime = now;
-      saveSavedGame({
+      const ok = saveSavedGame({
         version: 1,
         collectedIds: Array.from(collectedSet),
         score,
@@ -1014,6 +1021,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         },
         savedAt: new Date().toISOString(),
       });
+      if (!ok && !storageSaveWarned) {
+        storageSaveWarned = true;
+        lastEvent = 'Let op: voortgang kon lokaal niet worden opgeslagen (opslag geblokkeerd of vol).';
+      }
     };
 
     const computeNextGoal = (px: number, py: number, pz: number) => {
