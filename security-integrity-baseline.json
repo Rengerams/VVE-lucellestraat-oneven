@@ -1,303 +1,303 @@
 {
   "version": 1,
-  "createdAt": "2026-12-30T22:21:11.079Z",
+  "createdAt": "2026-12-30T22:25:02.975Z",
   "fileCount": 74,
   "files": {
     "firebase.json": {
-      "sha256": "b71fe465d78b8308f3c50a021cd7cab04ef9a7d2a4fde0c2869697c84f23b328",
-      "size": 335
+      "sha256": "a9e351a0641405146360c90e594b6769cf3cafc57999b330446fea51faa8b28a",
+      "size": 356
     },
     "firestore.rules": {
-      "sha256": "44d4c1b1111ac70368cde302546d8db056cfa70725fc34ac422d0691da11e41f",
-      "size": 12685
+      "sha256": "24bf9f7451075304ed9796afb7a15fffab7d20bbdae77b4479a24637965d094a",
+      "size": 13035
     },
     "index.html": {
-      "sha256": "ea6ff3f87cda347b90e6bcd2d34ec19bb1e77e45471d16923dfc3100428e4dd8",
-      "size": 1892
+      "sha256": "d11e368774dfb9da324c57d7c2fd76d06514321e61ae7ef0c76c4d2c91d9651f",
+      "size": 1923
     },
     "package.json": {
-      "sha256": "6012b6fb18cacde6c2bb66ea5fb7ac3e4815326858dedb318555f8d0db91914f",
-      "size": 1836
+      "sha256": "2af5ddfa4ec9a12c138690301b1d39f8889085577a854698b64a7a3929977150",
+      "size": 1895
     },
     "public/sw.js": {
-      "sha256": "af85990c467df8a804f9558cf582e0330f3d07f4c4c1dc265446cce6a5e793c6",
-      "size": 2302
+      "sha256": "d531a1e7571ca6f8d494645c30114c7f718a622ee736ac86c7f36c0bad8e80da",
+      "size": 2377
     },
     "server.ts": {
-      "sha256": "63c37c78e260d4a746831fd88968abd5bc7e0367d09265bee8089736c4bf2127",
-      "size": 16434
+      "sha256": "5fce4fae420e0cb2eea6ea85a951af73ff43e81a90d39d62b83ac416b7c754de",
+      "size": 16889
     },
     "server/domainMonitor.ts": {
-      "sha256": "817eb7b52cb2395d338a06bd2f4731c17ae0dff2b98cc512159ff31e19b6beae",
-      "size": 16404
+      "sha256": "9ed695269190aa8977673504c8821a7a2f06304e9fe63ca9808b2d64285ad13b",
+      "size": 16924
     },
     "server/integrityMonitor.ts": {
-      "sha256": "d3c46870c07c1b3ae693abb1f651e9d5e7983261b17b7575f9ac0cd99f57c082",
-      "size": 8199
+      "sha256": "103b4e0224f83d14a93725c3049cd38e36f0523bee404610bb900a02ecea7baa",
+      "size": 8457
     },
     "server/recaptchaEnterprise.ts": {
-      "sha256": "c0dddbfb879059c447f6fa4f2caac6c7e03bb726512e1afcd8f26c71a35a592b",
-      "size": 4535
+      "sha256": "4b91e941d9ad2b2f8836a1495d831e94ee6b6f4b3fd4131b2a633fbd13af7ea7",
+      "size": 4694
     },
     "server/securityAudit.ts": {
-      "sha256": "83878732be24ed7d30f23d5ef98e84fb56480be734711de750bc38bc1db15caa",
-      "size": 21496
+      "sha256": "e569f0d70c9752579e3f31871f71b0c8f0f53a4ebacd446bcef4907ecbf25808",
+      "size": 22118
     },
     "src/ai/npcTalkClient.ts": {
-      "sha256": "d30dc30ddbbaf404446025475bd7583d815aa9bfa700e6b8ef14e72dd822925a",
-      "size": 5431
+      "sha256": "88b92907e3b3b6aa2895d37295beecc364594fc05f5bb22016b0e55067ff317d",
+      "size": 5587
     },
     "src/App.tsx": {
-      "sha256": "22ff02c8190ad5966c8588c1420ea4a119f18ac25fe43194bd916be5c64421a1",
-      "size": 122655
+      "sha256": "d0218cfb79c34ce9e54c6dbe3cdb7df04e58502fe15dd4f0e5eb1f7045d37b6c",
+      "size": 125412
     },
     "src/components/AlvBossFight.tsx": {
-      "sha256": "5a517b3faa704b8613e008e566030336839101e4a0e0e1fb73f90582b56951c5",
-      "size": 35910
+      "sha256": "45d0b0d3d08f471a5000d7cd780c23c221acce99fb103527333bfe03eed7aaf2",
+      "size": 36797
     },
     "src/components/BuildingInteriorExplorer.tsx": {
-      "sha256": "e7446598648aae04e156becb926f6708aa64fe4c8cb8e9365c0315185ad991b7",
-      "size": 41125
+      "sha256": "b8d31fd301d3a76d7353bd552bebbdfcccc79fbd93fddce67c3d1bf2355d5ea9",
+      "size": 42011
     },
     "src/components/BuurtStuntModal.tsx": {
-      "sha256": "58731ca44221a0c62168b960a45aff97f5e3aa0a6bc29220a4f758fd9748110f",
-      "size": 90644
+      "sha256": "b7ec8000441a60adda21bdbd06d8f08e587b412f607dd8038bf2efc9f2d045de",
+      "size": 92673
     },
     "src/components/CinematicOverlay.tsx": {
-      "sha256": "6cfc8528a55e34a3832370fb15e689df911ef84220d6f5cb0f5dd868a1edcf13",
-      "size": 5087
+      "sha256": "f9e306b0c643a844cf78e3300c64eb36fe9b1c784e63e5d74703a766399ecb74",
+      "size": 5235
     },
     "src/components/DocumentsTracker.tsx": {
-      "sha256": "af87ca711deb417e09b64dcd8f0bdc9a28e61145af64c9008e0ceda40d2d09ee",
-      "size": 17347
+      "sha256": "47a60e2adcd1fee111c6183f623ce9c0c7d6e12f0b513f8182689c2ae39f2fd6",
+      "size": 17737
     },
     "src/components/DossierGallery.tsx": {
-      "sha256": "bc5e8fea81c65b155881e2defb24bd5cfcaeb91651ffb2361261e76d59dcf28e",
-      "size": 2574
+      "sha256": "4de259dacc9b5d059dbcede6008831a0332550a4fd6455c294b6d718ee397d00",
+      "size": 2649
     },
     "src/components/EpicIntro.tsx": {
-      "sha256": "4bde1fa17ca8b7581a1cb17a28afd85d3b9f9ce0e2d76fa065336c46b284961b",
-      "size": 41117
+      "sha256": "bceb95637365011995ffded8c1a8845500981263b63d0d2938b55f13f756f98a",
+      "size": 42076
     },
     "src/components/ErrorBoundary.tsx": {
-      "sha256": "11852f181440d5ddc062c83eecc1a9482117168cbad34a35a23ce22e2062dfda",
-      "size": 5174
+      "sha256": "c256a4038de1aabde81b2a4b42e1100bfe297eee5d4eaaec8637e34c847f83e0",
+      "size": 5321
     },
     "src/components/ForensicAuditView.tsx": {
-      "sha256": "97f9579103402ffae99c1b39a084b081d151ec081896e6660743cd2bf09b8809",
-      "size": 36187
+      "sha256": "19b1b0db5218baad7d100ca2f685e1f5dad91cbf5aede88344f9a29d347f15a4",
+      "size": 36985
     },
     "src/components/GameHud.tsx": {
-      "sha256": "8fc03ff0812760a4c5f26f2e4c16d74895ca3e768012d3b34f9a79d69573ce2f",
-      "size": 141043
+      "sha256": "740cda37e770cf92feea9b4614489c7c3ab259522fa52937533e1a30fb5defe0",
+      "size": 144076
     },
     "src/components/GeertRaceMiniGame.tsx": {
-      "sha256": "122ab6a51aeaaba1db2f215b2c6857731963d6518b0f4640e37a0694883256a9",
-      "size": 24959
+      "sha256": "b6a834a17010d68a9d1ac6cab278e6c4225d3fd95b1ac74b6bcf2cb07aa0f57c",
+      "size": 25557
     },
     "src/components/House231Interior.tsx": {
-      "sha256": "bfd24eac9afc2f1594f59e475ce132acbd6e16c77694e25f960c3876c5d372a2",
-      "size": 18480
+      "sha256": "e9d0aac08ab8c9f25d42911e16c419a2643c6628b43ce0fc428437c1b61bce95",
+      "size": 18965
     },
     "src/components/JustenReentranceOverlay.tsx": {
-      "sha256": "94ac54e6bff28ce6e87b69096a6c70730f9c3bac77b1c6cfc0569d5c7f033434",
-      "size": 11801
+      "sha256": "b3f40e7220d668902f5ee9f33efd3e34443589f9bf8e9a70e29c31bebfd3b77e",
+      "size": 12058
     },
     "src/components/LiveArenaHubModal.tsx": {
-      "sha256": "15aed231ca53aebb79287cad31cb8c5ba5568f7eccf08158e52ce73e78b8929f",
-      "size": 42472
+      "sha256": "ade0b154809dd7e2c6d8f3e583e7dc734da902cbc5c8f5e9e150deab4d6b94fd",
+      "size": 43499
     },
     "src/components/LucellestraatMap.tsx": {
-      "sha256": "e0539d33b4db31079fda36b6950f0f4e7180aa34ea83216d19589c45750f6c80",
-      "size": 16858
+      "sha256": "045c44e6d03054de5ad74ff609e9f2ffb87b30810eb3be27e89d86edd8c32c1d",
+      "size": 17337
     },
     "src/components/MiniGamePickerModal.tsx": {
-      "sha256": "01af1e6e9999b50973a3e628a75df00d42836cfc1e59ffb5cb704bdecdb3e6d4",
-      "size": 7057
+      "sha256": "61f58d2807b3d2fb8201161be8caa6bd37108106f5d1e4155bdd187f4fa0f27b",
+      "size": 7249
     },
     "src/components/NpcAiDialog.tsx": {
-      "sha256": "94f6ab4a9e58275d3f3764885ef87fee8f40535e70e2da75062d2b0a2d71e2c5",
-      "size": 10265
+      "sha256": "6673744c803423507b22289876365262cc840f4bfd2dd5f8bcb03e4924062336",
+      "size": 10533
     },
     "src/components/OwnerFeedbackSurvey.tsx": {
-      "sha256": "bb6419e8618662bdf16b9cc017f8a8ddd880d7d21a07c041d6b90e1d7b8dbdbe",
-      "size": 71000
+      "sha256": "964eeab54d02d366db2fd1e96943eb30831e61dff8f9b5d82ea0094132ad6661",
+      "size": 72694
     },
     "src/components/PWAControls.tsx": {
-      "sha256": "92a9476eafe95e8b836a53624c2fe3752c9beebf827275b96889a712f6e7b3f3",
-      "size": 4832
+      "sha256": "9bca8c64e87c5e4caf714264e1004fa11e782a88c7da85a3de8735947e391ebd",
+      "size": 4973
     },
     "src/components/QuorumCalculator.tsx": {
-      "sha256": "7e2065b80c5ca6f2a3118f28664094df20f40b8a291752dc82679881d755e1c9",
-      "size": 19030
+      "sha256": "6e9d75f05f20e121b02ac3e0f85d14f11a212b6626dd2067453af28ced97c974",
+      "size": 19444
     },
     "src/components/SecurityAuditModal.tsx": {
-      "sha256": "b324b865b21e793da5ec985bf5c325af273fab9c3d3f60de3d4fd2f9fb29e986",
-      "size": 40761
+      "sha256": "e1ca322b71ff31ad4451f19324eb71fdc108c7ce98f638f46f63eb3fda488257",
+      "size": 41622
     },
     "src/components/TimelineCalendar.tsx": {
-      "sha256": "f90bee09f97b4c9fa5ed2bdada46adbab1359696eaa3211484a2c626503dcff0",
-      "size": 16018
+      "sha256": "5d612f99a7deee540ae0784aa8b0839f417b467215f013463336cd71de428c7f",
+      "size": 16393
     },
     "src/components/VerificationRegistryPanel.tsx": {
-      "sha256": "86cba2e009d8233ba6cdeac11fefdd6f4dc5f6e1e5001cdf11e9b3975046bf5b",
-      "size": 23820
+      "sha256": "b999d0622bd82c99e882c5e9a1f03a1ec19ac09db425a94d1446bf284d9d103f",
+      "size": 24409
     },
     "src/contexts/FirebaseContext.tsx": {
-      "sha256": "14e615e50fadcff9f4348de8817e443797f3b58fc843cff0fd3d50f64e6dc2f1",
-      "size": 3475
+      "sha256": "c27bef6f6009b25b19490544c964626253ae1e874c7bc072564432eea4e4e05e",
+      "size": 3582
     },
     "src/data/archiveStories.ts": {
-      "sha256": "524085d0c282e278cf78ad15ef893b555deea7c872a03a2bdf9df0d168154df2",
-      "size": 21218
+      "sha256": "6bbd5751d17338c875bc89882feeecb4db61adb1468ea8fb8078b6f7441b3c52",
+      "size": 21576
     },
     "src/data/bingoData.ts": {
-      "sha256": "ebc9ca5091358100a4a1fefc91b3ef970bab559769e2e6d371ded267bf9a4065",
-      "size": 4863
+      "sha256": "36ea979ea2b07087924dc573db39b26496423a7e8542f1fd85ab23f46a25255a",
+      "size": 4964
     },
     "src/data/damagePhotos.ts": {
-      "sha256": "72c6b98d00970a78231d89b457f22c7eae58a2d953e3524d9e3cf0886066cd86",
-      "size": 2398
+      "sha256": "f245b16ba6c64d9adbca5cff87d3e7199dac3cc6c133282c94652bd59a204bc2",
+      "size": 2458
     },
     "src/data/diplomaData.ts": {
-      "sha256": "2854fbd8a4bc32eb4449dc39fed942e31c72da1a6cabbb8705d40033a87cf521",
-      "size": 5068
+      "sha256": "54bddffa2b275ccc0c7a5918f5807e374c3c01201c7d70738cf995ad909dc58b",
+      "size": 5205
     },
     "src/data/dossierData.ts": {
-      "sha256": "e055d9ecd1654e55a207280b49ce56bb24086aff5177d54c68ec2af05818c000",
-      "size": 7715
+      "sha256": "16ac8311b9caac535e56fbafd6aced2f049d04aeaa15fe46754a4d75476a3bc5",
+      "size": 7871
     },
     "src/data/forensicAuditData.ts": {
-      "sha256": "d0287f16fe22d10f414a222d724e0b8a97eed5484b3be10da706c132606b9664",
-      "size": 27712
+      "sha256": "c0751abc6715c0905c87a74813a7e36bced36fe862d8d445caeb8e17bb9ac9ae",
+      "size": 28339
     },
     "src/data/verificationDefaults.ts": {
-      "sha256": "03337497073b940ce2edc622354a4664f6d19e86f51a25adcd74b38afa7b3dcc",
-      "size": 10748
+      "sha256": "153b6bafb425fc62ed03c2c4f1357cde242cb970d713a09a243aa7c94a426d07",
+      "size": 10980
     },
     "src/firebase.ts": {
-      "sha256": "941d34f753a6f8506ddcd7077b6c8051cf2a307a39931d03061419066fc5cf43",
-      "size": 3285
+      "sha256": "47b7ee5c2bf4a20b913b142404d5d7c4c14a0e07cd7c65615fbce584954f31a8",
+      "size": 3405
     },
     "src/firebaseAppCheck.ts": {
-      "sha256": "c41da9911d66cbe71ffd09321eb5a6c4f8d496868d30e01d7c3a7f90ff8b5699",
-      "size": 4055
+      "sha256": "203ea3b48e70197e021259944411cf221a4c156f5116fa3848831d61ac40015d",
+      "size": 4178
     },
     "src/firebaseAuth.ts": {
-      "sha256": "e08e9cd1857d48aec0c062b94997efcb323fe7d04098944fbaf9ebf414cb911e",
-      "size": 958
+      "sha256": "bfd43a9eef911063a98cdb34c3b63275ff310fc52c7d4726dac236110e82387d",
+      "size": 990
     },
     "src/game/amsterdamGeo.ts": {
-      "sha256": "79cb6820fccef9c0119914346d3e178faf686f8215122dd56529d17356c47f08",
-      "size": 14258
+      "sha256": "8424d4f340015bef93de2ba80fddccac7dd78a9ee5ff6c02e65cfaf09fa917b5",
+      "size": 14803
     },
     "src/game/architecture.ts": {
-      "sha256": "1c6b2ed9f0b351ce360e1c8f622e9b87dbbbb540afe20d55cc3fbb4e6fee3254",
-      "size": 5275
+      "sha256": "a65aae939c8fe1f4c949b03dfab27974f1aeda6655a53c69e807b9b3477ba972",
+      "size": 5392
     },
     "src/game/audio.ts": {
-      "sha256": "4405b1d59e0253a3a0e8217a8d049232bb3845fd24affe387ae4cb74148c8418",
-      "size": 26138
+      "sha256": "4e55dc7f548234c75ea0689febd2cfe482a4165d86564510c6443afdc6e714e1",
+      "size": 26897
     },
     "src/game/buildingInteriors.ts": {
-      "sha256": "18729cf230da5784708a0681ec70f0334e095efbeb9dca9cf776cb354806f624",
-      "size": 27812
+      "sha256": "fec5289768a39af63deee4d7598655abea2ba69819e1a0f39464f62f5c854811",
+      "size": 28650
     },
     "src/game/campaign.ts": {
-      "sha256": "af6a187b207c0e2573f553593bccf2beb16d480457cb8e4e74344e34047c7114",
-      "size": 10525
+      "sha256": "71e41d8a89653bc189460ebf532f9bedb3b9243d3073d31676925103f626f8d1",
+      "size": 10849
     },
     "src/game/carFactory.ts": {
-      "sha256": "3320cdba09712b4803a1f2ca6b2790f4fae357e1ac2a8966420fe36824f39b9f",
-      "size": 15678
+      "sha256": "3c948ac8f952a08552fa3ce5a0a62b8e90303b1100cad7541ff6a1a556e5cc24",
+      "size": 16183
     },
     "src/game/carMission.ts": {
-      "sha256": "ea188767cff1708b29281eed111b520907e087e4487750691e0633af4a2fdb52",
-      "size": 14914
+      "sha256": "2268595b5d57e2985e1e9c930fc01be93e73fd686b487bc3ef024935a516d4dd",
+      "size": 15381
     },
     "src/game/characterGeometry.ts": {
-      "sha256": "af16d0b747f1c90ee35693074b1f08619f69d464e9298ebb6558cf70a4c4f3e5",
-      "size": 2906
+      "sha256": "39fd8fb3e60bc4878929687e215cdc3a08aa84813dd3e2967539d6195119b0b3",
+      "size": 2980
     },
     "src/game/fx.ts": {
-      "sha256": "3483b7d69df9878903210818d6788928abfe3318da43288e1d4776cf153399de",
-      "size": 9237
+      "sha256": "f77af46db80973776b2c38af9c6c2f5b9ab9d5d7bb80a753d077ec949ea60f24",
+      "size": 9566
     },
     "src/game/GameCanvas.tsx": {
-      "sha256": "36ab9ba2b69a6580e18cc1345fc1793357294ceb6e56a460798ef4091d79e6b0",
-      "size": 153843
+      "sha256": "8cb4506265d08bbf86a3473ce890c5957c447959dd1b91d10b7cd92b3ca5a15b",
+      "size": 157964
     },
     "src/game/gameData.ts": {
-      "sha256": "e617a19f76edd4f5771ff9c1e5bef55f4b924c3db64eb5f6afbfa2c27da4a9ea",
-      "size": 26083
+      "sha256": "92a373fc677af8597ce3525cf22342e6867844437b8d6277bb03d18b90a98f57",
+      "size": 26703
     },
     "src/game/npcBuilder.ts": {
-      "sha256": "295c53cf5de6817c58800610e2485124bb3a39a776406bca00375bdaa788efa1",
-      "size": 10944
+      "sha256": "79cf525e9e3454f26d1bd36548d6cd344c776d0f527a10c52cac130609e6d6ba",
+      "size": 11275
     },
     "src/game/npcData.ts": {
-      "sha256": "d84c38c861eacd06aeda8f812e76150e56ccc8da52a995b82f7660562040fab4",
-      "size": 7270
+      "sha256": "ee01cc4642120a5bbf0ae4616d502b8a3dc0e7cbe922c4b41038669e8ae00f07",
+      "size": 7493
     },
     "src/game/rainReflection.ts": {
-      "sha256": "27346aa02e8e298abe71e0467fe7633ca41f3d4efd7faddcad0bf611501fbc99",
-      "size": 3441
+      "sha256": "60fac009645558081387fca1ea4e7aba7a358aac199a7341677f8b8e0f7c3672",
+      "size": 3525
     },
     "src/game/streetGraphics.ts": {
-      "sha256": "00f3885e461677efb64afc44e2f812d02088933088d641b115299320bb0d604e",
-      "size": 5916
+      "sha256": "b0a4fc47b885c97c229427afacbfa92d432a8626ca908277cf3473e4a1332df2",
+      "size": 6058
     },
     "src/game/streetLife.ts": {
-      "sha256": "f832f5724661b60ba4f4934c5df3289c7fb344a5b6715af9e21087bed1b79c9c",
-      "size": 48440
+      "sha256": "2c54a916c843950251aa1924cc31780a7c284e2d195a8482f79944fd08b56e5b",
+      "size": 49796
     },
     "src/game/surroundingWorld.ts": {
-      "sha256": "91da06ba73b2e6c35ce921fd068d1a38bf83abf04aaeb3417522c6401eaccd7b",
-      "size": 55431
+      "sha256": "29f5d93b064397cb101b063076a2dafe1fb2df6aefcd772f36b4294c13c93d87",
+      "size": 56955
     },
     "src/game/textures.ts": {
-      "sha256": "85976aecd3a0126ba81fabb2a3ff0f041934cfc017ec44f5b5e1d7a60efa0c83",
-      "size": 17118
+      "sha256": "ea5a9c76dac5ca942582c7d804fe5cac5f8150432a805acc9dff016aa827ddee",
+      "size": 17634
     },
     "src/game/worldBuilder.ts": {
-      "sha256": "045d4d22d209d71ab019cf08e7c6f7fd5313bdbca252139af2697b7f962da43c",
-      "size": 126665
+      "sha256": "09121526639e6e8944b1f3cd230bb9dac58df09d012b9046783fc25ec9ab48f5",
+      "size": 130059
     },
     "src/hooks/useSafeTimers.ts": {
-      "sha256": "fc998a49fc2642e783c24aa248bc784e1f711c12cad75bde5cb6af1ec8639cbe",
-      "size": 940
+      "sha256": "d119c66b8de1216fe090d5797cfc5ac94387b8a9c660665684a9f5ec05cd748f",
+      "size": 974
     },
     "src/index.css": {
-      "sha256": "914c5b4b1d6fb381a38060b3a4104d705741189b0263279d5dddbb9353c422e8",
-      "size": 3875
+      "sha256": "19fd4e39052f918274ad0b2fb671fbda8a23042ad7f589e1b87bbbabc703130a",
+      "size": 4041
     },
     "src/main.tsx": {
-      "sha256": "21d17df50ceaa0df174a1994f5052cb29eb0c511266858b23ca3939b1ecbd71a",
-      "size": 2766
+      "sha256": "8c5271744fdcb45c5914b520736e1dd8133283a612fb8833bcf66709afddad73",
+      "size": 2848
     },
     "src/types/dossier.ts": {
-      "sha256": "41f0d8b97c25086f21b20997cf7e449d30ce76dc964ada4e599fcee353403a6b",
-      "size": 1668
+      "sha256": "6b164e75ba67b7ce7e4320cb0ad2d2ee2ead50f016a9c9e51aac99af68d18953",
+      "size": 1737
     },
     "src/utils/assetUrl.ts": {
-      "sha256": "452d9d0aae58ca941123a4b1aa7e8e77b3d5ff5625c3485f1ad731602afbcc87",
-      "size": 690
+      "sha256": "ffd8cf85ad928e06e1234d28bd20005cc23dbea2d8b1e5ce898f39ca0cb6aaa6",
+      "size": 705
     },
     "src/utils/deadlines.ts": {
-      "sha256": "995bc705e27dba8e0393e73d8ef03235272231a96d3f7dc12233887b1c7c4d11",
-      "size": 3552
+      "sha256": "bdbbae770facf7046c121f868506c8191307a0691b485852f2bfa3fa9b20aa25",
+      "size": 3672
     },
     "src/utils/safeUrl.ts": {
-      "sha256": "71a33bdf2311258ddcdedd8ee96a479c408a8a76730399049c0c060b421902dd",
-      "size": 630
+      "sha256": "76f25899447b5bc6851bc067a6fa91bfe4c4c382abde5bbfe777693458275a84",
+      "size": 649
     },
     "vercel.json": {
-      "sha256": "89d45bd004d0f842da1bd0f703d4df73adcbccf10f417aa15fac08e2437d8248",
-      "size": 2027
+      "sha256": "5224a1afaef2a41b3c77c7e509c2b98a56b1e9e4bd28051ae92c3bb5d7ec49e8",
+      "size": 2066
     },
     "vite.config.ts": {
-      "sha256": "b8f16512c4b87146875cb04ab1e2d40717acbf310cd9e62f5e0ae2b825cf1b79",
-      "size": 3415
+      "sha256": "9fa413af0c955e06ff5a7e9a001e7ff9c1191c30bce69db2b6df78a1ceb39439",
+      "size": 3518
     }
   }
 }
