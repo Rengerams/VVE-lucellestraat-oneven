@@ -362,10 +362,10 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
             backgroundRepeat: 'repeat-y',
           }}
         />
-        <span className="pointer-events-none absolute right-2 top-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300">
+        <span className="pointer-events-none absolute right-2 top-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
           NR. 35
         </span>
-        <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-slate-400">
+        <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-200">
           NR. 1
         </span>
 
@@ -396,7 +396,7 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
               <span className="absolute -bottom-1.5 right-1.5 h-3 w-3 rounded-full border border-slate-400 bg-black" />
             </div>
             {activeCheat && (
-              <span className="animate-bounce rounded bg-red-600 px-1.5 py-0.5 font-mono text-[9px] font-black text-white shadow">
+              <span className="animate-bounce rounded bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white shadow">
                 VALS!
               </span>
             )}
@@ -447,10 +447,10 @@ export const GeertRaceMiniGame: React.FC<GeertRaceMiniGameProps> = ({ onWin }) =
               exit={{ opacity: 0 }}
               className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-slate-100 text-slate-900"
             >
-              <p className="font-mono text-xs font-black uppercase tracking-widest text-slate-500">
+              <p className="font-mono text-xs font-bold uppercase tracking-widest text-slate-700">
                 NOTULEN BLADZIJDE 4
               </p>
-              <p className="mt-1 text-lg font-black italic text-slate-400">
+              <p className="mt-1 text-lg font-bold italic text-slate-600">
                 (Bewust minimalistisch leeg!)
               </p>
             </motion.div>

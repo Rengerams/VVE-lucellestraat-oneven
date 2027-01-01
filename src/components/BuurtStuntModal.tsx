@@ -502,6 +502,9 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   const [charge, setCharge] = useState(8);
   const chargeRef = useRef(8);
   const [taps, setTaps] = useState(0);
+  const [crankAngle, setCrankAngle] = useState(0);
+  const [crankTurbo, setCrankTurbo] = useState(false);
+  const lastTapRef = useRef(0);
   useEffect(() => {
     chargeRef.current = charge;
   }, [charge]);
@@ -519,6 +522,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
   // --- Stunt 5: Standleiding & De Enkele Baksteen ---
   const [standIdx, setStandIdx] = useState(0);
+  const [standPhotoZoom, setStandPhotoZoom] = useState(false);
   const [standFeedback, setStandFeedback] = useState(
     'Markeer alle 3 de afwijkingen in de opengehakte schacht bij 23-1!'
   );
@@ -528,6 +532,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
   const [rodAngle, setRodAngle] = useState(6);
   const [rodHoldSec, setRodHoldSec] = useState(0);
   const [rodEvent, setRodEvent] = useState('Houd de losse zwarte roede 5 seconden recht!');
+  const [rodNudgeFlash, setRodNudgeFlash] = useState<-1 | 0 | 1>(0);
   const rodAngleRef = useRef(6);
   const rodVelRef = useRef(0.35);
   const rodHoldRef = useRef(0);
@@ -711,10 +716,16 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
 
   const handleDynamoTap = useCallback(() => {
     if (wonRef.current) return;
-    gameAudio.playTick(500 + chargeRef.current * 4);
+    const now = performance.now();
+    const fast = lastTapRef.current > 0 && now - lastTapRef.current < 240;
+    lastTapRef.current = now;
+    setCrankTurbo(fast);
+    setCrankAngle((a) => a + (fast ? 68 : 45));
+    gameAudio.playTick(500 + chargeRef.current * 4 + (fast ? 110 : 0));
     setTaps((t) => t + 1);
     setCharge((prev) => {
-      const next = Math.min(100, prev + 11.5);
+      const gain = fast ? 14.5 : 11.5;
+      const next = Math.min(100, prev + gain);
       chargeRef.current = next;
       if (next >= 100) {
         finishStunt(180);
@@ -784,11 +795,16 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
     [finishStunt, scheduleTimeout, standIdx]
   );
 
-  const handleRodNudge = useCallback((dir: -1 | 1) => {
-    if (wonRef.current) return;
-    gameAudio.playTick(dir < 0 ? 440 : 520);
-    rodVelRef.current += dir * 2.9;
-  }, []);
+  const handleRodNudge = useCallback(
+    (dir: -1 | 1) => {
+      if (wonRef.current) return;
+      gameAudio.playTick(dir < 0 ? 440 : 520);
+      rodVelRef.current += dir * 2.9;
+      setRodNudgeFlash(dir);
+      scheduleTimeout(() => setRodNudgeFlash(0), 140);
+    },
+    [scheduleTimeout]
+  );
 
   const handleBingoClick = useCallback(
     (squareId: number) => {
@@ -1233,26 +1249,68 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">SPATIE</kbd> of klikken.
             </p>
 
-            <div className="flex flex-col items-center gap-3 py-2 [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:gap-4 [@media(max-height:520px)]:py-0.5">
-              <div
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-white/25 transition-colors [@media(max-height:520px)]:h-14 [@media(max-height:520px)]:w-14"
-                style={{
-                  backgroundColor: charge >= 100 ? '#fde047' : `rgba(250, 204, 21, ${0.08 + charge / 140})`,
-                  boxShadow: charge > 35 ? `0 0 ${Math.round(charge * 0.4)}px #fde047` : 'none',
-                }}
-              >
-                <span className="font-mono text-lg font-black text-black [@media(max-height:520px)]:text-sm">
-                  {Math.round(charge)}%
+            {/* Dark cellar lighting stage */}
+            <div
+              className="relative flex flex-col items-center gap-4 overflow-hidden rounded-xl border border-white/15 p-4 transition-colors duration-150 sm:flex-row [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:gap-3 [@media(max-height:520px)]:p-2.5"
+              style={{
+                background: `radial-gradient(circle at 22% 50%, rgba(253,224,71,${Math.min(
+                  0.36,
+                  0.04 + charge / 300
+                )}) 0%, rgba(15,23,42,0.95) 72%)`,
+              }}
+            >
+              {/* Glowing bulb + rotating dynamo handle */}
+              <div className="relative flex h-24 w-24 shrink-0 items-center justify-center [@media(max-height:520px)]:h-16 [@media(max-height:520px)]:w-16">
+                <div
+                  className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/25 transition-all duration-100 [@media(max-height:520px)]:h-14 [@media(max-height:520px)]:w-14"
+                  style={{
+                    backgroundColor:
+                      charge >= 100
+                        ? '#fde047'
+                        : `rgba(250, 204, 21, ${0.1 + charge / 130})`,
+                    boxShadow:
+                      charge > 20
+                        ? `0 0 ${Math.round(charge * 0.55)}px rgba(253,224,71,0.85)`
+                        : 'none',
+                  }}
+                >
+                  <span className="font-mono text-lg font-black text-slate-950 [@media(max-height:520px)]:text-sm">
+                    {Math.round(charge)}%
+                  </span>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-1 -top-1 flex h-8 w-8 items-center justify-center rounded-full border border-amber-300/60 bg-[#0b1019] text-amber-300 shadow transition-transform duration-150"
+                  style={{ transform: `rotate(${crankAngle}deg)` }}
+                >
+                  <span className="h-1 w-4 rounded bg-amber-300" />
                 </span>
               </div>
+
               <div className="w-full space-y-2 [@media(max-height:520px)]:space-y-1">
-                <div className="h-5 w-full overflow-hidden rounded-full border-2 border-white/25 bg-slate-900 [@media(max-height:520px)]:h-4">
+                <div className="flex items-center justify-between font-mono text-[10px] text-slate-300">
+                  <span>{charge >= 100 ? 'VOL LICHT!' : crankTurbo ? 'TURBO-ZWENGEL!' : 'HOUD TEMPO'}</span>
+                  <span className={crankTurbo ? 'font-bold text-amber-300' : 'text-slate-400'}>
+                    {crankTurbo ? '+14,5% / klik' : '+11,5% / klik'}
+                  </span>
+                </div>
+                <div className="relative h-5 w-full overflow-hidden rounded-full border-2 border-white/25 bg-slate-950 [@media(max-height:520px)]:h-4">
                   <div
-                    className="h-full bg-amber-400 transition-all duration-75"
+                    className={`h-full transition-all duration-75 ${
+                      charge >= 100 ? 'bg-emerald-400' : 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-200'
+                    }`}
                     style={{ width: `${charge}%` }}
                   />
+                  {[25, 50, 75].map((tick) => (
+                    <span
+                      key={tick}
+                      aria-hidden="true"
+                      className="absolute inset-y-0 w-px bg-black/45"
+                      style={{ left: `${tick}%` }}
+                    />
+                  ))}
                 </div>
-                <p className="text-center font-mono text-[11px] text-slate-300 [@media(max-height:520px)]:text-left">
+                <p className="text-center font-mono text-[11px] text-slate-300 sm:text-left">
                   VvE-stroom verbruikt: <strong className="text-emerald-300">0,00 Watt</strong> · Zwengels: {taps}
                 </p>
               </div>
@@ -1262,7 +1320,7 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
               type="button"
               onClick={handleDynamoTap}
               disabled={won}
-              className="w-full rounded-lg border-2 border-black bg-amber-400 py-3.5 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
+              className="w-full cursor-pointer rounded-lg border-2 border-black bg-amber-400 py-3.5 text-base font-black uppercase tracking-wide text-black shadow-[4px_4px_0px_#000] transition-transform hover:bg-amber-300 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2 [@media(max-height:520px)]:text-sm"
             >
               {won
                 ? alreadyCompleted
@@ -1401,10 +1459,26 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
         {stuntId === 'stunt-standleiding-baksteen' && (
           <div className="mt-4 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
             <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-orange-300">
-              <span>
-                Afwijking {Math.min(standIdx + 1, STANDLEIDING_FINDINGS.length)} /{' '}
-                {STANDLEIDING_FINDINGS.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <span>
+                  Afwijking {Math.min(standIdx + 1, STANDLEIDING_FINDINGS.length)} /{' '}
+                  {STANDLEIDING_FINDINGS.length}
+                </span>
+                <span className="flex gap-1" aria-hidden="true">
+                  {STANDLEIDING_FINDINGS.map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`h-2 w-5 rounded-full transition-colors ${
+                        won || idx < standIdx
+                          ? 'bg-emerald-400'
+                          : idx === standIdx
+                          ? 'bg-orange-400'
+                          : 'bg-white/15'
+                      }`}
+                    />
+                  ))}
+                </span>
+              </div>
               <span>Offerte vs. Schacht 23-1</span>
             </div>
 
@@ -1418,14 +1492,28 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 className="space-y-4 [@media(max-height:520px)]:space-y-2"
               >
-                <div className="flex flex-col gap-3 rounded-lg border-2 border-orange-500/40 bg-slate-900 p-3 sm:flex-row sm:items-center [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-2.5 [@media(max-height:520px)]:p-2">
-                  <img
-                    src={assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG')}
-                    alt="Opengehakte standleiding-schacht bij 23-1 met enkele rode baksteen"
-                    loading="lazy"
-                    decoding="async"
-                    className="h-32 w-full shrink-0 rounded border border-white/15 object-cover sm:w-28 [@media(max-height:520px)]:h-20 [@media(max-height:520px)]:w-20"
-                  />
+                <div className="flex flex-col gap-3 rounded-xl border border-orange-400/45 bg-slate-900/95 p-3 sm:flex-row sm:items-center [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-2.5 [@media(max-height:520px)]:p-2">
+                  <button
+                    type="button"
+                    onClick={() => setStandPhotoZoom((z) => !z)}
+                    title={standPhotoZoom ? 'Klik om te verkleinen' : 'Klik om in te zoomen op IMG_6829'}
+                    className={`relative shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/20 transition-all ${
+                      standPhotoZoom ? 'h-48 w-full sm:h-44 sm:w-44' : 'h-32 w-full sm:w-28 [@media(max-height:520px)]:h-20 [@media(max-height:520px)]:w-20'
+                    }`}
+                  >
+                    <img
+                      src={assetUrl('/assets/aistudio/IMG_6829_296e93d1.JPG')}
+                      alt="Opengehakte standleiding-schacht bij 23-1 met enkele rode baksteen"
+                      loading="lazy"
+                      decoding="async"
+                      className={`h-full w-full object-cover transition-transform duration-200 ${
+                        standPhotoZoom ? 'scale-125' : 'scale-100 hover:scale-105'
+                      }`}
+                    />
+                    <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] text-amber-200">
+                      {standPhotoZoom ? '−' : 'ZOOM'}
+                    </span>
+                  </button>
                   <div className="min-w-0">
                     <p className="font-mono text-[11px] uppercase tracking-wider text-orange-300">
                       {STANDLEIDING_FINDINGS[standIdx].ref}
@@ -1474,93 +1562,133 @@ export const BuurtStuntModal: React.FC<BuurtStuntModalProps> = ({
             )}
             </AnimatePresence>
 
-            <p className="text-center text-xs font-semibold text-amber-200">{standFeedback}</p>
+            <p className="rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 text-center text-xs font-semibold text-amber-200">
+              {standFeedback}
+            </p>
           </div>
         )}
 
         {/* STUNT 6: GORDIJNRAIL-BALANS 23-1 */}
-        {stuntId === 'stunt-gordijnrail-23-1' && (
-          <div className="mt-4 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
-            <p className="text-sm text-slate-200 [@media(max-height:520px)]:text-xs">
-              Gebruik <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">←</kbd>{' '}
-              / <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">→</kbd> (of de
-              knoppen) om de gordijnrail <strong>5,0 seconden</strong> binnen de groene zone
-              waterpas te houden!
-            </p>
+        {stuntId === 'stunt-gordijnrail-23-1' && (() => {
+          const isLevel = Math.abs(rodAngle) <= 13;
+          const isWarning = !isLevel && Math.abs(rodAngle) <= 26;
+          const bubblePct = Math.max(8, Math.min(92, 50 + (rodAngle / 42) * 42));
+          return (
+            <div className="mt-4 space-y-4 [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:space-y-2">
+              <p className="text-sm text-slate-200 [@media(max-height:520px)]:text-xs">
+                Gebruik <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">←</kbd>{' '}
+                / <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">→</kbd> (of de
+                knoppen) om de gordijnrail <strong>5,0 seconden</strong> binnen de groene zone
+                waterpas te houden!
+              </p>
 
-            {/* Visual window cutout + real photo backdrop + tilting curtain rod */}
-            <div className="relative flex h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-white/20 bg-stone-900 [@media(max-height:520px)]:h-28">
-              <img
-                src={assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG')}
-                alt="Gestripte betonstrook en gordijnroede boven het kozijn bij 23-1"
-                loading="lazy"
-                decoding="async"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-black/35" />
-              {/* Orange lintel strip */}
-              <div className="absolute inset-x-0 bottom-8 h-2.5 bg-orange-600/90 [@media(max-height:520px)]:bottom-6 [@media(max-height:520px)]:h-2" />
-              <div className="absolute inset-x-0 bottom-0 h-8 border-t-4 border-white bg-slate-200/95 text-center text-[11px] font-black leading-7 text-slate-800 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:border-t-2 [@media(max-height:520px)]:leading-5">
-                KUNSTSTOF KOZIJN 23-1
-              </div>
-
-              {/* Tilting curtain rod */}
+              {/* Visual window cutout + real photo backdrop + spirit level + tilting curtain rod */}
               <div
-                className="relative z-10 flex w-4/5 items-center justify-between rounded-full bg-slate-950 px-3 py-2 shadow-lg ring-2 ring-white/20 transition-transform duration-75"
-                style={{ transform: `rotate(${rodAngle}deg)` }}
+                className={`relative flex h-48 w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 bg-stone-900 transition-colors [@media(max-height:520px)]:h-28 ${
+                  isLevel
+                    ? 'border-emerald-400/75'
+                    : isWarning
+                    ? 'border-amber-400/75'
+                    : 'border-rose-500/85'
+                }`}
               >
-                <span className="h-3 w-3 rounded-full bg-amber-300" />
-                <span className="font-mono text-[11px] font-bold text-slate-200">
-                  {Math.round(rodAngle)}° {Math.abs(rodAngle) <= 13 ? '· WATERPAS!' : '· SCHEEF!'}
-                </span>
-                <span className="h-3 w-3 rounded-full bg-amber-300" />
-              </div>
-
-              {won && (
-                <div className="absolute inset-0 z-20 flex items-center justify-center bg-emerald-600/90 text-center">
-                  <p className="text-2xl font-black text-white">
-                    {alreadyCompleted ? 'WATERPAS! (OEFENRONDE)' : 'WATERPAS! +200 BONUS!'}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Hold progress bar */}
-            <div className="space-y-1">
-              <div className="flex justify-between font-mono text-[11px] text-slate-300">
-                <span>{rodEvent}</span>
-                <strong className={Math.abs(rodAngle) <= 13 ? 'text-emerald-300' : 'text-rose-300'}>
-                  {rodHoldSec.toFixed(1)}s / 5.0s
-                </strong>
-              </div>
-              <div className="h-4 w-full overflow-hidden rounded-full border-2 border-white/20 bg-slate-900 [@media(max-height:520px)]:h-3">
-                <div
-                  className="h-full bg-emerald-400 transition-all duration-75"
-                  style={{ width: `${Math.min(100, (rodHoldSec / 5) * 100)}%` }}
+                <img
+                  src={assetUrl('/assets/aistudio/IMG_6834_4deccd60.JPG')}
+                  alt="Gestripte betonstrook en gordijnroede boven het kozijn bij 23-1"
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
                 />
+                <div className="pointer-events-none absolute inset-0 bg-black/38" />
+
+                {/* Live Spirit-Level (Waterpas) Tube */}
+                <div className="absolute top-3 left-1/2 z-10 w-52 -translate-x-1/2 rounded-full border border-white/25 bg-[#0b1019]/88 px-2 py-1 backdrop-blur-sm">
+                  <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-1/2 w-[31%] -translate-x-1/2 border-x border-emerald-300/70 bg-emerald-500/25"
+                    />
+                    <div
+                      className={`absolute top-0.5 h-2 w-4 -translate-x-1/2 rounded-full transition-all duration-75 ${
+                        isLevel ? 'bg-emerald-300 shadow-[0_0_8px_#6ee7b7]' : 'bg-rose-400'
+                      }`}
+                      style={{ left: `${bubblePct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Orange lintel strip */}
+                <div className="absolute inset-x-0 bottom-8 h-2.5 bg-orange-600/90 [@media(max-height:520px)]:bottom-6 [@media(max-height:520px)]:h-2" />
+                <div className="absolute inset-x-0 bottom-0 h-8 border-t-4 border-white bg-slate-200/95 text-center text-[11px] font-black leading-7 text-slate-800 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:border-t-2 [@media(max-height:520px)]:leading-5">
+                  KUNSTSTOF KOZIJN 23-1
+                </div>
+
+                {/* Tilting curtain rod */}
+                <div
+                  className={`relative z-10 flex w-4/5 items-center justify-between rounded-full bg-slate-950 px-3 py-2 shadow-lg ring-2 transition-transform duration-75 ${
+                    isLevel ? 'ring-emerald-400/75' : isWarning ? 'ring-amber-400/75' : 'ring-rose-500/80'
+                  }`}
+                  style={{ transform: `rotate(${rodAngle}deg)` }}
+                >
+                  <span className="h-3 w-3 rounded-full bg-amber-300" />
+                  <span className={`font-mono text-[11px] font-bold ${isLevel ? 'text-emerald-200' : 'text-rose-200'}`}>
+                    {Math.round(rodAngle)}° {isLevel ? '· WATERPAS!' : '· SCHEEF!'}
+                  </span>
+                  <span className="h-3 w-3 rounded-full bg-amber-300" />
+                </div>
+
+                {won && (
+                  <div className="absolute inset-0 z-20 flex items-center justify-center bg-emerald-600/90 text-center">
+                    <p className="text-2xl font-black text-white">
+                      {alreadyCompleted ? 'WATERPAS! (OEFENRONDE)' : 'WATERPAS! +200 BONUS!'}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Hold progress bar */}
+              <div className="space-y-1">
+                <div className="flex justify-between font-mono text-[11px] text-slate-300">
+                  <span>{rodEvent}</span>
+                  <strong className={isLevel ? 'text-emerald-300' : 'text-rose-300'}>
+                    {rodHoldSec.toFixed(1)}s / 5.0s
+                  </strong>
+                </div>
+                <div className="h-4 w-full overflow-hidden rounded-full border-2 border-white/20 bg-slate-900 [@media(max-height:520px)]:h-3">
+                  <div
+                    className={`h-full transition-all duration-75 ${
+                      isLevel ? 'bg-emerald-400' : 'bg-amber-400'
+                    }`}
+                    style={{ width: `${Math.min(100, (rodHoldSec / 5) * 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 [@media(max-height:520px)]:gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleRodNudge(-1)}
+                  disabled={won}
+                  className={`cursor-pointer rounded-lg border-2 border-black py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] transition active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2 ${
+                    rodNudgeFlash === -1 ? 'bg-emerald-300' : 'bg-rose-400 hover:bg-rose-300'
+                  }`}
+                >
+                  ← Duw Links
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRodNudge(1)}
+                  disabled={won}
+                  className={`cursor-pointer rounded-lg border-2 border-black py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] transition active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2 ${
+                    rodNudgeFlash === 1 ? 'bg-emerald-300' : 'bg-rose-400 hover:bg-rose-300'
+                  }`}
+                >
+                  Duw Rechts →
+                </button>
               </div>
             </div>
-
-            <div className="grid grid-cols-2 gap-3 [@media(max-height:520px)]:gap-2">
-              <button
-                type="button"
-                onClick={() => handleRodNudge(-1)}
-                disabled={won}
-                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2"
-              >
-                ← Duw Links
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRodNudge(1)}
-                disabled={won}
-                className="rounded-lg border-2 border-black bg-rose-400 py-3 text-sm font-black uppercase text-black shadow-[3px_3px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 [@media(max-height:520px)]:py-2"
-              >
-                Duw Rechts →
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* STUNT 7: JVB ANTWOORD-BINGO */}
         {stuntId === 'stunt-pet-en-website' && (

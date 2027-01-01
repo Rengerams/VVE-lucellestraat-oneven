@@ -1942,7 +1942,7 @@ export default function App() {
             </div>
           </header>
 
-          <main className="mx-auto max-w-[1200px] py-8 safe-px-6">
+          <main className="mx-auto max-w-[1200px] py-5 safe-px-6">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeTab}
@@ -1967,7 +1967,7 @@ export default function App() {
                 }
               >
                 {activeTab === 'stukken' && (
-                  <div className="space-y-8">
+                  <div className="space-y-5">
                     <QuorumCalculator
                       calc={quorumCalc}
                       onChange={setQuorumCalc}
@@ -2602,7 +2602,7 @@ export default function App() {
             )}
               </motion.div>
             </AnimatePresence>
-            <footer className="mt-12 flex flex-col gap-3 border-t border-stone-200 pt-5 text-xs leading-relaxed text-stone-500 sm:flex-row sm:items-start sm:justify-between">
+            <footer className="mt-8 flex flex-col gap-3 border-t border-stone-200 pt-4 text-xs leading-relaxed text-stone-500 sm:flex-row sm:items-start sm:justify-between">
               <div className="max-w-3xl">
                 {en ? (
                   <>
@@ -2625,16 +2625,21 @@ export default function App() {
                   </>
                 )}
               </div>
-              {isSecurityAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setSecurityLogOpen(true)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
-                >
-                  <Shield className="h-3.5 w-3.5 text-stone-700" aria-hidden="true" />
-                  <span>{en ? 'Security Log' : 'Beveiligingslog'}</span>
-                </button>
-              )}
+              <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                {isSecurityAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setSecurityLogOpen(true)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
+                  >
+                    <Shield className="h-3.5 w-3.5 text-stone-700" aria-hidden="true" />
+                    <span>{en ? 'Security Log' : 'Beveiligingslog'}</span>
+                  </button>
+                )}
+                <span className="font-mono text-[10px] text-stone-500 whitespace-nowrap">
+                  v2.0.0 · © Renger Vegting
+                </span>
+              </div>
             </footer>
           </main>
           </div>

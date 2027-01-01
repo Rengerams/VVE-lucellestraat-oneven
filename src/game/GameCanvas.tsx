@@ -562,7 +562,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       : MOOD_PRESETS[moodRef.current];
     renderer.toneMappingExposure = initialMood.exposure;
     renderer.shadowMap.enabled = !initialLowSpec;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = !initialLowSpec;
     renderer.domElement.style.position = 'absolute';
@@ -596,18 +596,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     keyLight.position.set(18, 28, 18);
     keyLight.castShadow = !initialLowSpec;
     const sunPosition = new THREE.Vector3();
+    const sunOffset = new THREE.Vector3(18, 28, 18);
+    const shadowTargetPos = new THREE.Vector3(0, 0, 0);
+    const shadowFrustumHalf = 28;
     const initialShadowSize = qualityModeRef.current === 'hoog' ? 2048 : 1024;
     keyLight.shadow.mapSize.width = initialShadowSize;
     keyLight.shadow.mapSize.height = initialShadowSize;
     keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 74;
-    keyLight.shadow.camera.left = -26;
-    keyLight.shadow.camera.right = 26;
-    keyLight.shadow.camera.top = 26;
-    keyLight.shadow.camera.bottom = -26;
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.016;
-    keyLight.shadow.radius = 2.0;
+    keyLight.shadow.camera.far = 96;
+    keyLight.shadow.camera.left = -shadowFrustumHalf;
+    keyLight.shadow.camera.right = shadowFrustumHalf;
+    keyLight.shadow.camera.top = shadowFrustumHalf;
+    keyLight.shadow.camera.bottom = -shadowFrustumHalf;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.024;
+    keyLight.shadow.radius = 2.2;
+    scene.add(keyLight.target);
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(initialMood.rimColor, initialMood.rimIntensity);
@@ -627,12 +631,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     // Composer targets are expensive on laptops. Only allocate them while Hoog
     // is active, including when switching quality without restarting the game.
     let composer: EffectComposer | undefined;
+    let bloomPass: UnrealBloomPass | undefined;
     function setPostProcessing(enabled: boolean) {
       if (enabled && !composer) {
         composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
         const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-        composer.addPass(new UnrealBloomPass(size, 0.11, 0.35, 1.18));
+        bloomPass = new UnrealBloomPass(size, 0.1, 0.38, 1.15);
+        composer.addPass(bloomPass);
         composer.addPass(new OutputPass());
         // FXAA expects display-referred color after tone mapping.
         composer.addPass(new FXAAPass());
@@ -640,6 +646,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         composer.passes.forEach(pass => pass.dispose());
         composer.dispose();
         composer = undefined;
+        bloomPass = undefined;
       }
     }
 
@@ -950,6 +957,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let playerSquashY = 1.0;
     let playerSquashXz = 1.0;
     let prevWalkSin = 0;
+    let lastStrideBob = 0;
     let idleBreathingTimer = 0;
     let carSteerVisual = 0;
     let carHeave = 0;
@@ -1485,6 +1493,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       dashDirZ = dz / len;
       dashTimer = 0.22;
       dashCooldown = DASH_COOLDOWN;
+      if (!isGrounded) {
+        velocityY = Math.max(velocityY, 2.2);
+      }
       shakeTrauma = Math.max(shakeTrauma, 0.14);
       gameAudio.playJump();
       fx.spawnBurst(
@@ -2204,7 +2215,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       keys[e.code] = true;
       if (e.code === 'Space' && phaseRef.current === 'playing') {
         e.preventDefault();
-        if (!drivingCar) jumpBufferTimer = 0.14;
+        if (!drivingCar) jumpBufferTimer = 0.16;
       }
       if (e.code === 'KeyF' && phaseRef.current === 'playing') {
         e.preventDefault();
@@ -2472,8 +2483,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       emitSnapshot(true);
     };
 
+    const clearAllHeldInputs = () => {
+      Object.keys(keys).forEach((k) => {
+        keys[k] = false;
+      });
+      isDragging = false;
+      dragMoved = false;
+      activeTouchPointers.clear();
+      lastPinchDist = null;
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) clearAllHeldInputs();
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clearAllHeldInputs);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('pointermove', onPointerMove);
@@ -2571,15 +2598,30 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       hemiLight.color.lerp(targetHemiSky, lerpAmt);
       hemiLight.groundColor.lerp(targetHemiGround, lerpAmt);
       hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, activeMood.hemiIntensity, lerpAmt);
-      // Lower the sun at dusk for long shadows along the street.
-      if (moodRef.current === 'schemer') sunPosition.set(29, 11, 16);
-      else sunPosition.set(18, 28, 18);
-      keyLight.position.lerp(sunPosition, lerpAmt);
-      keyLight.shadow.radius = moodRef.current === 'regen' ? 4.0 : moodRef.current === 'schemer' ? 2.4 : 2.0;
+      // Lower the sun at dusk for long shadows along the street and follow the player
+      // across the 5 km open world with texel-snapped target coordinates (zero shimmer).
+      if (moodRef.current === 'schemer') sunPosition.set(32, 12, 18);
+      else if (moodRef.current === 'regen') sunPosition.set(16, 26, 16);
+      else sunPosition.set(20, 30, 20);
+      sunOffset.lerp(sunPosition, lerpAmt);
+      const texelSize = (shadowFrustumHalf * 2) / Math.max(1, lastShadowSize);
+      const snapX = Math.round(world.player.root.position.x / texelSize) * texelSize;
+      const snapZ = Math.round(world.player.root.position.z / texelSize) * texelSize;
+      shadowTargetPos.set(snapX, 0, snapZ);
+      keyLight.target.position.copy(shadowTargetPos);
+      keyLight.target.updateMatrixWorld();
+      keyLight.position.copy(shadowTargetPos).add(sunOffset);
+      keyLight.shadow.radius = moodRef.current === 'regen' ? 4.0 : moodRef.current === 'schemer' ? 2.8 : 2.2;
       keyLight.color.lerp(targetKeyColor, lerpAmt);
       keyLight.intensity = THREE.MathUtils.lerp(keyLight.intensity, activeMood.keyIntensity, lerpAmt);
       rimLight.color.lerp(targetRimColor, lerpAmt);
       rimLight.intensity = THREE.MathUtils.lerp(rimLight.intensity, activeMood.rimIntensity, lerpAmt);
+      if (bloomPass) {
+        const targetStrength = moodRef.current === 'schemer' ? 0.24 : moodRef.current === 'regen' ? 0.18 : 0.1;
+        const targetThreshold = moodRef.current === 'schemer' ? 0.92 : moodRef.current === 'regen' ? 0.98 : 1.15;
+        bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, targetStrength, lerpAmt);
+        bloomPass.threshold = THREE.MathUtils.lerp(bloomPass.threshold, targetThreshold, lerpAmt);
+      }
       renderer.toneMappingExposure = THREE.MathUtils.lerp(
         renderer.toneMappingExposure,
         activeMood.exposure,
@@ -2862,7 +2904,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
 
         if (isGrounded) {
-          coyoteTimer = 0.13;
+          coyoteTimer = 0.14;
         } else if (coyoteTimer > 0) {
           coyoteTimer = Math.max(0, coyoteTimer - delta);
         }
@@ -3146,20 +3188,36 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         _moveDir.addScaledVector(_forward, inputFwd);
         _moveDir.addScaledVector(_right, inputSide);
 
-        // Combine voluntary momentum (inertia + crisp turn braking) + knockback + Coffee Dash burst
-        const isMoving = _moveDir.lengthSq() > 0.01;
+        // Combine voluntary momentum (crisp pivot braking, analog magnitude, inertia) + knockback + Coffee Dash burst
+        const rawMoveMag = _moveDir.length();
+        const isMoving = rawMoveMag > 0.08;
         let desiredVx = 0;
         let desiredVz = 0;
         if (dashTimer > 0) {
-          desiredVx = dashDirX * 16.2;
-          desiredVz = dashDirZ * 16.2;
+          desiredVx = dashDirX * 16.5;
+          desiredVz = dashDirZ * 16.5;
         } else if (isMoving) {
-          _moveDir.normalize();
-          desiredVx = _moveDir.x * speed;
-          desiredVz = _moveDir.z * speed;
+          const analogScale = Math.min(1, rawMoveMag);
+          _moveDir.multiplyScalar(1 / rawMoveMag);
+          desiredVx = _moveDir.x * speed * analogScale;
+          desiredVz = _moveDir.z * speed * analogScale;
         }
+        const reversing =
+          isMoving &&
+          Math.hypot(playerVx, playerVz) > 1.2 &&
+          playerVx * desiredVx + playerVz * desiredVz < -0.1;
         const accelLambda =
-          dashTimer > 0 ? 28 : !isGrounded ? 4.8 : isMoving ? 14.5 : 11.5;
+          dashTimer > 0
+            ? 30
+            : !isGrounded
+            ? isMoving
+              ? 6.5
+              : 2.8
+            : reversing
+            ? 24
+            : isMoving
+            ? 17.5
+            : 13.5;
         playerVx = THREE.MathUtils.damp(playerVx, desiredVx, accelLambda, delta);
         playerVz = THREE.MathUtils.damp(playerVz, desiredVz, accelLambda, delta);
         if (!isMoving && dashTimer <= 0 && Math.hypot(playerVx, playerVz) < 0.05) {
@@ -3170,10 +3228,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const vx = playerVx + knockbackVx;
         const vz = playerVz + knockbackVz;
 
+        // Strip previous visual stride bob before physics so ground clamping & step-down stay exact
+        const physY = world.player.root.position.y - lastStrideBob;
+        world.player.root.position.y = physY;
+        lastStrideBob = 0;
+
         if (Math.abs(vx) > 0.01 || Math.abs(vz) > 0.01) {
           const prevX = world.player.root.position.x;
           const prevZ = world.player.root.position.z;
-          const currentY = world.player.root.position.y;
+          const currentY = physY;
 
           const [nextX, nextZ, hitEdge] = clampToExploreRadius(
             prevX + vx * delta,
@@ -3229,12 +3292,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             world.player.root.position.x = nextX;
             world.player.root.position.z = nextZ;
           } else {
-            if (canPlayerStepTo(nextX, prevZ)) {
+            const canSlideX = canPlayerStepTo(nextX, prevZ);
+            if (canSlideX) {
               world.player.root.position.x = nextX;
             }
-            if (canPlayerStepTo(world.player.root.position.x, nextZ)) {
+            const canSlideZ = canPlayerStepTo(world.player.root.position.x, nextZ);
+            if (canSlideZ) {
               world.player.root.position.z = nextZ;
             }
+            if (!canSlideX) playerVx = 0;
+            if (!canSlideZ) playerVz = 0;
           }
         }
 
@@ -3243,10 +3310,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         knockbackVz = THREE.MathUtils.damp(knockbackVz, 0, 7.5, delta);
 
         const moveSpeed = Math.hypot(playerVx, playerVz);
-        const speedRatio = Math.min(1.25, moveSpeed / 6.4);
+        const speedRatio = Math.min(1.35, moveSpeed / 6.4);
         let turnLeanTarget = 0;
 
-        if (moveSpeed > 0.25 || dashTimer > 0) {
+        if (moveSpeed > 0.2 || dashTimer > 0) {
           // Smooth character facing with proportional turn lean/bank
           const faceX = dashTimer > 0 ? dashDirX : playerVx;
           const faceZ = dashTimer > 0 ? dashDirZ : playerVz;
@@ -3254,79 +3321,97 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           let diff = targetAngle - world.player.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          world.player.root.rotation.y += diff * Math.min(1, delta * (dashTimer > 0 ? 18 : 13));
-          turnLeanTarget = THREE.MathUtils.clamp(-diff * speedRatio * 0.22, -0.18, 0.18);
+          world.player.root.rotation.y += diff * Math.min(1, delta * (dashTimer > 0 ? 22 : 16));
+          turnLeanTarget = THREE.MathUtils.clamp(-diff * speedRatio * 0.24, -0.2, 0.2);
         }
 
-        // Vertical gravity & groundHeightAt clamping + out-of-bounds recovery + landing squash/juice
+        // Athletic variable jump height, apex hang-time, snappy fall gravity & stair/ramp step-down snapping
         const floorY = groundHeightAt(world.player.root.position.x, world.player.root.position.z);
-        velocityY -= 24 * delta;
-        world.player.root.position.y += velocityY * delta;
-        if (world.player.root.position.y < -1.5) {
-          unstuckToStreet();
-        } else if (world.player.root.position.y <= floorY) {
-          const impactVy = Math.abs(velocityY);
+        const nearApex = !isGrounded && Math.abs(velocityY) < 1.8;
+        const jumpReleasedEarly = velocityY > 3.0 && !keys['Space'];
+        const gravity =
+          velocityY > 0
+            ? jumpReleasedEarly
+              ? 36
+              : nearApex
+              ? 18
+              : 23
+            : nearApex
+            ? 20
+            : 30;
+        if (wasGrounded && velocityY <= 0 && physY - floorY >= -0.02 && physY - floorY <= 0.42) {
           world.player.root.position.y = floorY;
           velocityY = 0;
           isGrounded = true;
-          if (!wasGrounded && impactVy > 4.5) {
-            playerSquashY = impactVy > 10 ? 0.8 : 0.88;
-            playerSquashXz = impactVy > 10 ? 1.14 : 1.07;
-            fx.spawnBurst(
-              world.player.root.position.x,
-              floorY + 0.08,
-              world.player.root.position.z,
-              moodRef.current === 'regen' ? 0xbae6fd : 0xd6d3d1,
-              impactVy > 9 ? 12 : 6,
-              3.0,
-              1.6,
-              0.7
-            );
-            if (impactVy > 11) {
-              shakeTrauma = Math.max(shakeTrauma, 0.22);
-            }
-          }
         } else {
-          isGrounded = false;
+          velocityY -= gravity * delta;
+          world.player.root.position.y = physY + velocityY * delta;
+          if (world.player.root.position.y < -1.5) {
+            unstuckToStreet();
+          } else if (world.player.root.position.y <= floorY) {
+            const impactVy = Math.abs(velocityY);
+            world.player.root.position.y = floorY;
+            velocityY = 0;
+            isGrounded = true;
+            if (!wasGrounded && impactVy > 4.5) {
+              playerSquashY = impactVy > 11 ? 0.78 : 0.87;
+              playerSquashXz = impactVy > 11 ? 1.15 : 1.07;
+              fx.spawnBurst(
+                world.player.root.position.x,
+                floorY + 0.08,
+                world.player.root.position.z,
+                moodRef.current === 'regen' ? 0xbae6fd : 0xd6d3d1,
+                impactVy > 9 ? 12 : 6,
+                3.0,
+                1.6,
+                0.7
+              );
+              if (impactVy > 11.5) {
+                shakeTrauma = Math.max(shakeTrauma, 0.2);
+              }
+            }
+          } else {
+            isGrounded = false;
+          }
         }
         wasGrounded = isGrounded;
 
         // Physically grounded body posture, gait, idle breathing & footstep particles
-        playerSquashY = THREE.MathUtils.damp(playerSquashY, 1.0, 12, delta);
-        playerSquashXz = THREE.MathUtils.damp(playerSquashXz, 1.0, 12, delta);
+        playerSquashY = THREE.MathUtils.damp(playerSquashY, 1.0, 13, delta);
+        playerSquashXz = THREE.MathUtils.damp(playerSquashXz, 1.0, 13, delta);
         world.player.root.scale.set(playerSquashXz, playerSquashY, playerSquashXz);
 
         const targetPitch = !isGrounded
           ? THREE.MathUtils.clamp(-velocityY * 0.015, -0.14, 0.12)
           : dashTimer > 0
-          ? 0.26
+          ? 0.28
           : moveSpeed > 0.4
-          ? 0.045 + Math.min(0.11, (moveSpeed / 9.4) * 0.11)
+          ? 0.045 + Math.min(0.12, (moveSpeed / 9.4) * 0.12)
           : 0;
-        playerPitch = THREE.MathUtils.damp(playerPitch, targetPitch, 10, delta);
-        playerLeanRoll = THREE.MathUtils.damp(playerLeanRoll, turnLeanTarget, 10, delta);
+        playerPitch = THREE.MathUtils.damp(playerPitch, targetPitch, 12, delta);
+        playerLeanRoll = THREE.MathUtils.damp(playerLeanRoll, turnLeanTarget, 12, delta);
         world.player.root.rotation.x = playerPitch;
 
         if (!isGrounded) {
           // Natural mid-air stride tuck & counter-arms
           const jumpPose = THREE.MathUtils.clamp(velocityY / 10, -1, 1);
-          world.player.leftLeg.rotation.x = THREE.MathUtils.damp(world.player.leftLeg.rotation.x, -0.35 * jumpPose + 0.18, 10, delta);
-          world.player.rightLeg.rotation.x = THREE.MathUtils.damp(world.player.rightLeg.rotation.x, 0.32 * jumpPose - 0.18, 10, delta);
-          world.player.leftArm.rotation.x = THREE.MathUtils.damp(world.player.leftArm.rotation.x, -0.45, 10, delta);
-          world.player.rightArm.rotation.x = THREE.MathUtils.damp(world.player.rightArm.rotation.x, -0.65, 10, delta);
-          world.player.leftArm.rotation.z = THREE.MathUtils.damp(world.player.leftArm.rotation.z, -0.18, 10, delta);
-          world.player.rightArm.rotation.z = THREE.MathUtils.damp(world.player.rightArm.rotation.z, 0.24, 10, delta);
-          world.player.headGroup.rotation.x = THREE.MathUtils.damp(world.player.headGroup.rotation.x, -jumpPose * 0.08, 8, delta);
-        } else if (moveSpeed > 0.35 || dashTimer > 0) {
-          const cycleSpeed = dashTimer > 0 ? 18.5 : 5.2 + speedRatio * 5.6;
+          world.player.leftLeg.rotation.x = THREE.MathUtils.damp(world.player.leftLeg.rotation.x, -0.35 * jumpPose + 0.18, 11, delta);
+          world.player.rightLeg.rotation.x = THREE.MathUtils.damp(world.player.rightLeg.rotation.x, 0.32 * jumpPose - 0.18, 11, delta);
+          world.player.leftArm.rotation.x = THREE.MathUtils.damp(world.player.leftArm.rotation.x, -0.45, 11, delta);
+          world.player.rightArm.rotation.x = THREE.MathUtils.damp(world.player.rightArm.rotation.x, -0.65, 11, delta);
+          world.player.leftArm.rotation.z = THREE.MathUtils.damp(world.player.leftArm.rotation.z, -0.18, 11, delta);
+          world.player.rightArm.rotation.z = THREE.MathUtils.damp(world.player.rightArm.rotation.z, 0.24, 11, delta);
+          world.player.headGroup.rotation.x = THREE.MathUtils.damp(world.player.headGroup.rotation.x, -jumpPose * 0.08, 9, delta);
+        } else if (moveSpeed > 0.3 || dashTimer > 0) {
+          const cycleSpeed = dashTimer > 0 ? 19.5 : 5.4 + speedRatio * 5.8;
           walkCycle += delta * cycleSpeed;
           const sinW = Math.sin(walkCycle);
-          const swingAmp = Math.min(0.76, 0.28 + speedRatio * 0.42);
+          const swingAmp = Math.min(0.8, 0.26 + speedRatio * 0.44);
           const swing = sinW * swingAmp;
-          world.player.leftLeg.rotation.x = swing;
-          world.player.rightLeg.rotation.x = -swing;
-          world.player.leftArm.rotation.x = -swing * 0.45 - 0.12;
-          world.player.rightArm.rotation.x = swing * 0.72;
+          world.player.leftLeg.rotation.x = THREE.MathUtils.damp(world.player.leftLeg.rotation.x, swing, 18, delta);
+          world.player.rightLeg.rotation.x = THREE.MathUtils.damp(world.player.rightLeg.rotation.x, -swing, 18, delta);
+          world.player.leftArm.rotation.x = THREE.MathUtils.damp(world.player.leftArm.rotation.x, -swing * 0.45 - 0.12, 16, delta);
+          world.player.rightArm.rotation.x = THREE.MathUtils.damp(world.player.rightArm.rotation.x, swing * 0.72, 16, delta);
           world.player.leftArm.rotation.z = -0.08;
           world.player.rightArm.rotation.z = 0.09 + Math.abs(sinW) * 0.04;
           world.player.headGroup.rotation.x = THREE.MathUtils.damp(
@@ -3341,9 +3426,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             10,
             delta
           );
-          // Subtle physical vertical stride bounce
-          const bob = Math.abs(sinW) * Math.min(0.055, speedRatio * 0.04);
-          world.player.root.position.y = floorY + bob;
+          // Visual stride bounce tracked separately so physics height never flickers
+          lastStrideBob = Math.abs(sinW) * Math.min(0.055, speedRatio * 0.04);
+          world.player.root.position.y = floorY + lastStrideBob;
 
           // Footstep dust/water splash puff on each plant zero-crossing
           if (
@@ -3779,26 +3864,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             if (manualCamTimer > 0) {
               manualCamTimer = Math.max(0, manualCamTimer - delta);
             } else {
-              const backingUpOnly =
-                (keys['KeyS'] || keys['ArrowDown'] || virtualInputRef.current.moveY < -0.25) &&
-                !(keys['KeyW'] || keys['ArrowUp'] || keys['KeyA'] || keys['KeyD'] || keys['ArrowLeft'] || keys['ArrowRight']) &&
-                Math.abs(virtualInputRef.current.moveX) < 0.25 &&
-                dashTimer <= 0;
-              if (!backingUpOnly) {
+              const fwdInput =
+                (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) -
+                (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) +
+                virtualInputRef.current.moveY;
+              const sideInput =
+                (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) -
+                (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) +
+                virtualInputRef.current.moveX;
+              const backingUpOnly = fwdInput < -0.25 && Math.abs(sideInput) < 0.25 && dashTimer <= 0;
+              const pureStrafing = Math.abs(sideInput) > 0.25 && fwdInput < 0.25 && dashTimer <= 0;
+              if (!backingUpOnly && !pureStrafing) {
                 const targetBehindYaw = playerYaw + Math.PI;
                 let yawDiff = targetBehindYaw - cameraYaw;
                 while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
                 while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-                const isActivelyMoving =
-                  dashTimer > 0 ||
-                  keys['KeyW'] ||
-                  keys['ArrowUp'] ||
-                  keys['KeyA'] ||
-                  keys['KeyD'] ||
-                  keys['ArrowLeft'] ||
-                  keys['ArrowRight'] ||
-                  Math.hypot(virtualInputRef.current.moveX, virtualInputRef.current.moveY) > 0.15;
-                const alignSpeed = dashTimer > 0 ? 5.2 : isActivelyMoving ? 3.2 : 2.1;
+                const isActivelyMoving = dashTimer > 0 || Math.hypot(sideInput, fwdInput) > 0.15;
+                const alignSpeed = dashTimer > 0 ? 5.2 : isActivelyMoving ? 2.4 : 1.6;
                 cameraYaw += yawDiff * Math.min(1, delta * alignSpeed);
                 cameraPitch = THREE.MathUtils.damp(cameraPitch, 0.42, 2.2, delta);
               }
@@ -3841,13 +3923,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         camera.position.y += Math.sin(elapsed * (drivingCar ? 9.5 : 2.1 + camMoveRatio * 5.2)) * swayAmp;
       }
 
+      const sprintFovBoost =
+        !drivingCar &&
+        (keys['ShiftLeft'] || keys['ShiftRight'] || virtualInputRef.current.sprint) &&
+        Math.hypot(playerVx, playerVz) > 7.2
+          ? 3
+          : 0;
       const baseFov = drivingCar
         ? 58 + Math.min(1, actualCarSpeed / 15) * 5
         : dashTimer > 0
         ? 60
         : cinematicModeRef.current && phaseRef.current === 'playing'
-        ? 46
-        : 52;
+        ? 46 + sprintFovBoost
+        : 52 + sprintFovBoost;
       const portraitBoost =
         camera.aspect < 1 ? Math.min(18, (1 - camera.aspect) * 28) : 0;
       const targetFov = baseFov + portraitBoost;
@@ -4081,6 +4169,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       clearTimeout(frameId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clearAllHeldInputs);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('pointermove', onPointerMove);

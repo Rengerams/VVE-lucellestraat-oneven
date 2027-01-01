@@ -1394,7 +1394,7 @@ export const OwnerFeedbackSurvey: React.FC<{ lang?: 'en' | 'nl' }> = ({ lang = '
                   onChange={(e) => setUnit(e.target.value)}
                   placeholder={en ? 'Leave blank to stay anonymous' : 'Leeg laten om anoniem te blijven'}
                   maxLength={24}
-                  className="mt-2 w-full rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-600 focus:bg-white focus:outline-none"
+                  className="mt-2 w-full rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -1412,7 +1412,7 @@ export const OwnerFeedbackSurvey: React.FC<{ lang?: 'en' | 'nl' }> = ({ lang = '
                   onChange={(e) => setComment(e.target.value)}
                   placeholder={en ? 'Keep it sharp and truthful...' : 'Houd het scherp en feitelijk...'}
                   maxLength={400}
-                  className="mt-2 w-full rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-600 focus:bg-white focus:outline-none"
+                  className="mt-2 w-full rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:bg-white focus:outline-none"
                 />
               </div>
             </div>

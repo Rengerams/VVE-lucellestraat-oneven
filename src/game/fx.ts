@@ -207,7 +207,7 @@ export function createRainSystem(scene: THREE.Scene, dropCount = 380): RainSyste
 
   const update = (delta: number, centerX: number, centerZ: number) => {
     if (!lines.visible) return;
-    lines.position.set(centerX * 0.35, 0, centerZ * 0.35);
+    lines.position.set(centerX, 0, centerZ);
     const arr = geo.attributes.position.array as Float32Array;
     for (let i = 0; i < activeDrops; i += 1) {
       const idx = i * 6;

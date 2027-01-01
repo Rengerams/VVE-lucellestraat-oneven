@@ -355,7 +355,7 @@ export const LiveArenaHubModal: React.FC<LiveArenaHubModalProps> = ({
     );
     const bestCollected = Math.max(
       myScore?.collectedCount ?? 0,
-      Math.max(0, Math.min(31, snapshot.collectedIds.length))
+      Math.max(0, Math.min(WORLD_ITEMS.length, snapshot.collectedIds.length))
     );
     const bestDiploma = Math.max(myScore?.diplomaScore ?? 0, currentDiplomaScore);
     const elapsedVal = Math.max(0, Math.min(86400, Math.round(snapshot.elapsedSeconds)));
@@ -800,7 +800,7 @@ export const LiveArenaHubModal: React.FC<LiveArenaHubModalProps> = ({
                               {entry.callsign}
                             </span>
                             {isMine && (
-                              <span className="rounded bg-sky-500/30 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-sky-200">
+                              <span className="rounded bg-sky-500/30 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-sky-200">
                                 {en ? 'YOU' : 'JIJ'}
                               </span>
                             )}
@@ -1002,7 +1002,7 @@ export const LiveArenaHubModal: React.FC<LiveArenaHubModalProps> = ({
                           </span>
                           <span className="text-xs font-bold text-white">{item.callsign}</span>
                           {isMine && (
-                            <span className="rounded bg-red-500/30 px-1.5 py-0.5 font-mono text-[9px] font-bold text-red-200">
+                            <span className="rounded bg-red-500/30 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-200">
                               {en ? 'YOUR BANNER' : 'JOUW SPANDOEK'}
                             </span>
                           )}

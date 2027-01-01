@@ -8,11 +8,13 @@ import {
 import firebaseConfig from '../firebase-applet-config.json';
 import { app } from './firebaseAuth';
 
-const siteKey = (
-  import.meta.env?.VITE_RECAPTCHA_SITE_KEY ||
-  firebaseConfig.recaptchaSiteKey ||
-  ''
-).trim();
+const envSiteKey = (import.meta.env?.VITE_RECAPTCHA_SITE_KEY || '').trim();
+const explicitAppCheckEnabled =
+  import.meta.env?.VITE_APP_CHECK_ENABLED === 'true' || envSiteKey.length > 0;
+
+const siteKey = explicitAppCheckEnabled
+  ? (envSiteKey || firebaseConfig.recaptchaSiteKey || '').trim()
+  : '';
 
 const providerMode = (import.meta.env?.VITE_APP_CHECK_PROVIDER || 'enterprise').trim().toLowerCase();
 
@@ -56,7 +58,7 @@ function loadEnterpriseScript(): Promise<boolean> {
 }
 
 function initClientAppCheck(): AppCheck | null {
-  if (typeof window === 'undefined' || !siteKey) return null;
+  if (typeof window === 'undefined' || !explicitAppCheckEnabled || !siteKey) return null;
   if (import.meta.env?.VITE_USE_FIREBASE_EMULATOR === 'true') return null;
 
   if (import.meta.env?.DEV) {
@@ -97,7 +99,9 @@ export async function getAppCheckTokenHeader(): Promise<Record<string, string>> 
 }
 
 export async function executeRecaptchaEnterprise(action: string): Promise<string | null> {
-  if (typeof window === 'undefined' || !siteKey || providerMode === 'v3') return null;
+  if (typeof window === 'undefined' || !explicitAppCheckEnabled || !siteKey || providerMode === 'v3') {
+    return null;
+  }
   const loaded = await loadEnterpriseScript();
   const api = loaded ? getEnterpriseApi() : null;
   if (!api) return null;

@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { NoticeFields } from '../types/dossier';
 import {
@@ -21,7 +20,6 @@ export const TimelineCalendar: React.FC<TimelineCalendarProps> = ({
   onUpdateField,
   lang = 'en',
 }) => {
-  const [copiedKey, setCopiedKey] = useState<'rappel' | 'tweede-alv' | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const en = lang === 'en';
 
@@ -53,64 +51,6 @@ export const TimelineCalendar: React.FC<TimelineCalendarProps> = ({
 
   const daysUntil5126 = daysBetween(todayIso, responseDeadline);
   const daysUntil5130 = daysBetween(todayIso, art5130.effectiveDate);
-
-  const rappelDraft = `Onderwerp: Rappel inzake ALV ${formatShortDutchDate(
-    fields.alvDate
-  )} | Verstreken termijn ex art. 5:126 BW – Aanzegging verzoekschrift ex art. 5:130 BW
-
-${fields.salutation}
-
-Bij e-mail van ${formatDutchDate(
-    fields.sendDate
-  )} heb ik u beiden formeel gesommeerd om binnen 5 werkdagen (uiterlijk ${formatDutchDate(
-    responseDeadline
-  )}) de aldaar gespecificeerde bescheiden ex artikel 5:126 BW aan mij te verstrekken, waaronder de ondertekende presentielijst bij opening, alle volmachten inclusief ontvangsttijdstip, de gespecificeerde stemtellingen en het bewijs van uw beider vertegenwoordigingsbevoegdheid namens ${
-    fields.managerEntity
-  }.
-
-Nu de gestelde termijn ongebruikt is verstreken (althans de rechtsgeldigheid van het quorum en de vertegenwoordiging niet is aangetoond), stel ik vast dat u in verzuim verkeert en dat de ALV van ${formatDutchDate(
-    fields.alvDate
-  )} geen rechtsgeldige besluiten heeft voortgebracht.
-
-Ik sommeer u thans uiterlijk binnen 48 uur schriftelijk te bevestigen dat de voorgenomen besluiten — waaronder het besluit inzake de ${
-    fields.agendaFocus
-  } — niet worden uitgevoerd en dat per omgaande een Tweede ALV wordt uitgeschreven. Bij gebreke daarvan dien ik zonder nadere aankondiging een verzoekschrift tot nietigverklaring c.q. vernietiging in bij de ${
-    fields.courtName
-  } vóór ommekomst van de wettelijke vervaltermijn ex artikel 5:130 lid 2 BW (${formatDutchDate(
-    art5130.effectiveDate
-  )}), met vordering tot veroordeling van de VvE in de proceskosten.
-
-Met vriendelijke groet,
-${fields.senderName}
-${fields.senderUnit}`;
-
-  const tweedeAlvDraft = `Onderwerp: Vordering tot bijeenroepen Tweede ALV | Nietigheid besluiten ALV ${formatShortDutchDate(
-    fields.alvDate
-  )}
-
-${fields.salutation}
-
-Verwijzend naar mijn ingebrekestelling van ${formatDutchDate(
-    fields.sendDate
-  )} verzoek en sommeer ik u beiden hierbij — mede met het oog op de waarborging van een rechtsgeldige besluitvorming over de ${
-    fields.agendaFocus
-  } — om per omgaande conform het reglement van splitsing een nieuwe (Tweede) Algemene Ledenvergadering uit te schrijven, met inachtneming van de geldende oproepingstermijn en tijdige verstrekking van de volledige vergaderstukken en volmachtregistratie vóór opening.
-
-Graag ontvang ik uiterlijk binnen twee werkdagen de uitnodiging voor deze Tweede ALV.
-
-Met vriendelijke groet,
-${fields.senderName}
-${fields.senderUnit}`;
-
-  const copyDraft = async (key: 'rappel' | 'tweede-alv', text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => setCopiedKey(null), 2000);
-    } catch {
-      // Clipboard blocked
-    }
-  };
 
   const milestones = en
     ? [
@@ -297,79 +237,6 @@ ${fields.senderUnit}`;
           </motion.div>
         ))}
       </motion.section>
-
-      {/* Escalation Drafts */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="flex flex-col justify-between rounded-lg border border-stone-200 bg-white p-6 space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold text-stone-900">
-                {en
-                  ? 'Draft 1: Formal Reminder after 5 working days (NL)'
-                  : 'Concept 1: Rappel na verstrijken 5 werkdagen'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => copyDraft('rappel', rappelDraft)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
-              >
-                {copiedKey === 'rappel' ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5 text-stone-600" aria-hidden="true" />
-                )}
-                <span>
-                  {copiedKey === 'rappel'
-                    ? en
-                      ? 'Copied'
-                      : 'Gekopieerd'
-                    : en
-                    ? 'Copy reminder'
-                    : 'Kopieer rappel'}
-                </span>
-              </button>
-            </div>
-            <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-md border border-stone-200 bg-[#F8F7F4] p-4 font-[var(--font-serif)] text-xs leading-relaxed text-stone-800">
-              {rappelDraft}
-            </pre>
-          </div>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-lg border border-stone-200 bg-white p-6 space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold text-stone-900">
-                {en
-                  ? 'Draft 2: Summons to convene Second AGM (NL)'
-                  : 'Concept 2: Sommatie uitschrijven Tweede ALV'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => copyDraft('tweede-alv', tweedeAlvDraft)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 whitespace-nowrap shrink-0 hover:bg-stone-50"
-              >
-                {copiedKey === 'tweede-alv' ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5 text-stone-600" aria-hidden="true" />
-                )}
-                <span>
-                  {copiedKey === 'tweede-alv'
-                    ? en
-                      ? 'Copied'
-                      : 'Gekopieerd'
-                    : en
-                    ? 'Copy summons'
-                    : 'Kopieer sommatie'}
-                </span>
-              </button>
-            </div>
-            <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-md border border-stone-200 bg-[#F8F7F4] p-4 font-[var(--font-serif)] text-xs leading-relaxed text-stone-800">
-              {tweedeAlvDraft}
-            </pre>
-          </div>
-        </div>
-      </section>
     </div>
   );
 };

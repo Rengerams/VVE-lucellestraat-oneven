@@ -130,12 +130,36 @@ class GameAudioEngine {
   private engineOscs: OscillatorNode[] = [];
   private engineGain: GainNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
+  private unlocked = false;
+  private unlockBound = false;
   public currentTrack: MusicTrackId = 'bossa';
   public muted = false;
   public musicPlaying = false;
 
+  constructor() {
+    this.bindUnlockListeners();
+  }
+
+  private bindUnlockListeners(): void {
+    if (this.unlockBound || typeof window === 'undefined') return;
+    this.unlockBound = true;
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'click'];
+    const onGesture = () => {
+      this.unlocked = true;
+      for (const evt of events) {
+        window.removeEventListener(evt, onGesture, true);
+      }
+      if (!this.muted) {
+        this.ensureContext();
+      }
+    };
+    for (const evt of events) {
+      window.addEventListener(evt, onGesture, { capture: true, passive: true });
+    }
+  }
+
   private ensureContext(): AudioContext | null {
-    if (this.muted) return null;
+    if (this.muted || !this.unlocked) return null;
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
@@ -156,7 +180,7 @@ class GameAudioEngine {
   }
 
   public isAudioUnlocked(): boolean {
-    return !!this.ctx && this.ctx.state === 'running';
+    return this.unlocked && !!this.ctx && this.ctx.state === 'running';
   }
 
   private playMusicStep() {

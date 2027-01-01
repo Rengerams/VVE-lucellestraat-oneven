@@ -223,7 +223,7 @@ export const NpcAiDialog: React.FC<NpcAiDialogProps> = ({
                     {en ? moodMeta.en : moodMeta.nl}
                   </span>
                   {t.reply.source === 'local' && (
-                    <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                    <span className="rounded border border-white/12 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
                       {en ? 'Local Dossier' : 'Dossier-automaat'}
                     </span>
                   )}
@@ -256,7 +256,7 @@ export const NpcAiDialog: React.FC<NpcAiDialogProps> = ({
             placeholder={
               en ? `Ask ${persona.name}...` : `Stel een vraag aan ${persona.name}...`
             }
-            className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
           />
           <button
             type="submit"

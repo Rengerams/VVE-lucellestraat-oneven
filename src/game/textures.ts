@@ -426,22 +426,33 @@ export function createCinematicSkyTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(1024, 512);
 
   const sky = ctx.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, '#163b75');
-  sky.addColorStop(0.32, '#4c7fbd');
-  sky.addColorStop(0.49, '#d9ccb6');
-  sky.addColorStop(0.53, '#f3c98f');
-  sky.addColorStop(0.62, '#b9744e');
-  sky.addColorStop(1, '#4d3630');
+  sky.addColorStop(0, '#133468');
+  sky.addColorStop(0.28, '#3f76b8');
+  sky.addColorStop(0.45, '#a8c6e0');
+  sky.addColorStop(0.505, '#f2dcc0');
+  sky.addColorStop(0.54, '#eab97e');
+  sky.addColorStop(0.64, '#a66d4a');
+  sky.addColorStop(1, '#3d2c28');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 1024, 512);
 
-  for (let i = 0; i < 18; i++) {
+  // Subtle horizon atmospheric scatter glow
+  const horizonGlow = ctx.createRadialGradient(512, 260, 12, 512, 260, 380);
+  horizonGlow.addColorStop(0, 'rgba(255, 240, 206, 0.36)');
+  horizonGlow.addColorStop(0.45, 'rgba(255, 210, 148, 0.14)');
+  horizonGlow.addColorStop(1, 'rgba(255, 210, 148, 0)');
+  ctx.fillStyle = horizonGlow;
+  ctx.fillRect(0, 120, 1024, 220);
+
+  // Soft wispy high-altitude clouds and warm lower cumulus puffs
+  for (let i = 0; i < 28; i++) {
     const cx = (i * 197 + 80) % 1024;
-    const cy = 130 + ((i * 61) % 140);
-    const rx = 70 + ((i * 37) % 120);
-    const ry = 18 + ((i * 13) % 26);
+    const isHigh = i % 3 === 0;
+    const cy = isHigh ? 90 + ((i * 43) % 75) : 165 + ((i * 59) % 85);
+    const rx = isHigh ? 95 + ((i * 31) % 130) : 64 + ((i * 37) % 110);
+    const ry = isHigh ? 10 + ((i * 7) % 14) : 18 + ((i * 13) % 24);
     const cloud = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
-    cloud.addColorStop(0, 'rgba(255, 243, 224, 0.32)');
+    cloud.addColorStop(0, isHigh ? 'rgba(255, 250, 242, 0.24)' : 'rgba(255, 243, 224, 0.36)');
     cloud.addColorStop(0.55, 'rgba(255, 229, 202, 0.14)');
     cloud.addColorStop(1, 'rgba(255, 229, 202, 0)');
     ctx.save();

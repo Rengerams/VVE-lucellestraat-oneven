@@ -191,13 +191,13 @@ export const JustenReentranceOverlay: React.FC<JustenReentranceOverlayProps> = (
                 <p className="text-[10px] font-semibold text-stone-700">VvE Manager</p>
               </div>
               <div className="flex flex-1 items-center justify-center">
-                <span className="rounded border border-dashed border-stone-400 px-2 py-1 text-center font-mono text-[9px] uppercase text-stone-500">
+                <span className="rounded border border-dashed border-stone-400 px-2 py-1 text-center font-mono text-[10px] uppercase text-stone-600">
                   90% blanco blz. 2
                   <br />
                   op Justens oude briefpapier
                 </span>
               </div>
-              <div className="flex items-center justify-between border-t border-stone-200 pt-1.5 font-mono text-[8px] text-stone-400">
+              <div className="flex items-center justify-between border-t border-stone-200 pt-1.5 font-mono text-[10px] text-stone-600">
                 <span>Brief 7020</span>
                 <span>Pagina 2 / 2</span>
               </div>

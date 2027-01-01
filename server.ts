@@ -378,7 +378,7 @@ async function createServer() {
 
     try {
       const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model: 'gemini-3.5-flash-lite',
         system_instruction:
           `You are ${input.npcName} in the satirical Amsterdam apartment HOA game "VvE Lucellestraat 1–35" (9 portieken: 1/3 through 33/35, 72 homes with HS/-1/-2/-3). ` +
           `Stay strictly in character. Keep npcDialogue punchy (1–3 witty sentences, max 320 chars) and respond in ${lang}. ` +

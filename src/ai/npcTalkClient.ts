@@ -418,8 +418,6 @@ export async function askNpcAi(req: NpcTalkRequest): Promise<NpcTalkResponse> {
       throw new ApiPolicyError(payload.error);
     }
 
-    // Static hosting (e.g. autosolid.nl 404/HTML SPA fallback) or unconfigured AI server:
-    // seamlessly respond via the in-character local dossier engine instead of showing an error.
     return buildLocalNpcReply(req);
   } catch (err) {
     if (err instanceof ApiPolicyError) {

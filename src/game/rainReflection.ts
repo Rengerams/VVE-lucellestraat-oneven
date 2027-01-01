@@ -54,9 +54,10 @@ export function createRainReflection(scene: THREE.Scene, street: THREE.Mesh, nor
           vec2 drop = (raindropRipple(pavingUv * 1.4, time) + raindropRipple(pavingUv * 2.1 + 7.3, time * 1.18)) * (0.35 + water);
           vec2 st = projected.xy / projected.w + ripple * vec2(0.044, 0.115) + drop;
           vec3 reflected = texture2D(tDiffuse, clamp(st, 0.002, 0.998)).rgb;
-          float fresnel = 0.10 + 0.56 * pow(grazing, 2.2);
-          float alpha = wetness * fresnel * (0.28 + water * 0.85);
-          gl_FragColor = vec4(reflected, alpha);
+          vec3 skySheen = mix(vec3(0.55, 0.68, 0.84), reflected, 0.84);
+          float fresnel = 0.14 + 0.62 * pow(grazing, 2.0);
+          float alpha = wetness * fresnel * (0.30 + water * 0.82);
+          gl_FragColor = vec4(skySheen, clamp(alpha, 0.0, 0.88));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

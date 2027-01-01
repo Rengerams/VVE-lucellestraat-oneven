@@ -21,6 +21,7 @@ import {
   Gauge,
   KeyRound,
   Lightbulb,
+  Navigation,
   Package,
   Printer,
   Wrench,
@@ -162,8 +163,14 @@ const RoomBackdropSvg: React.FC<{ theme: BuildingRoom['theme']; lightOn: boolean
         ))}
         <line x1="416" y1="0" x2="416" y2="82" stroke="#475569" strokeWidth="3" />
         <rect x="406" y="78" width="20" height="12" rx="2" fill="#334155" />
+        {lightOn && (
+          <>
+            <polygon points="416,96 170,420 662,420" fill="#fbbf24" opacity="0.06" />
+            <circle cx="416" cy="96" r="88" fill="#fbbf24" opacity="0.12" />
+            <circle cx="416" cy="96" r="42" fill="#fde68a" opacity="0.22" />
+          </>
+        )}
         <circle cx="416" cy="96" r="11" fill={lightOn ? '#fde68a' : '#64748b'} />
-        {lightOn && <circle cx="416" cy="96" r="68" fill="#fbbf24" opacity="0.16" />}
         <g stroke="#0f172a" strokeWidth="4" fill="none">
           {[140, 178, 215].map((bx, i) => (
             <g key={bx} transform={`translate(${bx - 30}, ${265 + i * 10}) rotate(${-14 + i * 11})`}>
@@ -179,7 +186,11 @@ const RoomBackdropSvg: React.FC<{ theme: BuildingRoom['theme']; lightOn: boolean
           <rect x="585" y="210" width="60" height="48" fill="#a16207" stroke="#451a03" strokeWidth="2.5" />
           <line x1="615" y1="295" x2="699" y2="295" stroke="#fcd34d" strokeWidth="3" opacity="0.6" />
         </g>
-        <ellipse cx="420" cy="348" rx="95" ry="18" fill="#0ea5e9" opacity="0.16" />
+        <ellipse cx="420" cy="348" rx="95" ry="18" fill="#0ea5e9" opacity={lightOn ? 0.24 : 0.14} />
+        <rect x="440" y="138" width="46" height="18" rx="3" fill="#064e3b" opacity="0.85" />
+        <text x="463" y="151" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontFamily="monospace" fontWeight="700">
+          0W
+        </text>
       </svg>
     );
   }
@@ -189,10 +200,11 @@ const RoomBackdropSvg: React.FC<{ theme: BuildingRoom['theme']; lightOn: boolean
         <rect width="800" height="420" fill="#131c28" />
         <polygon points="0,0 120,70 680,70 800,0" fill="#0d131c" />
         <polygon points="0,305 800,305 800,420 0,420" fill="#0b1018" />
+        {lightOn && <polygon points="405,20 150,420 660,420" fill="#fde68a" opacity="0.05" />}
         <rect x="330" y="105" width="150" height="165" rx="6" fill="#334155" stroke="#1e293b" strokeWidth="5" />
-        <rect x="352" y="128" width="106" height="58" rx="3" fill="#0f172a" />
-        <text x="405" y="156" textAnchor="middle" fill="#10b981" fontSize="14" fontFamily="monospace" fontWeight="700">0.00 kWh</text>
-        <text x="405" y="174" textAnchor="middle" fill="#94a3b8" fontSize="9" fontFamily="monospace">VvE BUDGET: € 0</text>
+        <rect x="346" y="126" width="118" height="60" rx="3" fill="#0f172a" />
+        <text x="405" y="153" textAnchor="middle" fill="#10b981" fontSize="14" fontFamily="monospace" fontWeight="700">0.00 kWh</text>
+        <text x="405" y="175" textAnchor="middle" fill="#cbd5e1" fontSize="11" fontFamily="monospace">BUDGET: € 0</text>
         {[355, 378, 401, 424, 447].map((sx) => (
           <rect key={sx} x={sx} y="205" width="14" height="32" rx="2" fill="#64748b" />
         ))}
@@ -200,15 +212,18 @@ const RoomBackdropSvg: React.FC<{ theme: BuildingRoom['theme']; lightOn: boolean
         <rect x="206" y="135" width="60" height="18" rx="4" fill="#64748b" />
         <rect x="206" y="235" width="60" height="18" rx="4" fill="#64748b" />
         <polygon points="205,305 268,305 258,365 215,365" fill="#0284c7" stroke="#0c4a6e" strokeWidth="3" />
-        <ellipse cx="236" cy="312" rx="26" ry="5" fill="#38bdf8" opacity="0.6" />
-        <circle cx="236" cy="272" r="4" fill="#38bdf8" />
+        <ellipse cx="236" cy="312" rx="26" ry="5" fill="#38bdf8" opacity="0.65" />
+        <circle cx="236" cy="272" r="4" fill="#38bdf8">
+          <animate attributeName="cy" values="254;308" dur="1.8s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="1;0.2" dur="1.8s" repeatCount="indefinite" />
+        </circle>
         <circle cx="450" cy="268" r="22" fill="none" stroke="#dc2626" strokeWidth="7" />
         <line x1="428" y1="268" x2="472" y2="268" stroke="#dc2626" strokeWidth="4" />
         <line x1="450" y1="246" x2="450" y2="290" stroke="#dc2626" strokeWidth="4" />
         <rect x="545" y="140" width="150" height="14" fill="#78350f" />
-        <rect x="565" y="88" width="38" height="52" fill="#991b1b" />
-        <rect x="610" y="96" width="52" height="44" fill="#b45309" />
-        <text x="636" y="122" textAnchor="middle" fill="#fef3c7" fontSize="9" fontFamily="monospace" fontWeight="700">E&amp;E ‘20</text>
+        <rect x="556" y="88" width="44" height="52" fill="#991b1b" />
+        <rect x="606" y="92" width="76" height="48" fill="#b45309" />
+        <text x="644" y="121" textAnchor="middle" fill="#fef3c7" fontSize="11" fontFamily="monospace" fontWeight="700">E&amp;E ‘20</text>
       </svg>
     );
   }
@@ -220,7 +235,9 @@ const RoomBackdropSvg: React.FC<{ theme: BuildingRoom['theme']; lightOn: boolean
           <rect key={by} x="0" y={by} width="800" height="22" fill="#292524" opacity={0.85 - by * 0.004} />
         ))}
         <polygon points="0,285 260,260 540,270 800,295 800,420 0,420" fill="#1c1917" />
-        <ellipse cx="340" cy="340" rx="180" ry="30" fill="#0ea5e9" opacity="0.14" />
+        <ellipse cx="340" cy="340" rx="180" ry="30" fill="#0ea5e9" opacity={lightOn ? 0.22 : 0.14}>
+          <animate attributeName="rx" values="172;186;172" dur="4.2s" repeatCount="indefinite" />
+        </ellipse>
         <rect x="290" y="110" width="90" height="42" fill="#991b1b" stroke="#450a0a" strokeWidth="3" />
         <rect x="386" y="116" width="44" height="28" fill="#166534" opacity="0.7" />
         <rect x="130" y="110" width="56" height="190" fill="#44403c" />
@@ -323,7 +340,7 @@ const RoomBackdropSvg: React.FC<{ theme: BuildingRoom['theme']; lightOn: boolean
         <rect x="120" y="-12" width="115" height="62" rx="6" fill="#e2e8f0" stroke="#475569" strokeWidth="3" />
         <rect x="142" y="-44" width="70" height="36" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2" />
         <rect x="146" y="42" width="64" height="28" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2" />
-        <text x="178" y="60" textAnchor="middle" fill="#b91c1c" fontSize="8" fontFamily="monospace" fontWeight="700">Ctrl+V!</text>
+        <text x="178" y="60" textAnchor="middle" fill="#b91c1c" fontSize="11" fontFamily="monospace" fontWeight="700">Ctrl+V!</text>
       </g>
     </svg>
   );
@@ -418,6 +435,28 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
     [activeId, inspectedSet, isCustomUnit, onInspectClue]
   );
 
+  const unitClueIds = isCustomUnit ? getUnitClueIds(activeId) : [];
+  const unitDoneCount = unitClueIds.filter((id) => inspectedSet.has(id)).length;
+  const unitProgressPct = unitClueIds.length > 0 ? Math.round((unitDoneCount / unitClueIds.length) * 100) : 0;
+  const nextUninspectedRoomIdx = isCustomUnit
+    ? rooms.findIndex((r, idx) => idx !== roomIdx && r.hotspots.some((h) => !inspectedSet.has(h.id)))
+    : -1;
+
+  const jumpToNextClue = useCallback(() => {
+    if (!isCustomUnit) return;
+    if (nextUninspectedRoomIdx >= 0) {
+      setSelectedSpot(null);
+      setRoomIdx(nextUninspectedRoomIdx);
+      gameAudio.playTick(620);
+      setFeedback(`Door naar ${rooms[nextUninspectedRoomIdx].name} — hier ligt nog een aanwijzing.`);
+      return;
+    }
+    const localSpot = room?.hotspots.find((h) => !inspectedSet.has(h.id));
+    if (localSpot) {
+      inspectHotspot(localSpot);
+    }
+  }, [inspectHotspot, inspectedSet, isCustomUnit, nextUninspectedRoomIdx, room?.hotspots, rooms]);
+
   useEffect(() => {
     if (!onPortiek && activeId === 'house-23-1') return;
     const onKey = (e: KeyboardEvent) => {
@@ -428,6 +467,15 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
       } else if (e.code === 'KeyL' && room?.darkByDefault) {
         setCellarLightOn((prev) => !prev);
         gameAudio.playTick(680);
+      } else if (e.code === 'KeyN' && isCustomUnit) {
+        jumpToNextClue();
+      } else if (isCustomUnit && /^[1-9]$/.test(e.key)) {
+        const target = Number(e.key) - 1;
+        if (target >= 0 && target < rooms.length) {
+          setSelectedSpot(null);
+          setRoomIdx(target);
+          gameAudio.playTick(480 + target * 70);
+        }
       } else if (isCustomUnit && !selectedSpot && (e.code === 'ArrowRight' || e.code === 'KeyD')) {
         cycleRoom(1);
       } else if (isCustomUnit && !selectedSpot && (e.code === 'ArrowLeft' || e.code === 'KeyA')) {
@@ -436,7 +484,7 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeId, currentPortiek.id, cycleRoom, goTo, isCustomUnit, onClose, onPortiek, room?.darkByDefault, selectedSpot]);
+  }, [activeId, currentPortiek.id, cycleRoom, goTo, isCustomUnit, jumpToNextClue, onClose, onPortiek, room?.darkByDefault, rooms.length, selectedSpot]);
 
   const handleStageMove = useCallback((clientX: number, clientY: number) => {
     const el = stageRef.current;
@@ -682,7 +730,7 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
         ) : (
           <>
             {/* Unit Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#151b26] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0b1019]/92 px-4 py-2.5">
               <div>
                 <p
                   className="font-mono text-[10px] font-bold uppercase tracking-wider"
@@ -695,68 +743,97 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
                   <span className="font-normal text-slate-300">{room.name}</span>
                 </h2>
               </div>
-              {room.darkByDefault && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCellarLightOn((prev) => !prev);
-                    gameAudio.playTick(680);
-                  }}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                    cellarLightOn
-                      ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                      : 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
-                  }`}
-                >
-                  {cellarLightOn ? (
-                    <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Flashlight className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>{cellarLightOn ? 'Lamp aan (0W) [L]' : 'Zaklamp-modus [L]'}</span>
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {unitDoneCount < unitClueIds.length && (
+                  <button
+                    type="button"
+                    onClick={jumpToNextClue}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-white/8 px-2.5 text-xs font-semibold text-slate-100 transition hover:bg-white/15"
+                  >
+                    <Navigation className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    <span>{nextUninspectedRoomIdx >= 0 ? 'Volgende ruimte [N]' : 'Aanwijzing [N]'}</span>
+                  </button>
+                )}
+                {room.darkByDefault && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCellarLightOn((prev) => !prev);
+                      gameAudio.playTick(680);
+                    }}
+                    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+                      cellarLightOn
+                        ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
+                        : 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                    }`}
+                  >
+                    {cellarLightOn ? (
+                      <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Flashlight className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{cellarLightOn ? 'Lamp aan (0W) [L]' : 'Zaklamp-modus [L]'}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Room Tabs */}
-            <div className="flex gap-1.5 overflow-x-auto border-b border-white/10 bg-[#0c1017] px-3 py-2">
-              {rooms.map((r, i) => {
-                const doneCount = r.hotspots.filter((h) => inspectedSet.has(h.id)).length;
-                const active = i === roomIdx;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => {
-                      setRoomIdx(i);
-                      setSelectedSpot(null);
-                      gameAudio.playTick(480 + i * 70);
-                    }}
-                    className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? 'border-white/40 bg-white/12 text-white'
-                        : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
-                    }`}
-                  >
-                    <span>{r.name}</span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
-                        doneCount === r.hotspots.length
-                          ? 'bg-emerald-500/25 text-emerald-300'
-                          : 'bg-white/10 text-slate-300'
+            <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-white/10 bg-[#0d131d] px-3 py-2">
+              <div className="flex gap-1.5">
+                {rooms.map((r, i) => {
+                  const doneCount = r.hotspots.filter((h) => inspectedSet.has(h.id)).length;
+                  const active = i === roomIdx;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => {
+                        setRoomIdx(i);
+                        setSelectedSpot(null);
+                        gameAudio.playTick(480 + i * 70);
+                      }}
+                      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition ${
+                        active
+                          ? 'border-white/35 bg-white/14 text-white'
+                          : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
                       }`}
                     >
-                      {doneCount}/{r.hotspots.length}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span className="font-mono text-[10px] text-slate-400">[{i + 1}]</span>
+                      <span>{r.name}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                          doneCount === r.hotspots.length
+                            ? 'bg-emerald-500/25 text-emerald-300'
+                            : 'bg-white/10 text-slate-200'
+                        }`}
+                      >
+                        {doneCount}/{r.hotspots.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="hidden shrink-0 font-mono text-[10px] text-slate-400 md:inline">
+                {unitDoneCount}/{unitClueIds.length} sporen
+              </span>
+            </div>
+
+            {/* Slim unit progress bar */}
+            <div className="h-1 w-full bg-white/8">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  unitDoneCount >= unitClueIds.length ? 'bg-emerald-400' : 'bg-sky-400'
+                }`}
+                style={{ width: `${unitProgressPct}%` }}
+              />
             </div>
 
             {/* Interactive Room Stage */}
             <div
               ref={stageRef}
               onMouseMove={(e) => handleStageMove(e.clientX, e.clientY)}
+              onPointerDown={(e) => handleStageMove(e.clientX, e.clientY)}
               onTouchMove={(e) => {
                 const t = e.touches[0];
                 if (t) handleStageMove(t.clientX, t.clientY);
@@ -765,15 +842,23 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
             >
               <RoomBackdropSvg theme={room.theme} lightOn={!room.darkByDefault || cellarLightOn} />
               {room.darkByDefault && !cellarLightOn && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background: `radial-gradient(circle 145px at ${pointer.x}% ${pointer.y}%, rgba(254,240,138,0.06) 0%, rgba(2,6,23,0.78) 65%, rgba(0,0,0,0.92) 100%)`,
-                  }}
-                />
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background: `radial-gradient(circle 185px at ${pointer.x}% ${pointer.y}%, rgba(254,243,199,0.14) 0%, rgba(251,191,36,0.05) 38%, rgba(2,6,23,0.78) 68%, rgba(0,0,0,0.93) 100%)`,
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg border border-amber-400/35 bg-[#0b1019]/85 px-3 py-1 font-mono text-[10px] text-amber-200 backdrop-blur-sm"
+                  >
+                    Beweeg zaklamp over de ruimte · druk [L] voor noodlamp (0W)
+                  </div>
+                </>
               )}
-              <div className="pointer-events-none absolute left-3 top-3 rounded bg-black/65 px-2.5 py-1 font-mono text-[10px] text-slate-200">
+              <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-white/14 bg-[#0b1019]/82 px-2.5 py-1 font-mono text-[10px] text-slate-200 backdrop-blur-sm">
                 {room.ambiance}
               </div>
               {room.hotspots.map((spot) => {
@@ -786,12 +871,12 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
                     style={{
                       left: `${spot.x}%`,
                       top: `${spot.y}%`,
-                      borderColor: done ? '#34d399' : currentUnit!.accentHex,
+                      borderColor: done ? 'rgba(52,211,153,0.85)' : currentUnit!.accentHex,
                     }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 px-3 py-1.5 text-[11px] font-bold shadow-xl backdrop-blur-sm transition hover:scale-110 ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-lg border px-3 py-1.5 text-[11px] font-bold shadow-xl backdrop-blur-sm transition hover:scale-105 ${
                       done
-                        ? 'bg-emerald-950/88 text-emerald-100'
-                        : 'animate-pulse bg-black/82 text-white'
+                        ? 'bg-emerald-950/90 text-emerald-100'
+                        : 'bg-[#0b1019]/90 text-white hover:bg-[#131b2a]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -811,7 +896,7 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
                     type="button"
                     aria-label="Vorige ruimte"
                     onClick={() => cycleRoom(-1)}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full border border-white/20 bg-black/60 p-2 text-white transition hover:bg-black/85"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg border border-white/14 bg-[#0b1019]/88 p-2 text-white backdrop-blur-sm transition hover:bg-white/15"
                   >
                     <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -819,7 +904,7 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
                     type="button"
                     aria-label="Volgende ruimte"
                     onClick={() => cycleRoom(1)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full border border-white/20 bg-black/60 p-2 text-white transition hover:bg-black/85"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg border border-white/14 bg-[#0b1019]/88 p-2 text-white backdrop-blur-sm transition hover:bg-white/15"
                   >
                     <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -831,7 +916,7 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 10 }}
-                    className="absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-xl border bg-[#0c1118]/95 p-3.5 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center"
+                    className="absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-xl border bg-[#0b1019]/94 p-3.5 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center"
                     style={{ borderColor: `${currentUnit!.accentHex}88` }}
                   >
                     {selectedSpot.photoSrc && (
@@ -861,7 +946,7 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
                     <button
                       type="button"
                       onClick={() => setSelectedSpot(null)}
-                      className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Sluit</span>
@@ -871,11 +956,10 @@ export const BuildingInteriorExplorer: React.FC<BuildingInteriorExplorerProps> =
               </AnimatePresence>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#121722] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0d131d] px-4 py-2.5">
               <p className="text-xs leading-relaxed text-slate-100">{feedback}</p>
               <span className="font-mono text-[10px] text-slate-400">
-                {getUnitClueIds(activeId).filter((id) => inspectedSet.has(id)).length}/
-                {getUnitClueIds(activeId).length} bekeken
+                {unitDoneCount}/{unitClueIds.length} bekeken
               </span>
             </div>
           </>

@@ -487,8 +487,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             }}
             aria-label={
               en
-                ? 'VVE -OS, 2026 Edition (click to slam stamp again)'
-                : 'VVE -OS, 2026 Editie (klik om opnieuw te laten landen)'
+                ? 'VvE-OS, 2027 Edition (click to slam stamp again)'
+                : 'VvE-OS, 2027 Editie (klik om opnieuw te laten landen)'
             }
             initial={{
               y: -92,
@@ -525,8 +525,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               aria-hidden="true"
               className="absolute inset-y-0 left-0 w-1.5 bg-amber-400"
             />
-            <span className="pl-1 font-[var(--font-display)] text-sm font-black leading-none tracking-[-0.03em] text-stone-950 sm:text-2xl">
-              VVE -OS
+            <span className="pl-1 font-[var(--font-display)] text-sm font-bold leading-none tracking-[-0.02em] text-stone-950 sm:text-2xl">
+              VvE-OS
             </span>
             <motion.span
               key={`stamp-${slamKey}`}
@@ -539,7 +539,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               }}
               className="hidden border-2 border-red-800 bg-red-700 px-1.5 py-0.5 font-mono text-[10px] font-black leading-none tracking-wider text-amber-100 uppercase shadow-sm sm:inline-block sm:px-2 sm:py-1 sm:text-[11px]"
             >
-              {en ? '2026 Edition' : 'Editie 2026'}
+              {en ? '2027 Edition' : 'Editie 2027'}
             </motion.span>
           </motion.button>
         </div>
@@ -549,7 +549,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             <button
               type="button"
               onClick={onOpenArena}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300/60 bg-emerald-500/18 px-3 text-xs font-semibold text-emerald-100 whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-emerald-300 hover:bg-emerald-500/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 text-xs font-medium text-slate-100 whitespace-nowrap shrink-0 shadow-lg backdrop-blur-sm transition-colors hover:border-emerald-400/50 hover:bg-[#141c2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               <Trophy className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
               <span className="hidden sm:inline">Hall of Fame</span>
@@ -559,7 +559,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             <button
               type="button"
               onClick={onOpenPoll}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300/60 bg-amber-400/18 px-3 text-xs font-semibold text-amber-100 whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-amber-300 hover:bg-amber-400/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 text-xs font-medium text-slate-100 whitespace-nowrap shrink-0 shadow-lg backdrop-blur-sm transition-colors hover:border-amber-400/50 hover:bg-[#141c2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <MessageSquareQuote className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
               <span className="sm:hidden">{en ? 'Poll' : 'Peiling'}</span>
@@ -573,10 +573,10 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
               type="button"
               onClick={onToggleLang}
               aria-label={en ? 'Switch language to Dutch' : 'Schakel taal naar Engels'}
-              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-white/8 px-2.5 font-mono text-xs font-semibold text-white whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-white/14 bg-[#0b1019]/88 px-2.5 font-mono text-[11px] font-medium text-white whitespace-nowrap shrink-0 shadow-lg backdrop-blur-sm transition-colors hover:bg-[#141c2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <span className={en ? 'text-amber-300' : 'text-slate-400'}>EN</span>
-              <span className="text-white/30">|</span>
+              <span className="text-white/25">|</span>
               <span className={!en ? 'text-amber-300' : 'text-slate-400'}>NL</span>
             </button>
           )}
@@ -609,7 +609,7 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                     ? 'Enable Sound'
                     : 'Geluid inschakelen'
             }
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-white/8 text-white shrink-0 backdrop-blur-sm transition-colors hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/14 bg-[#0b1019]/88 text-white shrink-0 shadow-lg backdrop-blur-sm transition-colors hover:bg-[#141c2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             {muted ? (
               <VolumeX className="h-4 w-4 text-slate-300" aria-hidden="true" />
@@ -630,8 +630,8 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
             className="text-base font-black tracking-[0.14em] text-amber-300 uppercase drop-shadow-sm sm:text-lg"
           >
             {en
-              ? 'The Chronicles of VVE -OS'
-              : 'De Kronieken van VVE -OS'}
+              ? 'The Chronicles of VvE-OS'
+              : 'De Kronieken van VvE-OS'}
           </motion.p>
 
           <h1
@@ -693,12 +693,12 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
           </button>
 
           <p
-            className="mt-3.5 max-w-lg pl-3.5 text-sm leading-relaxed text-slate-300/90 sm:pl-4 sm:text-[15px]"
+            className="mt-3.5 max-w-lg text-sm leading-relaxed text-slate-200 sm:text-[15px]"
             style={{ textWrap: 'balance' }}
           >
             {en
-              ? 'Everything is possible — pending ALV mandate. Collect all evidence of VVE -OS, or jump straight into the legal dossier.'
-              : 'Alles kan — onder voorbehoud van ALV-mandaat. Verzamel alle bewijsstukken van VVE -OS of duik direct in het juridisch dossier.'}
+              ? 'Everything is possible — pending ALV mandate. Collect all evidence of VvE-OS, or jump straight into the legal dossier.'
+              : 'Alles kan — onder voorbehoud van ALV-mandaat. Verzamel alle bewijsstukken van VvE-OS of duik direct in het juridisch dossier.'}
           </p>
 
           {/* Primary Actions */}
@@ -943,8 +943,9 @@ export const EpicIntro: React.FC<EpicIntroProps> = ({
                 ? 'Loading 3D world in the background…'
                 : '3D-wereld laden op de achtergrond…'}
           </span>
-          <span className="font-mono tabular-nums text-slate-300">
-            {Math.round(loadPct)}%
+          <span className="flex shrink-0 items-center gap-3 font-mono text-[10px] text-slate-300">
+            <span className="text-slate-400">v2.0.0 · © Renger Vegting</span>
+            <span className="tabular-nums text-xs">{Math.round(loadPct)}%</span>
           </span>
         </div>
         <div className="h-[3px] w-full overflow-hidden bg-white/10">

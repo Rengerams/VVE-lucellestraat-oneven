@@ -1505,7 +1505,9 @@ export function buildAmsterdamSurrounding(
     canalBrickMat.emissiveIntensity = glow * 1.35;
     glassTowerMat.emissiveIntensity = glow * 1.1;
     lampGlowMat.emissiveIntensity = 0.25 + glow * 2.2;
-    waterMat.roughness = 0.1 - curRain * 0.04;
+    waterBump.offset.set(elapsed * 0.014, elapsed * 0.009);
+    waterMat.roughness = 0.1 - curRain * 0.045;
+    waterMat.envMapIntensity = 1.45 + curRain * 0.45 + curDusk * 0.25;
 
     const beaconPulse = 0.35 + 0.65 * Math.max(0, Math.sin(elapsed * 2.8));
     beaconColor.setRGB(beaconPulse * (0.4 + glow * 0.8), 0.06, 0.04);

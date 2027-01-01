@@ -1,6 +1,6 @@
-# VvE-OS™ — Lucellestraat 1–35 Enterprise Edition
+# VvE-OS™ — Lucellestraat 1–35 (Editie 2027)
 
-**Versie:** `1.9.0` · **Datum:** 30 december 2026 · **Standaardtaal:** Nederlands (`NL | EN`) · **Status:** *Sneller dan een extra ALV.*
+**Versie:** `2.0.0` · **Datum:** 1 januari 2027 · **Standaardtaal:** Nederlands (`NL | EN`) · **Auteur:** `© Renger Vegting` · **Status:** *Sneller dan een extra ALV.*
 
 > **Eindelijk een platform dat sneller beweegt dan de VvE-beheerder.**
 > Het enige *full-stack, nul-excuses, 100%-niet-op-de-website* dossier-, feitenonderzoek- en 3D-simulatieplatform voor **VvE Lucellestraat 1–35 (oneven nummers), Amsterdam**.
@@ -38,10 +38,10 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 - **Naadloze world streaming & schaalbare GPU-prestaties**: 120 m-chunks met drie detailniveaus (**LOD0** volledig detail + botsingen, **LOD1** gedetailleerde gebouwen/bomen, **LOD2** verre skyline), gecombineerd met `InstancedMesh`-pooling en automatische GPU-bufferopruiming.
 - **Echte geografie, grachten, parken & 12 landmarks**: geprojecteerde grachten (*Erasmusgracht*, *Kostverlorenvaart*, *Singelgracht*, *Heren-/Keizers-/Prinsengracht*, *Amstel*), plassen & *Het IJ*, beloop- en berijdbare **boogbruggen**, **7 grote parken** (*Rembrandtpark*, *Erasmuspark*, *Vondelpark*, *Westerpark*, *Sloterpark*, *Flevopark*, *Beatrixpark*), *Ring A10 West* en **12 herkenbare landmarks** (o.a. *Westertoren*, *Anne Frank Huis*, *Dam Paleis*, *Rijksmuseum* mét fietspassage, *Amsterdam Centraal* mét doorgang richting de *A'DAM Toren*, *Concertgebouw* en *Zuidas* — met **+25 bonuspunten** per ontdekte hotspot).
 - **Echt Lucellestraat-straatbeeld & motion**: rode klinkers, stoeptegels, gevels, daktrimmen, schoorstenen, fietsen, containers, bankjes, straatlantaarns, fysieke bewegingsdynamiek (clearcoat autolak, schaduwen, bloom, regendruppelkringen, sturende voorwielen, bochthangen en squash-and-stretch sprongen).
-- **Woning 23-1 én alle 9 portieken van binnen (`E` / `B`)**: loop op de begane grond woning **23-1** binnen langs *Hal & CV-kast*, *Woonkamer & Kozijn* en *Standleiding-schacht* om de **7 echte schadefoto’s** te schieten, of open via **`B`** de **Gebouw- & Woningverkenner** voor alle adressen **1–35 oneven**.
-- **Live AI-gesprekken (`Praat`)**: spreek rechtstreeks met bewoners, bestuurders en Jansen VvE Beheer via **Gemini (`@google/genai`)** voor contextuele reacties op het dossier.
+- **Woning 23-1 én alle 9 portieken + kelder (-1) van binnen (`E` / `B`)**: loop op de begane grond woning **23-1** binnen via de vernieuwde **camerazoeker** (met sluitertijd-/ISO-HUD, derdenraster, sluiterflits, voortgangsbalk, `[1]`–`[3]` kamersneltoetsen en `[N]` naar de volgende ontbrekende foto) om de **7 echte schadefoto’s** te schieten, of open via **`B`** de **Gebouw- & Souterrainverkenner** voor alle adressen **1–35 oneven** en de verduisterde kelder/berging met **tweelaagse zaklamp**, geanimeerde waterdruppel, `[L]`-noodlamp (0W) en `[N]`-aanwijzingssprong.
+- **Snelle live AI-gesprekken (`Praat`)**: spreek rechtstreeks met bewoners, bestuurders en Jansen VvE Beheer via **Gemini (`gemini-3.5-flash-lite` via `/api/npc-talk`)** voor razendsnelle (~1,4s) contextuele reacties op het dossier.
 - **Drie sferen**: schakel live tussen **Zon**, **Schemer** en **Amsterdamse Regen** (inclusief echte daklekkages en schaduwdekking over straat en omgeving).
-- **Cohesieve donkere glas-HUD**: alle panelen, knoppen, het onderpaneel en de actieve bewijs-/schadekaarten delen dezelfde `#0b1019`-stijl met kleurgecodeerde tellers (`Dak`, `5:126 BW`, `Kroniek`, `Acties`, `Geduld`), een **voortgangsbalk**, een subtiele **rode randwaarschuwing** bij laag geduld en **geclamped tekstballonnen**.
+- **Cohesieve donkere glas-HUD**: alle panelen, knoppen, het compacte topmenu (`Chat`, `Dossier`, `EN|NL`, `Menu`), het onderpaneel en de actieve bewijs-/schadekaarten delen dezelfde `#0b1019/88`-stijl met scherp leesbare typografie (`Plus Jakarta Sans`, `Fraunces`, `IBM Plex Mono`), kleurgecodeerde tellers, een **voortgangsbalk**, een subtiele **rode randwaarschuwing** bij laag geduld en een vaste `v2.0.0 · © Renger Vegting`-vermelding.
 - **Dual-Mode Live-Minikaart**: toont in de straat elk detail (*LUCELLESTRAAT*-klinkers, stoepen, bomen, schoorstenen, ALV-tafel en *Dak* vs. *Straat*) en schakelt automatisch om naar een **5 km Amsterdam-radar** zodra je de wijk intrekt — inclusief actuele **wijknaam** en live **GPS-coördinaten**.
 - **Director’s Eye & Akte-titels**: letterbox-balken, filmkorrel en eenmalige akte-titels die zichzelf netjes pauzeren/verbergen zodra je direct op `E` drukt voor een schadedossierkaart.
 - **Volledig responsief voor iPhone, Android & tablets**: `viewport-fit=cover` met safe-area-padding voor notch/Dynamic Island/home-indicator, standalone PWA-meta-tags, scrollbare intro op smalle schermen, geen rubber-band scroll of input-zoom op iOS Safari, **tweevinger-pinch-to-zoom** op het 3D-canvas en pointer-capture op de touch-D-pad.
@@ -58,11 +58,11 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 
 ### 3. 12 Speelbare Buurtstunts & Mini-games *(met 5,5s cooldown)*
 1. **Zet de deurdranger vast!** — Unaniem aangenomen in nov 2025, nog steeds los in dec 2026.
-2. **Laad je eigen AA-batterijlamp op!** — Draai voor precies **0,00 Watt** VvE-stroom.
+2. **Laad je eigen AA-batterijlamp op!** — Draai aan de **dynamo-zwengel** (met turbo-combo bij snel tikken) en verlicht de donkere berging met precies **0,00 Watt** VvE-stroom.
 3. **Jaag de slagerij-meeuwen weg!** — Red de schotel uit het verbodsjaar 2022.
 4. **Hageman-inspectie (Dossier 10079)** — *Roestende stalen balkonbalk* of *“oude binnenwand”*?
-5. **De eenzame rode baksteen & standleiding** — Met echte schachtfoto (`IMG_6829`).
-6. **Gordijnrail-balans boven het kozijn** — Met echte foto (`IMG_6834`).
+5. **De eenzame rode baksteen & standleiding** — Met inzoombare echte schachtfoto (`IMG_6829`) en stapvoortgang.
+6. **Gordijnrail-balans boven het kozijn** — Met echte foto (`IMG_6834`), live **waterpas-bel** en kleurfeedback.
 7. **JVB Smoezen-Bingo** — Geschudde bingo én een **18-delige smoezengenerator**.
 8. **Quorum-check: 721 stemmen** — Keur 5 stembiljetten & volmachten goed of af (339 → 361/721 voor quorum).
 9. **Audit-check: Dubbele € 392,48** — Ontmasker de 3 spookposten op de aanmaning van 21 dec 2026.
@@ -71,7 +71,7 @@ Waarom wachten op een mysterieuze *“pet” op 1 januari 2027*, een verdampte m
 12. **Straatrace vs. Geert Bolsenbroek** — Race over de Lucellestraat tegen Geert terwijl hij valsspeelt met spookvolmachten, lege pagina 4-mist, “staat op de website”-drempels en dubbele € 392,48-boetes; counter met `[B]` / `[F]` voor turbo!
 
 ### 3b. Live Firebase Hall of Fame, Spandoeken & 0–26 Diplomering
-- **Diplomering (0–26)**: klim tijdens het spelen én in de peiling van **0–5 Medewerker kantoor** → **6–10 VvE-manager** → **11–15 Regiomanager** → **16–20 Technische commissie** → **21–25 Forensisch VvE-onderzoeker** tot **26/26 Renger Vegting** (31/31 vondsten).
+- **Diplomering (0–26)**: klim tijdens het spelen én in de peiling van **0–5 Medewerker kantoor** → **6–10 VvE-manager** → **11–15 Regiomanager** → **16–20 Technische commissie** → **21–25 Forensisch VvE-onderzoeker** tot **26/26 Renger Vegting** (32/32 vondsten).
 - **Live Firebase Hall of Fame (`gameScores`)**: log in met Google en zet je topscore, eind-badge, *Spookvolmacht*-ster, tijd, diplomering en een scherpe ALV-roast live op de gedeelde ranglijst.
 - **Live ALV-Spandoekenbord & Straat-Ticker (`alvShouts`)**: hang je eigen live protestspandoek op in de categorieën *Quorum 5:126*, *Dak €75k*, *Justen Gate*, *Incasso Speed* of *Straatstunt* — en zie alle buren-kreten realtime onderin de 3D-HUD voorbijkomen.
 - **In-Game Eigenarenpeiling & Google Formulier**: opent als interactief oppoppend kaartje tijdens het spelen (of via HUD, Menu, Intro en Eindscherm) zonder het 3D-spel te verlaten.
@@ -106,7 +106,7 @@ Neem het op tegen **Geert Bolsenbroek** en **T. Soomers** (of oefen via het menu
 3. **UBO-onderzoek** — Het feitelijke forensische rapport (`ForensicAuditView`, NL/EN, t/m **20 augustus 2026**) met directe koppeling naar de live **Eigenarenpeiling**.
 4. **Bronnen & kaart** — Alle **31 doorzoekbare bron-PDF’s** én de Google Maps-locatiekaart van Lucellestraat 1–35.
 
-- **Offline PWA, Fraud Defense & Full-Stack Beveiliging**: `manifest.json` + service worker (`vve-dossier-v5`), Express-server (`server.ts`) met **reCAPTCHA Enterprise** (`/api/security/recaptcha`), **Firebase App Check**, CSP-rapportage, **SHA-256 bestand- & `autosolid.nl`-integriteitsmonitor**, `Permissions-Policy`, COOP, HSTS, veilige URL-/JSON-back-upvalidatie (max. 1 MB + allowlist), Admin Security Audit-dashboard en geharde Firestore-regels.
+- **Offline PWA, Fraud Defense & Full-Stack Beveiliging**: `manifest.json` + service worker (`vve-dossier-v9`), Express-server (`server.ts`) met **reCAPTCHA Enterprise** (`/api/security/recaptcha`), **Firebase App Check**, CSP-rapportage, **SHA-256 bestand- & `autosolid.nl`-integriteitsmonitor**, `Permissions-Policy`, COOP, HSTS, veilige URL-/JSON-back-upvalidatie (max. 1 MB + allowlist), Admin Security Audit-dashboard en geharde Firestore-regels (Enterprise database geconfigureerd in `firebase.json`, `collectedCount <= 32`).
 
 ---
 
@@ -120,7 +120,8 @@ Neem het op tegen **Geert Bolsenbroek** en **T. Soomers** (of oefen via het menu
 | Koffie-Dash te voet / Claxon in auto | `F` |
 | Actie, mini-game, woning 23-1 of auto in-/uitstappen | `E` |
 | Direct in/uit dichtstbijzijnde auto stappen | `V` |
-| Alle 9 portieken & buurwoningen (1–35) openen | `B` (buiten ALV) |
+| Alle 9 portieken, buurwoningen & kelder (-1) openen | `B` (buiten ALV) |
+| In woning 23-1 / kelder: kamer kiezen / volgende foto of spoor | `1`–`9` / `N` (`L` = noodlamp 0W) |
 | Operatie Spookvolmacht starten (in auto) | `M` |
 | Straatrace vs. Geert Bolsenbroek (in auto) | `R` |
 | 360° GTA-muiscamera aan/uit | `C` of middelklik (`Esc` geeft vrij) |
@@ -169,7 +170,7 @@ A: Niet in de repo. Kopieer `.env.example` naar `.env` en vul daar lokaal je waa
 │   ├── _headers                 # Cloudflare/Netlify security & cacheheaders
 │   ├── assets/aistudio/         # 31 bron-PDF's, tekeningen en 7 unieke schadefoto's
 │   ├── manifest.json            # Web App Manifest (PWA)
-│   └── sw.js                    # Service worker (`vve-dossier-v5`) voor offline & verse chunks
+│   └── sw.js                    # Service worker (`vve-dossier-v9`) voor offline & verse chunks
 ├── scripts/
 │   ├── graphics-test.mjs        # Verificatie van 3D-materialen, schaal, HUD & GPU-cleanup
 │   ├── integrity-check.ts       # CLI-controle op bestand- & domeinintegriteit (SHA-256)
@@ -225,6 +226,14 @@ De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart*
 
 ## Changelog
 
+### v2.0.0 — 1 januari 2027 (Editie 2027, Huis- & Keldergames Upgrade & UX-polish)
+- **Verbeterde Woning 23-1 Foto-inspectie (`House231Interior`)**: professionele camerazoeker met derdenraster, kruisdraad, ISO/sluitertijd-HUD, sluiterterugslag, slanke voortgangsbalk, genummerde filmstrip, `[1]`–`[3]` kamersneltoetsen en **`[N]` Volgende foto/kamer**.
+- **Vernieuwde Kelder- & Portiekverkenner (`BuildingInteriorExplorer`)**: scherpere souterrain-SVG’s met grotere labels (`11px`), warme lichtbundel, geanimeerde waterdruppel in de meterkast, tweelaagse zaklampmodus met mobiele tap-to-aim, `[L]` noodlamp (0W), `[N]`-sprong naar de volgende aanwijzing en strakkere hotspot-kaarten zonder drukke animaties.
+- **Upgrades aan de Huis- & Keldermini-games (`BuurtStuntModal`)**: **AA-batterijlamp** met draaiende dynamo-zwengel, turbo-combo (`+14,5%`), donkere kelderglow en 25/50/75%-streepjes; **Standleiding & baksteen** met stapbalk en inzoombare `IMG_6829`-foto; **Gordijnrail-balans** met live **waterpas-bel**, kleurfeedback en knopflitsen.
+- **Snellere Live AI NPC-chat**: `/api/npc-talk` overgezet naar `gemini-3.5-flash-lite` (~1,4s responstijd i.p.v. 50–100s).
+- **HUD, Leesbaarheid, Editie 2027 & Compact Dossier**: consistente `#0b1019/88`-glasstijl, opgeschoonde topbalk (`Chat`, `Dossier`, `EN|NL`, `Menu`), volledige variabele Google Fonts, verwijdering van micro-labels (`<10px`), **Editie 2027**, verwijdering van conceptbrieven uit het juridisch dossier, en vaste **`v2.0.0 · © Renger Vegting`**-vermelding.
+- **Firebase & PWA**: Enterprise `database`-ID vastgelegd in `firebase.json`, `collectedCount`-limiet gelijkgetrokken op **32** (`WORLD_ITEMS.length`) in blueprint en arena-modal, en service worker verhoogd naar **`vve-dossier-v9`**.
+
 ### v1.9.1 — 30 december 2026 (5 km Amsterdam Open Wereld, AI & Code-audit)
 - **5 km Verkenbare Amsterdamse Open Wereld (`amsterdamGeo.ts` & `surroundingWorld.ts`)**: consistente `1 Three.js-eenheid = 1 meter`-schaal vanaf Lucellestraat 1–35 (`52.3806° N, 4.8535° E`), naadloze LOD0/LOD1/LOD2-chunkstreaming zonder laadschermen of onzichtbare muren, beloop- & berijdbare boogbruggen over de Amsterdamse grachten, 7 parken, Ring A10 West, Het IJ / Sloterplas / Nieuwe Meer, 12 landmarks met doorgangen bij het Rijksmuseum & Amsterdam Centraal (+25 ontdekkingsbonus) en een Dual-Mode Live-Minikaart met live wijknaam en GPS-coördinaten.
 - **Portiek- & Woningverkenner (`B`) + AI Bewonersgesprekken**: verken naast **23-1** alle 9 portieken/buurwoningen (`BuildingInteriorExplorer`) en praat live met VvE-personages via `/api/npc-talk`.
@@ -260,4 +269,4 @@ De dev-server draait op `http://localhost:3000`. Wil je ook het tabblad **Kaart*
 
 ---
 
-*Disclaimer: VvE-OS™ is géén officieel product van de Duurzaamheidscommissie (en bevat aanzienlijk minder blanco pagina’s) maar een volledig eigen iniatiatief van bewoners om elkaar huizen beter te leren kennen!
+*Disclaimer: VvE-OS™ (`v2.0.0`, © Renger Vegting) is géén officieel product van de Duurzaamheidscommissie (en bevat aanzienlijk minder blanco pagina’s) maar een volledig eigen initiatief van bewoners om elkaars huizen beter te leren kennen!*

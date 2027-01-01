@@ -181,7 +181,7 @@
         },
         "collectedCount": {
           "type": "integer",
-          "description": "Collected findings out of 31."
+          "description": "Collected findings out of 32."
         },
         "diplomaScore": {
           "type": "integer",

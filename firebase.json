@@ -1,5 +1,6 @@
 {
   "firestore": {
+    "database": "ai-studio-vvequorumdispute-bff28c68-0c75-494f-9b50-e488fecfa94b",
     "rules": "firestore.rules"
   },
   "emulators": {

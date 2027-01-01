@@ -861,7 +861,7 @@ export const AlvBossFight: React.FC<AlvBossFightProps> = ({
                       [{act.keyLabel}]
                     </span>
                     {hasBacking && (
-                      <span className="font-mono text-[9px] font-black uppercase opacity-90">
+                      <span className="font-mono text-[10px] font-bold uppercase opacity-95">
                         Stuk✓
                       </span>
                     )}

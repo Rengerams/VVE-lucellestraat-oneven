@@ -234,7 +234,7 @@ export const GameHud: React.FC<GameHudProps> = ({
     }
     const timer = window.setTimeout(() => {
       setPollPopupVisible(true);
-    }, 4500);
+    }, 12000);
     return () => window.clearTimeout(timer);
   }, [pollPopupDismissed, snapshot.phase]);
 
@@ -435,84 +435,86 @@ export const GameHud: React.FC<GameHudProps> = ({
       )}
       </AnimatePresence>
 
-      {/* Top Bar: Minimal Title + Color-Coded Telemetry Left, Action Buttons Right */}
+      {/* Top Bar: Clean Telemetry Left + Aligned Action Controls Right */}
       <div className="relative z-10 flex flex-col gap-2 sm:gap-2.5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
           <div
-            className={`pointer-events-auto relative min-w-0 flex-1 overflow-hidden rounded-xl border bg-[#0b1019]/92 px-3 pt-1.5 pb-2 text-white shadow-xl backdrop-blur-md transition-colors sm:px-4 sm:pt-2.5 sm:pb-3 ${
-              readyForAlv ? 'border-emerald-400/50' : 'border-white/18'
+            className={`pointer-events-auto relative min-w-0 flex-1 overflow-hidden rounded-xl border bg-[#0b1019]/88 px-3.5 pt-2 pb-2.5 text-white shadow-lg backdrop-blur-sm transition-colors sm:px-4 ${
+              readyForAlv ? 'border-emerald-400/45' : 'border-white/14'
             }`}
           >
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-x-3 sm:gap-y-1">
-              <span className="font-[var(--font-display)] text-sm font-semibold tracking-tight whitespace-nowrap sm:text-base">
-                VVE -OS
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:flex-nowrap sm:gap-x-3">
+              <span className="font-[var(--font-display)] text-sm font-semibold tracking-tight whitespace-nowrap shrink-0 sm:text-[15px]">
+                VvE-OS
               </span>
-              <span aria-hidden="true" className="text-white/25">
+              <span aria-hidden="true" className="text-white/20">
                 |
               </span>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-slate-200 sm:gap-x-2.5 sm:text-xs">
-                <span className="text-amber-300">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-slate-200 sm:flex-nowrap sm:gap-x-2.5 sm:text-xs">
+                <span className="whitespace-nowrap text-amber-300">
                   {en ? 'Roof' : 'Dak'} {roofCollected}/{roofTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/25">
+                <span aria-hidden="true" className="text-white/20">
                   ·
                 </span>
-                <span className="text-sky-300">
+                <span className="whitespace-nowrap text-sky-300">
                   5:126 BW {proofCollected}/{proofTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/25">
+                <span aria-hidden="true" className="hidden lg:inline text-white/20">
                   ·
                 </span>
-                <span className="text-purple-300">
+                <span className="hidden lg:inline whitespace-nowrap text-slate-300">
                   {en ? 'Chronicle' : 'Kroniek'} {storyCollected}/{storyTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/25">
+                <span aria-hidden="true" className="hidden lg:inline text-white/20">
                   ·
                 </span>
-                <span className="text-emerald-300">
+                <span className="hidden lg:inline whitespace-nowrap text-slate-300">
                   {en ? 'Actions' : 'Acties'} {actionCollected}/{actionTotal}
                 </span>
-                <span aria-hidden="true" className="text-white/25">
+                <span aria-hidden="true" className="text-white/20">
                   ·
                 </span>
                 <span
-                  className={
+                  className={`whitespace-nowrap ${
                     snapshot.health > 45
                       ? 'text-emerald-400'
                       : snapshot.health > 25
                       ? 'text-amber-400'
                       : 'font-bold text-red-400'
-                  }
+                  }`}
                 >
                   {en ? 'Patience' : 'Geduld'} {snapshot.health}%
                 </span>
-                <span aria-hidden="true" className="text-white/25">
+                <span aria-hidden="true" className="text-white/20">
                   ·
                 </span>
-                <span className="text-white">
+                <span className="whitespace-nowrap text-white">
                   {snapshot.score} {en ? 'pts' : 'ptn'}
                 </span>
                 {snapshot.bestScore > 0 && (
                   <>
-                    <span aria-hidden="true" className="text-white/25">
+                    <span aria-hidden="true" className="hidden md:inline text-white/20">
                       ·
                     </span>
-                    <span className="inline-flex items-center gap-1 text-amber-300">
+                    <span className="hidden md:inline-flex items-center gap-1 whitespace-nowrap text-amber-300/90">
                       <Trophy className="h-3 w-3" aria-hidden="true" />
                       {snapshot.bestScore}
                     </span>
                   </>
                 )}
-                <span aria-hidden="true" className="text-white/25">
+                <span aria-hidden="true" className="hidden sm:inline text-white/20">
                   ·
                 </span>
-                <span className="text-slate-300">{formatTimer(snapshot.elapsedSeconds)}</span>
+                <span className="hidden sm:inline whitespace-nowrap text-slate-400">
+                  {formatTimer(snapshot.elapsedSeconds)}
+                </span>
               </div>
             </div>
 
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/8"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-white/8"
             >
               <div
                 className={`h-full transition-all duration-300 ${
@@ -524,7 +526,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               />
             </div>
 
-            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] sm:flex-nowrap sm:gap-x-3 sm:text-xs">
+            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] sm:flex-nowrap sm:gap-x-3 sm:text-xs">
               {snapshot.phase === 'playing' && snapshot.nextGoalLabel && (
                 <button
                   type="button"
@@ -536,63 +538,82 @@ export const GameHud: React.FC<GameHudProps> = ({
                       ? 'Click (or press G) to aim camera at the next objective'
                       : 'Klik (of druk G) om de camera op het volgende doel te richten'
                   }
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-200 whitespace-nowrap transition-colors hover:border-amber-300 hover:bg-amber-500/25"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 font-mono text-[11px] font-medium text-amber-300 whitespace-nowrap transition-colors hover:text-amber-200"
                 >
-                  <Compass className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
+                  <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>
                     {snapshot.nextGoalLabel} ({snapshot.nextGoalDist}m)
                   </span>
-                  <span className="ml-0.5 hidden rounded bg-amber-400/20 px-1 text-[9px] font-bold text-amber-200 sm:inline">
-                    G
-                  </span>
+                  <span className="hidden text-[10px] text-amber-200/85 sm:inline">[G]</span>
                 </button>
               )}
               {snapshot.phase === 'playing' && (
-                <button
-                  type="button"
-                  onClick={() => setDiplomaOpen(true)}
-                  title={en ? 'View qualification ladder (0–26)' : 'Bekijk diplomering & kwalificatieschaal (0–26)'}
-                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] font-semibold whitespace-nowrap transition-colors hover:brightness-110 ${diplomaProgress.tier.darkBadgeClass}`}
-                >
-                  <Award className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="tabular-nums">
-                    {diplomaProgress.score}/{DIPLOMA_MAX_SCORE}
+                <>
+                  <span aria-hidden="true" className="text-white/20">
+                    ·
                   </span>
-                  <span className="hidden md:inline">· {diplomaProgress.tier.title[lang]}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setDiplomaOpen(true)}
+                    title={en ? 'View qualification ladder (0–26)' : 'Bekijk diplomering & kwalificatieschaal (0–26)'}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 font-mono text-[11px] font-medium text-slate-300 whitespace-nowrap transition-colors hover:text-white"
+                  >
+                    <Award className="h-3 w-3 shrink-0 text-emerald-300/90" aria-hidden="true" />
+                    <span className="tabular-nums">
+                      {diplomaProgress.score}/{DIPLOMA_MAX_SCORE}
+                    </span>
+                    <span className="hidden xl:inline text-slate-400">
+                      · {diplomaProgress.tier.title[lang]}
+                    </span>
+                  </button>
+                </>
               )}
               {snapshot.phase === 'playing' && snapshot.combo >= 2 && (
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-orange-400/60 bg-orange-500/20 px-2 py-0.5 font-mono text-[11px] font-black text-orange-200 whitespace-nowrap">
-                  <Flame className="h-3 w-3 text-orange-300" aria-hidden="true" />
-                  <span>COMBO x{snapshot.combo}</span>
-                  <span className="h-1.5 w-10 overflow-hidden rounded-full bg-black/40">
-                    <span
-                      className="block h-full bg-orange-300 transition-all duration-100"
-                      style={{ width: `${Math.round(snapshot.comboRatio * 100)}%` }}
-                    />
+                <>
+                  <span aria-hidden="true" className="text-white/20">
+                    ·
                   </span>
-                </span>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-bold text-orange-300 whitespace-nowrap">
+                    <Flame className="h-3 w-3" aria-hidden="true" />
+                    <span>x{snapshot.combo}</span>
+                    <span className="h-1 w-8 overflow-hidden rounded-full bg-white/15">
+                      <span
+                        className="block h-full bg-orange-300 transition-all duration-100"
+                        style={{ width: `${Math.round(snapshot.comboRatio * 100)}%` }}
+                      />
+                    </span>
+                  </span>
+                </>
               )}
               {snapshot.phase === 'playing' && (snapshot.distanceFromHome ?? 0) > 42 && snapshot.districtLabel && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded border border-sky-400/45 bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-200 whitespace-nowrap">
-                  <MapPin className="h-3 w-3 shrink-0 text-sky-300" aria-hidden="true" />
-                  <span>{snapshot.districtLabel}</span>
-                  <span className="text-sky-300/75">
-                    ·{' '}
-                    {(snapshot.distanceFromHome ?? 0) >= 1000
-                      ? `${((snapshot.distanceFromHome ?? 0) / 1000).toFixed(1)} km`
-                      : `${snapshot.distanceFromHome ?? 0} m`}
+                <>
+                  <span aria-hidden="true" className="text-white/20">
+                    ·
                   </span>
-                </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-sky-300 whitespace-nowrap">
+                    <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>
+                      {snapshot.districtLabel} ·{' '}
+                      {(snapshot.distanceFromHome ?? 0) >= 1000
+                        ? `${((snapshot.distanceFromHome ?? 0) / 1000).toFixed(1)} km`
+                        : `${snapshot.distanceFromHome ?? 0} m`}
+                    </span>
+                  </span>
+                </>
               )}
               {snapshot.phase === 'playing' && snapshot.activeStreetEvent && (
-                <span className="shrink-0 font-mono text-[11px] font-semibold text-amber-300 whitespace-nowrap">
-                  Event: {snapshot.activeStreetEvent.headline} ({snapshot.activeStreetEvent.timeLeft}s)
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-white/20">
+                    ·
+                  </span>
+                  <span className="shrink-0 font-mono text-[11px] font-medium text-amber-200 whitespace-nowrap">
+                    {snapshot.activeStreetEvent.headline} ({snapshot.activeStreetEvent.timeLeft}s)
+                  </span>
+                </>
               )}
               {!isShortViewport && (
                 <p
-                  className="min-w-0 flex-1 truncate text-slate-300"
+                  className="hidden min-w-0 flex-1 truncate text-slate-400 md:block"
                   title={
                     readyForAlv && !driving
                       ? en
@@ -611,134 +632,21 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
           </div>
 
-          <div className="pointer-events-auto relative flex flex-wrap justify-end items-center gap-1.5 self-end sm:shrink-0 sm:flex-nowrap sm:self-start sm:gap-2">
-            {snapshot.phase === 'playing' && !showTouchControls && onToggleGtaLock && (
+          <div className="pointer-events-auto relative flex shrink-0 items-center gap-1.5 self-end sm:self-start">
+            {snapshot.phase === 'playing' && onOpenNpcTalk && (
               <button
                 type="button"
-                onClick={onToggleGtaLock}
-                title={
-                  en
-                    ? 'Lock mouse cursor for 360° GTA camera (or press C / middle-click; Esc releases)'
-                    : 'Vergrendel muiscursor voor 360° GTA-camera (of druk C / middelklik; Esc geeft vrij)'
-                }
-                className={`hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 backdrop-blur-md transition-colors sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
-                  gtaLocked
-                    ? 'border-amber-400/65 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
-                    : 'border-white/18 bg-[#0b1019]/92 text-slate-200 hover:bg-[#1e2636]'
-                }`}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenNpcTalk(undefined, snapshot.nearEntrance?.title);
+                }}
+                title={en ? 'Talk to residents & JVB' : 'Praat live met bewoners & JVB'}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 text-xs font-medium text-slate-100 whitespace-nowrap shrink-0 shadow-lg backdrop-blur-sm transition-colors hover:border-amber-400/45 hover:bg-[#141c2b]"
               >
-                {gtaLocked ? (
-                  <Lock className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                ) : (
-                  <MousePointer className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
-                )}
-                <span>
-                  {gtaLocked
-                    ? en
-                      ? 'Mouse Locked (Esc)'
-                      : 'Muis vergrendeld (Esc)'
-                    : en
-                      ? 'GTA Look [C]'
-                      : 'GTA-camera [C]'}
-                </span>
+                <MessageSquareQuote className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>{en ? 'Chat' : 'Praat'}</span>
               </button>
             )}
-
-            {snapshot.phase === 'playing' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    actionQueueRef.current.enterCar = true;
-                  }}
-                  title={en ? 'Enter/exit nearest car [V]' : 'Stap direct in/uit dichtstbijzijnde auto [V]'}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 backdrop-blur-md transition-colors sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
-                    driving
-                      ? 'border-amber-400 bg-amber-500/25 text-amber-100 hover:bg-amber-500/35'
-                      : 'border-red-400/45 bg-red-950/55 text-red-100 hover:bg-red-900/65'
-                  }`}
-                >
-                  <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                  <span>{driving ? (en ? 'Exit [V]' : 'Uit [V]') : en ? 'Car [V]' : 'Auto [V]'}</span>
-                </button>
-                {onEnterBuilding && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onEnterBuilding(snapshot.nearEntrance?.id ?? 'portiek-1-3');
-                    }}
-                    title={en ? 'Enter basement or neighbor homes [B]' : 'Ga kelder/souterrain of burenwoning binnen [B]'}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/45 bg-emerald-950/65 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-emerald-900/75 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
-                  >
-                    <Home className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-                    <span>
-                      {en ? 'Inside [B]' : 'Binnen [B]'}
-                      {buildingProgress ? ` (${buildingProgress.done}/${buildingProgress.total})` : ''}
-                    </span>
-                  </button>
-                )}
-                {onOpenNpcTalk && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onOpenNpcTalk(undefined, snapshot.nearEntrance?.title);
-                    }}
-                    title={en ? 'Talk to residents & JVB' : 'Praat live met bewoners & JVB'}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-950/55 px-2.5 py-1.5 text-[11px] font-semibold text-amber-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-amber-900/65 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
-                  >
-                    <MessageSquareQuote className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                    <span>{en ? 'Chat' : 'Praat'}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onOpenMiniGamePicker();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-[#0b1019]/92 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#172235] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
-                >
-                  <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-                  <span>Mini-games (12)</span>
-                </button>
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onOpenArena('scores');
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/18 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-emerald-500/28 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
-            >
-              <Trophy className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-              <span className="sm:hidden">Live</span>
-              <span className="hidden sm:inline">Hall of Fame</span>
-              {liveScoresCount > 0 && (
-                <span className="rounded bg-emerald-400/25 px-1 font-mono text-[10px] font-bold text-emerald-200 tabular-nums">
-                  {liveScoresCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setPollPopupDismissed(true);
-                onOpenPoll();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-amber-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-amber-500/30 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
-            >
-              <MessageSquareQuote className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-              <span className="sm:hidden">{en ? 'Poll' : 'Peiling'}</span>
-              <span className="hidden sm:inline">
-                {en ? 'Owner Poll' : 'Eigenarenpeiling'}
-              </span>
-            </button>
 
             <button
               type="button"
@@ -746,13 +654,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                 setMenuOpen(false);
                 onOpenDossier();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/18 bg-[#0b1019]/92 px-3 py-1.5 text-[11px] font-medium text-white whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#1e2636] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 text-xs font-medium text-slate-100 whitespace-nowrap shrink-0 shadow-lg backdrop-blur-sm transition-colors hover:border-sky-400/45 hover:bg-[#141c2b]"
             >
-              <FileText className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
-              <span className="sm:hidden">Dossier</span>
-              <span className="hidden sm:inline">
-                {en ? 'Legal Dossier' : 'Juridisch Dossier'}
-              </span>
+              <FileText className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+              <span>Dossier</span>
             </button>
 
             {onToggleLang && (
@@ -760,10 +665,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                 type="button"
                 onClick={onToggleLang}
                 aria-label={en ? 'Switch language to Dutch' : 'Schakel taal naar Engels'}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/18 bg-[#0b1019]/92 px-2 py-1.5 font-mono text-[11px] font-semibold text-white whitespace-nowrap shrink-0 backdrop-blur-md hover:bg-[#1e2636] sm:px-2.5 sm:py-2 sm:text-xs"
+                className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-white/14 bg-[#0b1019]/88 px-2.5 font-mono text-[11px] font-medium text-white whitespace-nowrap shrink-0 shadow-lg backdrop-blur-sm transition-colors hover:bg-[#141c2b]"
               >
                 <span className={en ? 'text-amber-300' : 'text-slate-400'}>EN</span>
-                <span className="text-white/30">|</span>
+                <span className="text-white/25">|</span>
                 <span className={!en ? 'text-amber-300' : 'text-slate-400'}>NL</span>
               </button>
             )}
@@ -772,7 +677,11 @@ export const GameHud: React.FC<GameHudProps> = ({
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/18 bg-[#0b1019]/92 px-2.5 py-1.5 text-[11px] font-medium text-slate-100 whitespace-nowrap shrink-0 backdrop-blur-md transition-colors hover:bg-[#1e2636] sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
+              className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium whitespace-nowrap shrink-0 shadow-lg backdrop-blur-sm transition-colors ${
+                menuOpen
+                  ? 'border-amber-400/55 bg-amber-500/18 text-amber-100'
+                  : 'border-white/14 bg-[#0b1019]/88 text-slate-100 hover:bg-[#141c2b]'
+              }`}
             >
               <Menu className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
               <span>Menu</span>
@@ -792,12 +701,86 @@ export const GameHud: React.FC<GameHudProps> = ({
                 />
                 <motion.div
                   role="menu"
-                  initial={{ opacity: 0, scale: 0.95, y: -8 }}
+                  initial={{ opacity: 0, scale: 0.96, y: -6 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: -6 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute right-0 top-full z-40 mt-2 w-60 origin-top-right rounded-lg border border-white/18 bg-[#12161e]/98 p-1.5 text-xs text-white shadow-2xl"
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute right-0 top-full z-40 mt-2 max-h-[78dvh] w-64 origin-top-right overflow-y-auto rounded-xl border border-white/16 bg-[#0b1019]/96 p-1.5 text-xs text-white shadow-2xl backdrop-blur-md"
                 >
+                  {snapshot.phase === 'playing' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          actionQueueRef.current.enterCar = true;
+                        }}
+                        className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left hover:bg-white/10"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <CarFront className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                          <span>{driving ? (en ? 'Exit Car' : 'Stap uit auto') : en ? 'Enter Car' : 'Stap in auto'}</span>
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-400">[V]</span>
+                      </button>
+
+                      {onEnterBuilding && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onEnterBuilding(snapshot.nearEntrance?.id ?? 'portiek-1-3');
+                          }}
+                          className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left hover:bg-white/10"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Home className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                            <span>{en ? 'Enter Building' : 'Naar binnen'}</span>
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                            {buildingProgress ? `${buildingProgress.done}/${buildingProgress.total} · ` : ''}[B]
+                          </span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onOpenMiniGamePicker();
+                        }}
+                        className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left hover:bg-white/10"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Gamepad2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                          <span>Mini-games</span>
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-400 tabular-nums">12</span>
+                      </button>
+
+                      {!showTouchControls && onToggleGtaLock && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onToggleGtaLock();
+                          }}
+                          className="hidden w-full items-center justify-between rounded-md px-3 py-2 text-left hover:bg-white/10 md:flex"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            {gtaLocked ? (
+                              <Lock className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                            ) : (
+                              <MousePointer className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+                            )}
+                            <span>{gtaLocked ? (en ? 'Unlock Mouse' : 'Muis vrijgeven') : en ? 'GTA Mouse Look' : 'GTA-camera'}</span>
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400">[C]</span>
+                        </button>
+                      )}
+                      <div className="my-1 border-t border-white/10" />
+                    </>
+                  )}
                 <button
                   type="button"
                   onClick={() => {
@@ -1060,7 +1043,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.97 }}
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className={`pointer-events-auto max-h-[38dvh] w-full max-w-md overflow-y-auto rounded-xl border ${cardAccent.border} bg-[#0b1019]/92 p-3 text-white shadow-xl backdrop-blur-md sm:max-h-[55dvh] sm:p-4`}
+                  className={`pointer-events-auto max-h-[38dvh] w-full max-w-md overflow-y-auto rounded-xl border ${cardAccent.border} bg-[#0b1019]/88 p-3 text-white shadow-lg backdrop-blur-sm sm:max-h-[55dvh] sm:p-4`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <p className={`min-w-0 flex-1 font-mono text-[11px] leading-snug ${cardAccent.label}`}>
@@ -1071,7 +1054,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                     <button
                       type="button"
                       onClick={() => setDismissedItemId(activeCard.id)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300 whitespace-nowrap hover:bg-white/10 hover:text-white"
+                      className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-white/14 bg-white/5 px-2 text-[11px] text-slate-300 whitespace-nowrap transition-colors hover:bg-white/10 hover:text-white"
                     >
                       <X className="h-3 w-3 shrink-0" aria-hidden="true" />
                       <span>{en ? 'Close (Q)' : 'Sluit (Q)'}</span>
@@ -1179,16 +1162,12 @@ export const GameHud: React.FC<GameHudProps> = ({
               return (
               <div
                 aria-label={cityMode ? 'Minikaart Amsterdam 5 km' : 'Minikaart Lucellestraat'}
-                className="pointer-events-none hidden shrink-0 rounded-xl border border-white/20 bg-[#0b1019]/92 p-2.5 text-white shadow-2xl backdrop-blur-md sm:block"
+                className="pointer-events-none hidden shrink-0 rounded-xl border border-white/14 bg-[#0b1019]/88 p-2.5 text-white shadow-lg backdrop-blur-sm sm:block"
               >
                 <div className="mb-1.5 flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-wider">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        cityMode ? 'bg-amber-400' : pPos.onRoof ? 'bg-sky-400' : 'bg-emerald-400'
-                      }`}
-                    />
-                    Radar ·{' '}
+                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-300">
+                    <span>Radar</span>
+                    <span className="text-white/25">·</span>
                     <span className={cityMode ? 'text-amber-300' : pPos.onRoof ? 'text-sky-300' : 'text-emerald-300'}>
                       {cityMode
                         ? 'Amsterdam 5 km'
@@ -1201,7 +1180,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                             : 'Straat'}
                     </span>
                   </span>
-                  <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 tabular-nums">
+                  <span className="text-[10px] font-semibold text-amber-300 tabular-nums">
                     {cityMode
                       ? `${distKm} km`
                       : `${WORLD_ITEMS.length - snapshot.collectedIds.length} ${en ? 'left' : 'over'}`}
@@ -1838,7 +1817,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   })()}
                 </svg>
 
-                <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[9px] text-slate-400">
+                <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[10px] text-slate-300">
                   <span className="truncate max-w-[140px]">
                     {cityMode
                       ? snapshot.coordsLabel || snapshot.districtLabel
@@ -1862,15 +1841,15 @@ export const GameHud: React.FC<GameHudProps> = ({
                     animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
                     exit={{ opacity: 0, scale: 0.88, y: 8 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-                    className="pointer-events-auto relative w-[224px] shrink-0 overflow-hidden rounded-xl border-2 border-amber-400/80 bg-[#121824]/96 p-2.5 text-left text-white shadow-[0_12px_32px_rgba(245,158,11,0.28)] backdrop-blur-md sm:w-[242px] sm:p-3"
+                    className="pointer-events-auto relative w-[224px] shrink-0 overflow-hidden rounded-xl border border-white/16 bg-[#0b1019]/90 p-3 text-left text-white shadow-lg backdrop-blur-sm sm:w-[242px]"
                   >
                     <button
                       type="button"
                       onClick={() => setPollPopupDismissed(true)}
                       aria-label={en ? 'Dismiss survey popup' : 'Verberg enquête-melding'}
-                      className="absolute right-1.5 top-1.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                      className="absolute right-2 top-2 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
                     >
-                      <X className="h-3 w-3" aria-hidden="true" />
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -1878,29 +1857,22 @@ export const GameHud: React.FC<GameHudProps> = ({
                         setPollPopupDismissed(true);
                         onOpenPoll();
                       }}
-                      className="group block w-full cursor-pointer pr-4 text-left"
+                      className="group block w-full cursor-pointer pr-5 text-left"
                     >
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                        <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
-                        </span>
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-amber-300">
+                        <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{en ? 'Owner Poll · Survey' : 'Enquête · Peiling'}</span>
                       </div>
-                      <p className="mt-1 text-xs font-bold leading-snug text-white group-hover:text-amber-200">
+                      <p className="mt-1 text-xs font-semibold leading-snug text-white group-hover:text-amber-200">
                         {en
-                          ? 'Share your verdict & fill in the Google Form!'
-                          : 'Geef je oordeel & vul het Google Formulier in!'}
+                          ? 'Share your verdict & fill in the form'
+                          : 'Geef je oordeel & vul het formulier in'}
                       </p>
-                      <p className="mt-0.5 text-[11px] leading-tight text-slate-300">
+                      <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
                         {en
-                          ? 'Vote right inside the game + check 0–26 rank.'
-                          : 'Stem direct in het spel + check je score 0–26.'}
+                          ? 'Vote inside the game or check rank 0–26.'
+                          : 'Stem in het spel of bekijk score 0–26.'}
                       </p>
-                      <span className="mt-2 inline-flex items-center gap-1 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-stone-950 transition-transform group-hover:translate-x-0.5">
-                        <MessageSquareQuote className="h-3 w-3" aria-hidden="true" />
-                        <span>{en ? 'Click to open' : 'Klik om in te vullen'}</span>
-                      </span>
                     </button>
                   </motion.div>
                 )}
@@ -1912,7 +1884,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {/* Center Overlays for Intro, Victory, Defeat, or Context Lost */}
       {snapshot.contextLost && (
-        <div className="pointer-events-auto mx-auto max-w-md rounded-lg border border-red-400/30 bg-[#12161e]/95 p-6 text-center text-white">
+        <div className="pointer-events-auto mx-auto max-w-md rounded-xl border border-red-400/35 bg-[#0b1019]/92 p-6 text-center text-white shadow-2xl backdrop-blur-sm">
           <h2 className="text-lg font-semibold">
             {en ? 'WebGL Context Temporarily Paused' : 'WebGL-context tijdelijk onderbroken'}
           </h2>
@@ -1925,7 +1897,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       )}
 
       {snapshot.phase === 'intro' && (
-        <div className="pointer-events-auto mx-auto max-h-[80dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-white/15 bg-[#12161e]/94 p-4 text-white sm:p-7">
+        <div className="pointer-events-auto mx-auto max-h-[80dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-white/14 bg-[#0b1019]/92 p-4 text-white shadow-2xl backdrop-blur-sm sm:p-7">
           <p className="font-mono text-xs text-sky-300">
             {en
               ? 'VvE Lucellestraat 1–35 · Archive 2016–2027 · "Everything under control"'
@@ -1992,11 +1964,11 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <button
                     type="button"
                     onClick={onStartGame}
-                    className="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded-xl border-3 border-stone-950 bg-amber-400 px-6 py-4 text-stone-950 shadow-[5px_5px_0px_#b91c1c] transition-transform hover:scale-[1.01] hover:bg-amber-300 active:translate-y-0.5"
+                    className="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded-xl border-2 border-stone-950 bg-amber-400 px-6 py-4 text-stone-950 shadow-[5px_5px_0px_#b91c1c] transition-transform hover:scale-[1.01] hover:bg-amber-300 active:translate-y-0.5"
                   >
                     <Play className="h-6 w-6 shrink-0 fill-stone-950" aria-hidden="true" />
                     <span className="flex flex-col items-start text-left">
-                      <span className="font-[var(--font-display)] text-lg font-black uppercase leading-none sm:text-xl">
+                      <span className="font-[var(--font-display)] text-lg font-bold uppercase leading-none sm:text-xl">
                         {en ? 'Start Game' : 'Start spel'}
                       </span>
                       <span className="mt-0.5 font-mono text-[11px] font-bold text-stone-900/80">
@@ -2017,11 +1989,11 @@ export const GameHud: React.FC<GameHudProps> = ({
                 <button
                   type="button"
                   onClick={onStartGame}
-                  className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border-3 border-stone-950 bg-amber-400 px-8 py-4 text-stone-950 shadow-[5px_5px_0px_#b91c1c] transition-transform hover:scale-[1.01] hover:bg-amber-300 active:translate-y-0.5 sm:py-5"
+                  className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border-2 border-stone-950 bg-amber-400 px-8 py-4 text-stone-950 shadow-[5px_5px_0px_#b91c1c] transition-transform hover:scale-[1.01] hover:bg-amber-300 active:translate-y-0.5 sm:py-5"
                 >
                   <Play className="h-7 w-7 shrink-0 fill-stone-950" aria-hidden="true" />
                   <span className="flex flex-col items-start text-left">
-                    <span className="font-[var(--font-display)] text-xl font-black uppercase leading-none tracking-wide sm:text-2xl">
+                    <span className="font-[var(--font-display)] text-xl font-bold uppercase leading-none tracking-wide sm:text-2xl">
                       {en ? 'Start Game' : 'Start spel'}
                     </span>
                     <span className="mt-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-stone-900/85">
@@ -2064,7 +2036,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             initial={{ opacity: 0, scale: 0.93, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            className={`pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-lg border ${borderClass} bg-[#12161e]/95 p-5 text-white shadow-2xl sm:p-7`}
+            className={`pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-xl border ${borderClass} bg-[#0b1019]/92 p-5 text-white shadow-2xl backdrop-blur-sm sm:p-7`}
           >
             <p className={`font-mono text-xs font-semibold ${kickerClass}`}>
               {detail.kicker}
@@ -2163,21 +2135,21 @@ export const GameHud: React.FC<GameHudProps> = ({
               <button
                 type="button"
                 onClick={onOpenKroniek}
-                className="rounded-lg border border-purple-400/35 bg-purple-500/10 px-4 py-2 text-xs font-medium text-purple-200 hover:bg-purple-500/20"
+                className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-white/14 bg-white/5 px-4 text-xs font-medium text-slate-100 transition-colors hover:bg-white/10"
               >
                 {en ? 'View Chronicle 2016–2027' : 'Bekijk Kroniek 2016–2027'}
               </button>
               <button
                 type="button"
                 onClick={onOpenDossier}
-                className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium text-white hover:bg-white/10"
+                className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-white/14 bg-white/5 px-4 text-xs font-medium text-slate-100 transition-colors hover:bg-white/10"
               >
-                {en ? 'Open Notice & Dossier' : 'Open ingebrekestelling'}
+                {en ? 'Open Dossier' : 'Open Dossier'}
               </button>
               <button
                 type="button"
                 onClick={onRestart}
-                className="rounded-lg bg-[#1E3A8A] px-5 py-2 text-xs font-medium text-white hover:bg-[#2549a8]"
+                className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-amber-400/55 bg-amber-500/20 px-5 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
               >
                 {en ? 'Play Again' : 'Speel opnieuw'}
               </button>
@@ -2192,7 +2164,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           initial={{ opacity: 0, scale: 0.93, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-lg border border-red-400/35 bg-[#12161e]/95 p-5 text-center text-white shadow-2xl sm:p-7"
+          className="pointer-events-auto mx-auto max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-xl border border-red-400/35 bg-[#0b1019]/92 p-5 text-center text-white shadow-2xl backdrop-blur-sm sm:p-7"
         >
           <p className="font-mono text-xs text-red-300">{ENDING_DETAILS.slecht.kicker}</p>
           <h2 className="mt-2 font-[var(--font-display)] text-2xl font-medium">
@@ -2220,7 +2192,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             <button
               type="button"
               onClick={() => onOpenArena('scores')}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/30"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-white/5 px-4 text-xs font-medium text-slate-100 transition-colors hover:bg-white/10"
             >
               <Trophy className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
               <span>{en ? 'Hall of Fame' : 'Hall of Fame'}</span>
@@ -2228,7 +2200,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             <button
               type="button"
               onClick={onOpenPoll}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 px-4 py-2.5 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-white/5 px-4 text-xs font-medium text-slate-100 transition-colors hover:bg-white/10"
             >
               <MessageSquareQuote className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
               <span>{en ? 'Owner Poll & Form' : 'Eigenarenpeiling & Enquête'}</span>
@@ -2236,7 +2208,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             <button
               type="button"
               onClick={onRestart}
-              className="rounded-lg bg-[#1E3A8A] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#2549a8]"
+              className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-amber-400/55 bg-amber-500/20 px-5 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
             >
               {en ? 'Try Again' : 'Opnieuw proberen'}
             </button>
@@ -2250,39 +2222,39 @@ export const GameHud: React.FC<GameHudProps> = ({
           <button
             type="button"
             onClick={() => onOpenArena('shouts')}
-            className="pointer-events-auto inline-flex max-w-[92vw] cursor-pointer items-center gap-2 rounded-full border border-red-400/45 bg-[#120d16]/90 px-3.5 py-1 text-[11px] text-white shadow-lg backdrop-blur-md transition-colors hover:border-amber-400/70 sm:max-w-xl"
+            className="pointer-events-auto inline-flex max-w-[92vw] cursor-pointer items-center gap-2 rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 py-1.5 text-[11px] text-white shadow-lg backdrop-blur-sm transition-colors hover:border-amber-400/45 sm:max-w-xl"
           >
-            <span
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
-                activeTickerShout.isLive
-                  ? 'bg-emerald-500/25 text-emerald-300'
-                  : 'bg-red-500/25 text-red-200'
-              }`}
-            >
-              <Megaphone className="h-2.5 w-2.5" aria-hidden="true" />
-              <span>{activeTickerShout.isLive ? 'LIVE' : 'ALV'}</span>
+            <Megaphone
+              className={`h-3 w-3 shrink-0 ${activeTickerShout.isLive ? 'text-emerald-300' : 'text-red-300'}`}
+              aria-hidden="true"
+            />
+            <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-400">
+              {activeTickerShout.isLive ? 'Live' : 'ALV'}
             </span>
-            <span className="shrink-0 font-bold text-amber-300">{activeTickerShout.callsign}:</span>
-            <span className="truncate text-slate-100">{activeTickerShout.message}</span>
+            <span aria-hidden="true" className="text-white/25">
+              ·
+            </span>
+            <span className="shrink-0 font-medium text-amber-300">{activeTickerShout.callsign}:</span>
+            <span className="truncate text-slate-200">{activeTickerShout.message}</span>
           </button>
         )}
         {snapshot.phase === 'playing' && (snapshot.drivingCar || snapshot.carMission?.active) && (
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
             {snapshot.carMission?.active ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/60 bg-[#12161e]/95 px-3.5 py-1.5 font-mono text-xs font-semibold text-amber-200">
-                <span>
+              <div className="inline-flex h-9 flex-wrap items-center gap-2 rounded-lg border border-amber-400/45 bg-[#0b1019]/90 px-3.5 font-mono text-xs font-medium text-amber-200 shadow-lg backdrop-blur-sm">
+                <span className="tabular-nums">
                   SPOOKVOLMACHT {snapshot.carMission.collectedCount}/{snapshot.carMission.totalCount}
                 </span>
-                <span aria-hidden="true" className="text-white/30">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
-                <span className={snapshot.carMission.timeLeft <= 15 ? 'text-red-400' : 'text-sky-300'}>
+                <span className={`tabular-nums ${snapshot.carMission.timeLeft <= 15 ? 'text-red-400' : 'text-sky-300'}`}>
                   {snapshot.carMission.timeLeft}s
                 </span>
-                <span aria-hidden="true" className="hidden sm:inline text-white/30">
+                <span aria-hidden="true" className="hidden text-white/25 sm:inline">
                   ·
                 </span>
-                <span className="hidden sm:inline text-[11px] font-normal text-slate-300">
+                <span className="hidden text-[11px] font-normal text-slate-300 sm:inline">
                   {en ? '[F] Horn scares seagulls away' : '[F] Claxon jaagt meeuwen weg'}
                 </span>
               </div>
@@ -2292,7 +2264,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onClick={() => {
                   actionQueueRef.current.startCarMission = true;
                 }}
-                className="rounded-lg border border-amber-400/60 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-500/30"
+                className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-amber-400/45 bg-[#0b1019]/90 px-3.5 text-xs font-medium text-amber-200 shadow-lg backdrop-blur-sm transition-colors hover:border-amber-400/70 hover:bg-[#141c2b]"
               >
                 {en
                   ? '[M] Start Operation Ghost Proxy (90s)'
@@ -2303,7 +2275,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               <button
                 type="button"
                 onClick={onStartGeertRace}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-400/70 bg-red-600/30 px-3.5 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-600/45"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-red-400/45 bg-[#0b1019]/90 px-3.5 text-xs font-medium text-red-200 shadow-lg backdrop-blur-sm transition-colors hover:border-red-400/70 hover:bg-[#1a1319]"
               >
                 <Flag className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                 <span>{en ? '[R] Race Geert Bolsenbroek!' : '[R] Race Geert Bolsenbroek!'}</span>
@@ -2337,7 +2309,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 actionQueueRef.current.interact = true;
               }
             }}
-            className="pointer-events-auto rounded-lg border border-sky-400/40 bg-[#12161e]/95 px-4 py-2 text-xs font-medium text-white hover:bg-[#1b2435]"
+            className="pointer-events-auto inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-white/16 bg-[#0b1019]/90 px-3.5 text-xs font-medium text-white shadow-lg backdrop-blur-sm transition-colors hover:border-sky-400/50 hover:bg-[#141c2b]"
           >
             {snapshot.drivingCar ? (
               <span className="inline-flex items-center gap-2">
@@ -2410,9 +2382,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onEnterHouse231?.();
               }
             }}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-950/90 px-3 py-1 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-900/90"
+            className="pointer-events-auto inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-white/16 bg-[#0b1019]/90 px-3.5 text-xs font-medium text-emerald-100 shadow-lg backdrop-blur-sm transition-colors hover:border-emerald-400/50 hover:bg-[#141c2b]"
           >
-            <Home className="h-3 w-3 text-emerald-300" aria-hidden="true" />
+            <Home className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
             <span>
               [B] {snapshot.nearEntrance ? snapshot.nearEntrance.title : en ? 'Enter House 23-1' : 'Ga woning 23-1 binnen'}
             </span>
@@ -2422,7 +2394,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         {/* Touch Controls */}
         {snapshot.phase === 'playing' && showTouchControls && (
           <div className="pointer-events-auto flex w-full items-end justify-between gap-2 select-none">
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/12 bg-[#12161e]/90 p-1.5 sm:gap-1.5 sm:p-2">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/14 bg-[#0b1019]/88 p-1.5 shadow-lg backdrop-blur-sm sm:gap-1.5 sm:p-2">
               <div />
               <button
                 type="button"
@@ -2438,7 +2410,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveY = 0;
                 }}
-                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded-md bg-white/10 text-xs font-semibold text-white transition-colors active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ▲
               </button>
@@ -2457,7 +2429,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveX = 0;
                 }}
-                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded-md bg-white/10 text-xs font-semibold text-white transition-colors active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ◀
               </button>
@@ -2475,7 +2447,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveY = 0;
                 }}
-                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded-md bg-white/10 text-xs font-semibold text-white transition-colors active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ▼
               </button>
@@ -2493,7 +2465,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.moveX = 0;
                 }}
-                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded bg-white/12 text-xs font-bold text-white active:bg-white/25 sm:h-11 sm:w-11"
+                className="flex h-10 w-10 touch-none select-none items-center justify-center rounded-md bg-white/10 text-xs font-semibold text-white transition-colors active:bg-white/25 sm:h-11 sm:w-11"
               >
                 ▶
               </button>
@@ -2506,7 +2478,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   onClick={() => {
                     actionQueueRef.current.startCarMission = true;
                   }}
-                  className="inline-flex h-11 items-center gap-1 rounded-lg border border-amber-300/60 bg-amber-500/25 px-2.5 text-xs font-semibold text-amber-100 sm:h-12 sm:px-3"
+                  className="inline-flex h-11 items-center gap-1 rounded-lg border border-amber-400/45 bg-[#0b1019]/88 px-3 text-xs font-medium text-amber-200 shadow-lg backdrop-blur-sm active:bg-[#141c2b] sm:h-12"
                 >
                   <span>{en ? 'Mission' : 'Missie'}</span>
                 </button>
@@ -2524,7 +2496,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onPointerCancel={() => {
                   virtualInputRef.current.sprint = false;
                 }}
-                className="h-11 touch-none select-none rounded-lg border border-sky-400/45 bg-sky-500/20 px-2.5 text-xs font-semibold text-sky-100 active:bg-sky-500/40 sm:h-12 sm:px-3"
+                className="h-11 touch-none select-none rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 text-xs font-medium text-sky-200 shadow-lg backdrop-blur-sm active:bg-[#141c2b] sm:h-12"
               >
                 {driving ? 'Turbo' : 'Sprint'}
               </button>
@@ -2532,7 +2504,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 type="button"
                 onClick={queueDashOrHorn}
                 disabled={!driving && !snapshot.dashReady}
-                className="inline-flex h-11 items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-2.5 text-xs font-semibold text-amber-100 disabled:opacity-45 sm:h-12 sm:px-3"
+                className="inline-flex h-11 items-center gap-1 rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 text-xs font-medium text-amber-200 shadow-lg backdrop-blur-sm disabled:opacity-45 active:bg-[#141c2b] sm:h-12"
               >
                 <ActionIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{driving ? (en ? 'Horn' : 'Claxon') : 'Dash'}</span>
@@ -2543,7 +2515,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   onClick={() => {
                     actionQueueRef.current.jump = true;
                   }}
-                  className="h-11 rounded-lg border border-white/18 bg-[#0b1019]/92 px-3 text-xs font-semibold text-white backdrop-blur-md sm:h-12 sm:px-4"
+                  className="h-11 rounded-lg border border-white/14 bg-[#0b1019]/88 px-3 text-xs font-medium text-white shadow-lg backdrop-blur-sm active:bg-[#141c2b] sm:h-12 sm:px-4"
                 >
                   {en ? 'Jump' : 'Spring'}
                 </button>
@@ -2553,7 +2525,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onClick={() => {
                   actionQueueRef.current.interact = true;
                 }}
-                className="h-11 rounded-lg bg-[#1E3A8A] px-3 text-xs font-semibold text-white sm:h-12 sm:px-4"
+                className="h-11 rounded-lg border border-amber-400/55 bg-amber-500/20 px-3 text-xs font-semibold text-amber-100 shadow-lg backdrop-blur-sm active:bg-amber-500/35 sm:h-12 sm:px-4"
               >
                 {driving ? (en ? 'Exit' : 'Stap uit') : en ? 'Action [E]' : 'Actie [E]'}
               </button>
@@ -2566,7 +2538,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           <button
             type="button"
             onClick={() => setDockCollapsed((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-t-md border border-b-0 border-white/18 bg-[#0b1019]/92 px-3 py-1 text-[11px] font-medium text-slate-300 backdrop-blur-md hover:text-white"
+            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-t-lg border border-b-0 border-white/14 bg-[#0b1019]/88 px-3 text-[11px] font-medium text-slate-300 backdrop-blur-sm transition-colors hover:text-white"
           >
             {dockCollapsed ? (
               <>
@@ -2584,10 +2556,10 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           {!dockCollapsed && (
-            <div className="flex max-w-full items-center justify-start gap-2.5 overflow-x-auto rounded-xl border border-white/18 bg-[#0b1019]/92 px-3 py-1.5 text-xs text-white shadow-xl backdrop-blur-md sm:flex-wrap sm:justify-center sm:gap-3 sm:px-4 sm:py-2">
+            <div className="flex max-w-full items-center justify-start gap-2 overflow-x-auto rounded-xl border border-white/14 bg-[#0b1019]/88 p-2 text-xs text-white shadow-lg backdrop-blur-sm sm:flex-wrap sm:justify-center sm:gap-2.5 sm:px-3">
               {/* Camera Preset Switcher */}
-              <div className="flex items-center gap-1 rounded-md bg-white/8 p-0.5">
-                <Camera className="mx-1.5 h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+              <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/5 p-0.5">
+                <Camera className="mx-1.5 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                 {(
                   [
                     ['chase', en ? 'Chase Cam' : 'Volgcamera'],
@@ -2600,10 +2572,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                     key={id}
                     type="button"
                     onClick={() => onChangeCamera(id)}
-                    className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    className={`h-7 cursor-pointer rounded-md px-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                       cameraPreset === id
-                        ? 'bg-[#1E3A8A] text-white'
-                        : 'text-slate-300 hover:text-white'
+                        ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                        : 'border border-transparent text-slate-300 hover:bg-white/8 hover:text-white'
                     }`}
                   >
                     {label}
@@ -2611,7 +2583,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 ))}
               </div>
 
-              <span className="hidden lg:inline text-[11px] text-slate-300 whitespace-nowrap">
+              <span className="hidden lg:inline px-1 font-mono text-[11px] text-slate-400 whitespace-nowrap">
                 {snapshot.drivingCar
                   ? en
                     ? 'WASD drive · Shift turbo · E/V exit · F horn · R race Geert · G goal'
@@ -2621,20 +2593,20 @@ export const GameHud: React.FC<GameHudProps> = ({
                     : 'WASD lopen · Shift sprint · F Dash · Spatie spring · E actie · V auto · B binnen'}
               </span>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onCycleMood}
                   aria-label={en ? 'Switch weather and lighting' : 'Wissel weer en belichting'}
                   title={en ? 'Switch atmosphere: Sun, Dusk, or Rain' : 'Wissel sfeer: Zon, Schemer of Amsterdamse Regen'}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${MOOD_META[mood].style}`}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-white/14 bg-white/5 px-2.5 text-xs font-medium text-slate-100 whitespace-nowrap transition-colors hover:border-white/28 hover:bg-white/10"
                 >
                   {mood === 'zon' ? (
-                    <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Sun className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                   ) : mood === 'schemer' ? (
-                    <Sunset className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Sunset className="h-3.5 w-3.5 text-orange-300" aria-hidden="true" />
                   ) : (
-                    <CloudRain className="h-3.5 w-3.5" aria-hidden="true" />
+                    <CloudRain className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
                   )}
                   <span>{en ? MOOD_META[mood].en : MOOD_META[mood].nl}</span>
                 </button>
@@ -2644,10 +2616,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                   onClick={onToggleCinematic}
                   aria-pressed={cinematicMode}
                   title={en ? 'Toggle letterbox & director titles' : 'Filmische balken, korrel en regie-titels aan of uit'}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
+                  className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
                     cinematicMode
-                      ? 'border-amber-400/45 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
-                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                      ? 'border-amber-400/45 bg-amber-500/18 text-amber-100 hover:bg-amber-500/25'
+                      : 'border-white/14 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Film className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
@@ -2667,9 +2639,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                   onClick={onCycleTrack}
                   aria-label={en ? 'Switch music track' : 'Wissel muziekstijl'}
                   title={en ? 'Switch between Bossa, Sloopjazz, Circus, and Leasebak' : 'Wissel tussen Bossa, Sloopjazz, Circus en Leasebak'}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-purple-400/40 bg-purple-500/15 px-2.5 py-1 text-xs font-medium text-purple-100 whitespace-nowrap transition-colors hover:bg-purple-500/25"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-white/14 bg-white/5 px-2.5 text-xs font-medium text-slate-100 whitespace-nowrap transition-colors hover:border-white/28 hover:bg-white/10"
                 >
-                  <Disc3 className="h-3.5 w-3.5 text-purple-300" aria-hidden="true" />
+                  <Disc3 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
                   <span>{MUSIC_TRACK_LABELS[musicTrack]}</span>
                 </button>
 
@@ -2678,10 +2650,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                   onClick={onToggleMusic}
                   aria-label={musicOn ? (en ? 'Pause music' : 'Achtergrondmuziek pauzeren') : en ? 'Start music' : 'Achtergrondmuziek starten'}
                   title={en ? 'Toggle music only (SFX remain active)' : 'Alleen achtergrondmuziek aan/uit (geluidseffecten blijven werken)'}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
+                  className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
                     musicOn && !muted
-                      ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                      ? 'border-amber-400/45 bg-amber-500/18 text-amber-100 hover:bg-amber-500/25'
+                      : 'border-white/14 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Music className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2694,6 +2666,11 @@ export const GameHud: React.FC<GameHudProps> = ({
           )}
         </div>
       </div>
+
+      {/* Subtle corner version & copyright stamp */}
+      <span className="pointer-events-none fixed bottom-1.5 right-2.5 z-10 hidden font-mono text-[10px] tracking-tight text-white/55 sm:inline">
+        v2.0.0 · © Renger Vegting
+      </span>
       {/* JVB Beheerder-Bingo & Excuses-Generator Modal */}
       <AnimatePresence>
       {bingoOpen && (
@@ -2711,7 +2688,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-6 text-white shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-amber-400/35 bg-[#0b1019]/96 p-6 text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
@@ -2773,7 +2750,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                       <span className="font-mono text-[11px] text-slate-400">{tile.source}</span>
                       <span
                         className={`font-mono text-[11px] font-semibold ${
-                          checked ? 'text-emerald-300' : 'text-slate-500'
+                          checked ? 'text-emerald-300' : 'text-slate-300'
                         }`}
                       >
                         {checked ? (en ? 'CHECKED ✓' : 'AFGEVINKT ✓') : en ? 'STILL MISSING' : 'NOG ZOEKEN'}
@@ -2858,7 +2835,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-lg border border-amber-400/35 bg-[#12161e] p-5 text-white shadow-2xl sm:p-6"
+              className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-xl border border-amber-400/35 bg-[#0b1019]/96 p-5 text-white shadow-2xl sm:p-6"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
@@ -3002,7 +2979,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="relative max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-lg border border-white/20 bg-[#12161e] text-white shadow-2xl"
+            className="relative max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-xl border border-white/14 bg-[#0b1019]/96 text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
@@ -3012,7 +2989,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               <button
                 type="button"
                 onClick={() => setEnlargedPhoto(null)}
-                className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-xs text-slate-200 transition-colors hover:bg-white/10"
+                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-white/14 bg-white/5 px-2 text-xs text-slate-200 transition-colors hover:bg-white/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{en ? 'Close' : 'Sluiten'}</span>
